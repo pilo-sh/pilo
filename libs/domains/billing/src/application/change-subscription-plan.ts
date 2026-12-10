@@ -75,6 +75,10 @@ export class ChangeSubscriptionPlan {
     if (!configuration) {
       throw new BillingInvalidError('The provider configuration of this subscription is gone');
     }
+    // As at checkout: the new price carries the tax behaviour its configuration sells with.
+    if (!mapping.satisfies(configuration.requiredTaxBehavior)) {
+      throw new ChangeNotAllowedError('PRICE_TAX_BEHAVIOR_MISMATCH');
+    }
     const timing = input.effective ?? change.timing;
     const externalPriceId = mapping.toState().externalPriceId;
     const now = this.deps.clock?.() ?? new Date();

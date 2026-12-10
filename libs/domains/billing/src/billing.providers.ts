@@ -9,6 +9,8 @@ import {
   CHECKOUT_LINK_REPOSITORY,
   DISCOUNT_REPOSITORY,
   PRICE_MAPPING_REPOSITORY,
+  PRODUCT_TAX_CODE_REPOSITORY,
+  PROVIDER_PRODUCT_REPOSITORY,
   PROVIDER_CONFIGURATION_REPOSITORY,
   SALES_STORE,
   WEBHOOK_EVENT_REPOSITORY,
@@ -23,6 +25,8 @@ import { PostgresBillingSettingsRepository } from './infrastructure/postgres-bil
 import { PostgresCheckoutLinkRepository } from './infrastructure/postgres-checkout-link.repository.js';
 import { PostgresDiscountRepository } from './infrastructure/postgres-discount.repository.js';
 import { PostgresPriceMappingRepository } from './infrastructure/postgres-price-mapping.repository.js';
+import { PostgresProductTaxCodeRepository } from './infrastructure/postgres-product-tax-code.repository.js';
+import { PostgresProviderProductRepository } from './infrastructure/postgres-provider-product.repository.js';
 import { PostgresProviderConfigurationRepository } from './infrastructure/postgres-provider-configuration.repository.js';
 import { PostgresSalesStore } from './infrastructure/postgres-sales.store.js';
 import { PostgresWebhookEventRepository } from './infrastructure/postgres-webhook-event.repository.js';
@@ -43,6 +47,16 @@ export function billingInfrastructureProviders(): Provider[] {
     {
       provide: PRICE_MAPPING_REPOSITORY,
       useFactory: (db: Database) => new PostgresPriceMappingRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: PROVIDER_PRODUCT_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProviderProductRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: PRODUCT_TAX_CODE_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProductTaxCodeRepository(db),
       inject: [DATABASE],
     },
     {

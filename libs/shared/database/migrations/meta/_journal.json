@@ -589,6 +589,13 @@
       "when": 1796918536613,
       "tag": "0083_two_factor_authentication",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796931976614,
+      "tag": "0084_publish_catalog_and_tax",
+      "breakpoints": true
     }
   ]
 }

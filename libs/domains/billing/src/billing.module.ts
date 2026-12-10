@@ -12,6 +12,9 @@ import {
   BILLING_CATALOG_PRICES,
   BILLING_CATALOG_OFFERS,
   BILLING_CATALOG_PRODUCTS,
+  BILLING_CATALOG_PUBLICATIONS,
+  PRODUCT_TAX_CODE_REPOSITORY,
+  PROVIDER_PRODUCT_REPOSITORY,
   CHECKOUT_LINK_REPOSITORY,
   DISCOUNT_REPOSITORY,
   BILLING_CATALOG_SALES,
@@ -43,7 +46,15 @@ import type {
   CatalogProducts,
   CheckoutLinkRepository,
   DiscountRepository,
+  CatalogPublications,
+  ProductTaxCodeRepository,
+  ProviderProductRepository,
 } from './application/billing.types.js';
+import { ProductTaxCodes } from './application/product-tax-codes.js';
+import { PublishCatalogPrices } from './application/publish-catalog-prices.js';
+import { RequestProviderProductSync } from './application/sync-provider-product.js';
+import { TaxHandlingSettings } from './application/tax-handling.js';
+import { ProviderCatalogAdminController } from './presentation/http/provider-catalog-admin.controller.js';
 import { CheckoutLinks } from './application/checkout-links.js';
 import { ResolveCheckoutLink } from './application/resolve-checkout-link.js';
 import { CheckoutLinksAdminController } from './presentation/http/checkout-links-admin.controller.js';
@@ -98,6 +109,7 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
     DiscountsAdminController,
     CheckoutLinksAdminController,
     CheckoutLinksController,
+    ProviderCatalogAdminController,
   ],
   providers: [
     ...billingInfrastructureProviders(),
@@ -289,6 +301,66 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
       inject: [ProviderAccess, PRICE_MAPPING_REPOSITORY, BILLING_CATALOG_PRICES],
     },
     {
+      provide: PublishCatalogPrices,
+      useFactory: (
+        access: ProviderAccess,
+        mappings: PriceMappingRepository,
+        products: ProviderProductRepository,
+        taxCodes: ProductTaxCodeRepository,
+        catalog: CatalogPublications,
+      ) => new PublishCatalogPrices({ access, mappings, products, taxCodes, catalog }),
+      inject: [
+        ProviderAccess,
+        PRICE_MAPPING_REPOSITORY,
+        PROVIDER_PRODUCT_REPOSITORY,
+        PRODUCT_TAX_CODE_REPOSITORY,
+        BILLING_CATALOG_PUBLICATIONS,
+      ],
+    },
+    {
+      provide: TaxHandlingSettings,
+      useFactory: (
+        access: ProviderAccess,
+        configurations: ProviderConfigurationRepository,
+        mappings: PriceMappingRepository,
+        products: ProviderProductRepository,
+        taxCodes: ProductTaxCodeRepository,
+        catalog: CatalogPublications,
+      ) =>
+        new TaxHandlingSettings({ access, configurations, mappings, products, taxCodes, catalog }),
+      inject: [
+        ProviderAccess,
+        PROVIDER_CONFIGURATION_REPOSITORY,
+        PRICE_MAPPING_REPOSITORY,
+        PROVIDER_PRODUCT_REPOSITORY,
+        PRODUCT_TAX_CODE_REPOSITORY,
+        BILLING_CATALOG_PUBLICATIONS,
+      ],
+    },
+    {
+      provide: ProductTaxCodes,
+      useFactory: (
+        access: ProviderAccess,
+        taxCodes: ProductTaxCodeRepository,
+        products: ProviderProductRepository,
+        catalog: CatalogProducts,
+        queue: JobQueue,
+      ) => new ProductTaxCodes({ access, taxCodes, products, catalog, queue }),
+      inject: [
+        ProviderAccess,
+        PRODUCT_TAX_CODE_REPOSITORY,
+        PROVIDER_PRODUCT_REPOSITORY,
+        BILLING_CATALOG_PRODUCTS,
+        JOB_QUEUE,
+      ],
+    },
+    {
+      provide: RequestProviderProductSync,
+      useFactory: (products: ProviderProductRepository, queue: JobQueue) =>
+        new RequestProviderProductSync(products, queue),
+      inject: [PROVIDER_PRODUCT_REPOSITORY, JOB_QUEUE],
+    },
+    {
       provide: DeletePriceMapping,
       useFactory: (
         configurations: ProviderConfigurationRepository,
@@ -400,6 +472,7 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
     ListOrganizationMrr,
     ListSubscriptionProviders,
     ListSubscriptionDiscounts,
+    RequestProviderProductSync,
   ],
 })
 export class BillingModule {}

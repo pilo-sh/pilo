@@ -11,7 +11,11 @@ import { Discount } from '../domain/discount.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
 import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
+import { PriceMapping } from '../domain/price-mapping.js';
 import { PostgresDiscountRepository } from './postgres-discount.repository.js';
+import { PostgresPriceMappingRepository } from './postgres-price-mapping.repository.js';
+import { PostgresProductTaxCodeRepository } from './postgres-product-tax-code.repository.js';
+import { PostgresProviderProductRepository } from './postgres-provider-product.repository.js';
 import { PostgresProviderConfigurationRepository } from './postgres-provider-configuration.repository.js';
 import { PostgresRevenueReader } from './postgres-revenue.reader.js';
 import type { BillingEventWriter } from './billing.types.js';
@@ -181,6 +185,8 @@ describe('billing persistence', () => {
         promotionCode: null,
         discountAmount: 0,
         trialDays: null,
+        taxHandling: 'none',
+        priceTaxBehavior: null,
         interval: null,
         intervalCount: null,
         externalPriceId: 'price_pack',
@@ -254,6 +260,8 @@ describe('billing persistence', () => {
         promotionCode: null,
         discountAmount: 0,
         trialDays: null,
+        taxHandling: 'none',
+        priceTaxBehavior: null,
         interval: null,
         intervalCount: null,
         externalPriceId: 'price_pro',
@@ -320,6 +328,8 @@ describe('billing persistence', () => {
         promotionCode: null,
         discountAmount: 0,
         trialDays: null,
+        taxHandling: 'none',
+        priceTaxBehavior: null,
         interval: null,
         intervalCount: null,
         externalPriceId: 'price_pro',
@@ -473,6 +483,8 @@ describe('billing persistence', () => {
           promotionCode: null,
           discountAmount: 0,
           trialDays: null,
+          taxHandling: 'none',
+          priceTaxBehavior: null,
           interval: null,
           intervalCount: null,
           externalPriceId: 'price_pack',
@@ -503,6 +515,7 @@ describe('billing persistence', () => {
             externalPaymentId: null,
             externalSubscriptionId: null,
             amountTotal: null,
+            amountTax: 0,
             currency: null,
           },
           now,
@@ -572,6 +585,7 @@ describe('billing persistence', () => {
       billingPurchaseId: null,
       currency: 'EUR',
       collected: 0,
+      tax: 0,
       mrrChange: -2900,
       externalInvoiceId: null,
       deduplicationKey: key,
@@ -614,6 +628,7 @@ describe('billing persistence', () => {
       billingPurchaseId: null,
       currency: 'EUR',
       collected: 0,
+      tax: 0,
       mrrChange: 0,
       externalInvoiceId: null,
       deduplicationKey: id,
@@ -731,6 +746,280 @@ describe('billing persistence', () => {
         { current: true, status: 'EXPIRED', currency: 'EUR', count: 1, amount: 9900 },
         { current: false, status: 'PAID', currency: 'EUR', count: 1, amount: 2000 },
       ]),
+    );
+  });
+
+  it('keeps the tax handling of a configuration, and none by default (#437)', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    expect((await configurations.active())?.toState()).toMatchObject({
+      taxHandling: 'none',
+      priceTaxBehavior: null,
+    });
+    const active = (await configurations.active())!;
+    active.setTaxHandling({ taxHandling: 'provider_tax', priceTaxBehavior: 'inclusive' });
+    await configurations.save(active);
+    expect((await configurations.findById('bpc_a'))?.toState()).toMatchObject({
+      taxHandling: 'provider_tax',
+      priceTaxBehavior: 'inclusive',
+      active: true,
+    });
+    expect((await configurations.findById('bpc_a'))?.mode).toBe('PAYMENT_PROCESSOR');
+    // A row written by the previous release carries neither column: it asks nothing.
+    await admin.pool.query(
+      `insert into billing_provider_configurations (id, key, provider, external_account_id, livemode,
+         api_secret, webhook_secret, active, created_at, deactivated_at)
+       values ('bpc_old', 'stripe-old', 'stripe', 'acct_old', false, 'c', 'c', false, now(), now())`,
+    );
+    expect((await configurations.findById('bpc_old'))?.tax).toEqual({
+      taxHandling: 'none',
+      priceTaxBehavior: null,
+    });
+    // The base holds the rule too: prices say how tax applies exactly when tax is handled.
+    await expect(
+      admin.pool.query(
+        `update billing_provider_configurations set tax_handling = 'provider_tax',
+           price_tax_behavior = null where id = 'bpc_a'`,
+      ),
+    ).rejects.toThrow('billing_provider_configurations_tax_check');
+    await expect(
+      admin.pool.query(
+        `update billing_provider_configurations set tax_handling = 'none' where id = 'bpc_a'`,
+      ),
+    ).rejects.toThrow('billing_provider_configurations_tax_check');
+  });
+
+  it('keeps who made a mapping, and the provider prices a mapping replaced (#437)', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    const mappings = new PostgresPriceMappingRepository(db);
+    const price = {
+      type: 'recurring' as const,
+      amount: 3900,
+      currency: 'EUR',
+      interval: 'month' as const,
+      intervalCount: 1,
+      active: true,
+    };
+    const mapping = (
+      externalPriceId: string,
+      origin: 'CREATED' | 'MANUAL',
+      taxBehavior: 'unspecified' | 'exclusive',
+      at: Date,
+    ) =>
+      PriceMapping.create({
+        catalogPriceId: 'prc_monthly',
+        providerConfigurationId: 'bpc_a',
+        externalPriceId,
+        origin,
+        catalogPrice: price,
+        providerPrice: { ...price, taxBehavior },
+        requiredTaxBehavior: null,
+        now: at,
+      });
+    // A mapping of the previous release: linked by hand, its tax behaviour never read.
+    await admin.pool.query(
+      `insert into billing_price_mappings (catalog_price_id, provider_configuration_id,
+         external_price_id, created_at)
+       values ('prc_old', 'bpc_a', 'price_old', now())`,
+    );
+    expect((await mappings.find('prc_old', 'bpc_a'))?.toState()).toMatchObject({
+      origin: 'MANUAL',
+      taxBehavior: null,
+    });
+    await mappings.saveTaxBehavior('prc_old', 'bpc_a', 'inclusive');
+    expect((await mappings.find('prc_old', 'bpc_a'))?.toState().taxBehavior).toBe('inclusive');
+
+    await mappings.put(mapping('price_by_hand', 'MANUAL', 'unspecified', now));
+    // Saved again as it is: nothing is retired.
+    await mappings.put(mapping('price_by_hand', 'MANUAL', 'unspecified', now));
+    const later = new Date(now.getTime() + 60_000);
+    await mappings.put(mapping('price_pilo_1', 'CREATED', 'exclusive', later));
+    expect((await mappings.find('prc_monthly', 'bpc_a'))?.toState()).toEqual({
+      catalogPriceId: 'prc_monthly',
+      providerConfigurationId: 'bpc_a',
+      externalPriceId: 'price_pilo_1',
+      origin: 'CREATED',
+      taxBehavior: 'exclusive',
+      createdAt: later,
+    });
+    expect(await mappings.list('bpc_a')).toHaveLength(2);
+    // A subscription still billed with the replaced price resolves to its catalog price.
+    expect(
+      (await mappings.findByExternal('bpc_a', 'price_by_hand')).map((found) => found.toState()),
+    ).toEqual([
+      {
+        catalogPriceId: 'prc_monthly',
+        providerConfigurationId: 'bpc_a',
+        externalPriceId: 'price_by_hand',
+        origin: 'MANUAL',
+        taxBehavior: null,
+        createdAt: later,
+      },
+    ]);
+    expect(
+      (await mappings.findByExternal('bpc_a', 'price_pilo_1')).map(
+        (found) => found.toState().origin,
+      ),
+    ).toEqual(['CREATED']);
+    // Back to the first price: the current mapping comes first, a retired one after it.
+    await mappings.put(mapping('price_by_hand', 'MANUAL', 'unspecified', later));
+    expect(
+      (await mappings.findByExternal('bpc_a', 'price_by_hand')).map(
+        (found) => found.toState().taxBehavior,
+      ),
+    ).toEqual(['unspecified', null]);
+    expect(await mappings.delete('prc_monthly', 'bpc_a')).toBe(true);
+    expect(await mappings.find('prc_monthly', 'bpc_a')).toBeNull();
+  });
+
+  it('keeps the provider products Pilo created and the product tax codes (#437)', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    await configurations.activate(configuration('bpc_b'), now);
+    const products = new PostgresProviderProductRepository(db);
+    const published = (providerConfigurationId: string, catalogProductId = 'prd_pro') => ({
+      catalogProductId,
+      providerConfigurationId,
+      externalProductId: `pilo_${catalogProductId}`,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await products.put(published('bpc_a'));
+    await products.put(published('bpc_b'));
+    await products.put(published('bpc_b', 'prd_pack'));
+    const later = new Date(now.getTime() + 60_000);
+    await products.put({
+      ...published('bpc_a'),
+      externalProductId: 'pilo_other',
+      updatedAt: later,
+    });
+    expect(await products.find('prd_pro', 'bpc_a')).toEqual({
+      ...published('bpc_a'),
+      externalProductId: 'pilo_other',
+      updatedAt: later,
+    });
+    expect(await products.find('prd_pack', 'bpc_a')).toBeNull();
+    expect((await products.list('bpc_b')).map((row) => row.catalogProductId).toSorted()).toEqual([
+      'prd_pack',
+      'prd_pro',
+    ]);
+    expect(await products.list()).toHaveLength(3);
+    expect(
+      (await products.listForProduct('prd_pro'))
+        .map((row) => row.providerConfigurationId)
+        .toSorted(),
+    ).toEqual(['bpc_a', 'bpc_b']);
+
+    const codes = new PostgresProductTaxCodeRepository(db);
+    const code = (id: string, catalogProductId: string | null, taxCode: string) => ({
+      id,
+      provider: 'stripe' as const,
+      catalogProductId,
+      taxCode,
+      updatedAt: now,
+    });
+    await codes.put(code('btc_1', null, 'txcd_10000000'));
+    await codes.put(code('btc_2', 'prd_pro', 'txcd_10103001'));
+    // One default and one code per product: written again, the row keeps its id.
+    await codes.put(code('btc_3', null, 'txcd_10103000'));
+    await codes.put(code('btc_4', 'prd_pro', 'txcd_10103100'));
+    expect(await codes.find('stripe', null)).toEqual(code('btc_1', null, 'txcd_10103000'));
+    expect(await codes.find('stripe', 'prd_pro')).toEqual(
+      code('btc_2', 'prd_pro', 'txcd_10103100'),
+    );
+    expect(await codes.list('stripe')).toHaveLength(2);
+    await expect(
+      admin.pool.query(
+        `insert into billing_product_tax_codes (id, provider, tax_code, updated_at)
+         values ('btc_5', 'stripe', 'txcd_10000000', now())`,
+      ),
+    ).rejects.toThrow('billing_product_tax_codes_default_unique');
+    await expect(
+      admin.pool.query(
+        `insert into billing_product_tax_codes (id, provider, catalog_product_id, tax_code, updated_at)
+         values ('btc_6', 'stripe', 'prd_pro', 'txcd_10000000', now())`,
+      ),
+    ).rejects.toThrow('billing_product_tax_codes_product_unique');
+    await codes.delete('stripe', null);
+    expect(await codes.find('stripe', null)).toBeNull();
+    expect(await codes.find('stripe', 'prd_pro')).not.toBeNull();
+  });
+
+  it('shows another application none of what Pilo published, nor its tax codes (#437)', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    const other = 'app_other_tenant';
+    await admin.pool.query(
+      `insert into applications (id, slug, name) values ($1, 'other', 'Other')`,
+      [other],
+    );
+    const tables = [
+      'billing_provider_products',
+      'billing_retired_price_mappings',
+      'billing_product_tax_codes',
+    ];
+    const insert = async (applicationId: string, tag: string) => {
+      await admin.pool.query(
+        `insert into billing_provider_products (application_id, catalog_product_id,
+           provider_configuration_id, external_product_id, created_at, updated_at)
+         values ($1, $2, 'bpc_a', 'pilo_x', now(), now())`,
+        [applicationId, `prd_${tag}`],
+      );
+      await admin.pool.query(
+        `insert into billing_retired_price_mappings (application_id, provider_configuration_id,
+           external_price_id, catalog_price_id, origin, retired_at)
+         values ($1, 'bpc_a', $2, 'prc_x', 'MANUAL', now())`,
+        [applicationId, `price_${tag}`],
+      );
+      await admin.pool.query(
+        `insert into billing_product_tax_codes (id, application_id, provider, tax_code, updated_at)
+         values ($2, $1, 'stripe', 'txcd_10000000', now())`,
+        [applicationId, `btc_${tag}`],
+      );
+    };
+    await insert(DEFAULT_APPLICATION_ID, 'mine');
+    await insert(other, 'theirs');
+    // Through the application's role, in its own application: its rows only, read or written.
+    const client = await restrictedPool.connect();
+    try {
+      for (const table of tables) {
+        // oxlint-disable-next-line no-await-in-loop
+        const { rows } = await client.query(`select application_id from ${table}`);
+        expect(rows).toEqual([{ application_id: DEFAULT_APPLICATION_ID }]);
+        // oxlint-disable-next-line no-await-in-loop
+        const updated = await client.query(
+          `delete from ${table} where application_id = $1 returning 1`,
+          [other],
+        );
+        expect(updated.rowCount).toBe(0);
+      }
+      await expect(
+        client.query(
+          `insert into billing_product_tax_codes (id, application_id, provider, catalog_product_id,
+             tax_code, updated_at)
+           values ('btc_forged', $1, 'stripe', 'prd_x', 'txcd_10000000', now())`,
+          [other],
+        ),
+      ).rejects.toThrow(/row-level security/);
+      // Without an application, nothing is visible at all: the tables fail closed.
+      await client.query(`select set_config('app.application_id', '', false)`);
+      for (const table of tables) {
+        // oxlint-disable-next-line no-await-in-loop
+        expect((await client.query(`select 1 from ${table}`)).rows).toEqual([]);
+      }
+    } finally {
+      await client.query(`select set_config('app.application_id', $1, false)`, [
+        DEFAULT_APPLICATION_ID,
+      ]);
+      client.release();
+    }
+    // Row level security is forced on the three tables: their owner obeys it too.
+    const { rows } = await admin.pool.query(
+      `select relname, relrowsecurity, relforcerowsecurity from pg_class
+       where relname = any($1) order by relname`,
+      [tables],
+    );
+    expect(rows).toEqual(
+      tables
+        .toSorted()
+        .map((relname) => ({ relname, relrowsecurity: true, relforcerowsecurity: true })),
     );
   });
 

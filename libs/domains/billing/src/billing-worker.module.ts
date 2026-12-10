@@ -4,6 +4,10 @@ import { JOB_QUEUE, JOB_RUNNER, type JobQueue, type JobRunner } from '@pilo/jobs
 import {
   BILLING_CATALOG_FULFILMENT,
   BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_PUBLICATIONS,
+  PRODUCT_TAX_CODE_REPOSITORY,
+  PROVIDER_PRODUCT_REPOSITORY,
+  SYNC_PROVIDER_PRODUCT_JOB,
   BILLING_PROVIDERS_REGISTRY,
   BILLING_SETTINGS_REPOSITORY,
   DISCOUNT_REPOSITORY,
@@ -20,6 +24,9 @@ import type {
   BillingSettingsRepository,
   CatalogFulfilment,
   CatalogPrices,
+  CatalogPublications,
+  ProductTaxCodeRepository,
+  ProviderProductRepository,
   DiscountRepository,
   PriceMappingRepository,
   ProviderConfigurationRepository,
@@ -31,11 +38,13 @@ import { ExpirePaymentGrace } from './application/expire-payment-grace.js';
 import { SubscriptionLifecycle } from './application/subscription-lifecycle.js';
 import { SyncCheckout } from './application/sync-checkout.js';
 import { SyncSubscription } from './application/sync-subscription.js';
+import { SyncProviderProduct } from './application/sync-provider-product.js';
 import { billingInfrastructureProviders } from './billing.providers.js';
 
-// Worker side: processes the webhook inbox by Pilo event kind, subscription syncs and
-// expired payment graces. BILLING_CATALOG_FULFILMENT and BILLING_CATALOG_PRICES (catalog) are
-// provided by apps/worker bridges.
+// Worker side: processes the webhook inbox by Pilo event kind, subscription syncs, expired
+// payment graces and the follow-ups of catalog changes at the provider (#437).
+// BILLING_CATALOG_FULFILMENT, BILLING_CATALOG_PRICES and BILLING_CATALOG_PUBLICATIONS (catalog)
+// are provided by apps/worker bridges.
 @Module({
   providers: [
     ...billingInfrastructureProviders(),
@@ -132,6 +141,36 @@ import { billingInfrastructureProviders } from './billing.providers.js';
       ],
     },
     {
+      provide: SyncProviderProduct,
+      useFactory: (
+        configurations: ProviderConfigurationRepository,
+        registry: BillingProvidersRegistry,
+        cipher: SecretCipher,
+        products: ProviderProductRepository,
+        mappings: PriceMappingRepository,
+        taxCodes: ProductTaxCodeRepository,
+        catalog: CatalogPublications,
+      ) =>
+        new SyncProviderProduct({
+          configurations,
+          registry,
+          cipher,
+          products,
+          mappings,
+          taxCodes,
+          catalog,
+        }),
+      inject: [
+        PROVIDER_CONFIGURATION_REPOSITORY,
+        BILLING_PROVIDERS_REGISTRY,
+        SECRET_CIPHER,
+        PROVIDER_PRODUCT_REPOSITORY,
+        PRICE_MAPPING_REPOSITORY,
+        PRODUCT_TAX_CODE_REPOSITORY,
+        BILLING_CATALOG_PUBLICATIONS,
+      ],
+    },
+    {
       provide: ProcessWebhookEvent,
       useFactory: (
         events: WebhookEventRepository,
@@ -153,11 +192,13 @@ export class BillingWorkerModule implements OnApplicationBootstrap {
     @Inject(ProcessWebhookEvent) private readonly processEvent: ProcessWebhookEvent,
     @Inject(SyncSubscription) private readonly syncSubscription: SyncSubscription,
     @Inject(ExpirePaymentGrace) private readonly expireGrace: ExpirePaymentGrace,
+    @Inject(SyncProviderProduct) private readonly syncProduct: SyncProviderProduct,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
     await this.runner.work(PROCESS_WEBHOOK_EVENT_JOB, (job) => this.processEvent.execute(job));
     await this.runner.work(SYNC_SUBSCRIPTION_JOB, (job) => this.syncSubscription.execute(job));
     await this.runner.work(PAYMENT_GRACE_JOB, (job) => this.expireGrace.execute(job));
+    await this.runner.work(SYNC_PROVIDER_PRODUCT_JOB, (job) => this.syncProduct.execute(job));
   }
 }

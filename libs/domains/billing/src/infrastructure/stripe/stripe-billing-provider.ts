@@ -2,27 +2,48 @@ import { Stripe } from 'stripe';
 import type {
   BillingProvider,
   ProviderAccount,
+  ProviderCheckoutRequest,
   ProviderCredentials,
   ProviderEvent,
+  ProviderProductUpdate,
+  ProviderPublication,
   WebhookHeaders,
 } from '../../application/billing.types.js';
 import type {
   CancellationTiming,
-  CheckoutMode,
   ComparablePrice,
   DiscountState,
   PlanChangeTiming,
   ProviderCheckout,
+  ProviderPrice,
+  ProviderPriceTaxBehavior,
   ProviderSubscription,
+  ProviderTaxCode,
+  ProviderTaxStatus,
 } from '../../domain/billing.types.js';
 import {
+  PriceNotRepresentableError,
+  ProductTaxCodeInvalidError,
   ProviderCredentialsInsufficientError,
   ProviderCredentialsRejectedError,
+  ProviderObjectConflictError,
   ProviderUnavailableError,
   WebhookSignatureError,
   WebhookUrlRejectedError,
 } from '../../domain/errors.js';
 import {
+  STRIPE_MANAGED_PAYMENTS_CHECKOUT_PARAMS,
+  STRIPE_MANAGED_PAYMENTS_FORBIDDEN_PARAMS,
+  STRIPE_MANAGED_PAYMENTS_TAX_CODES,
+  STRIPE_MAX_INTERVAL_COUNT,
+  STRIPE_PRICE_METADATA_KEY,
+  STRIPE_PRICE_PARAM_FIELDS,
+  STRIPE_PRICE_SCAN_LIMIT,
+  STRIPE_PRODUCT_ID_PREFIX,
+  STRIPE_PRODUCT_METADATA_KEY,
+  STRIPE_TAX_CHECKOUT_PARAMS,
+  STRIPE_TAX_CODE_PARAM,
+  STRIPE_TAX_CODE_PATTERN,
   STRIPE_API_VERSION,
   STRIPE_COUPON_DURATIONS,
   STRIPE_COUPON_ID_PREFIX,
@@ -173,7 +194,7 @@ export class StripeBillingProvider implements BillingProvider {
     }
   }
 
-  async retrievePrice(externalPriceId: string): Promise<ComparablePrice | null> {
+  async retrievePrice(externalPriceId: string): Promise<ProviderPrice | null> {
     let price: Stripe.Price;
     try {
       price = await this.stripe.prices.retrieve(externalPriceId);
@@ -183,16 +204,234 @@ export class StripeBillingProvider implements BillingProvider {
       }
       throw sanitized(error);
     }
-    // Stripe's enums are open: anything unknown never matches a catalog price.
-    const interval = price.recurring?.interval;
+    return toProviderPrice(price);
+  }
+
+  // Stripe Tax's settings of the account: `active` once they hold what a calculation needs
+  // (the head office address); `pending` names what is missing. Registrations are not read:
+  // they decide where tax is collected, which only the seller knows.
+  async taxStatus(): Promise<ProviderTaxStatus> {
+    let settings: Stripe.Tax.Settings;
+    try {
+      settings = await this.stripe.tax.settings.retrieve();
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripePermissionError) {
+        throw new ProviderCredentialsInsufficientError([STRIPE_PERMISSIONS.taxSettings]);
+      }
+      throw sanitized(error);
+    }
+    return settings.status === 'active'
+      ? { state: 'READY', missing: [] }
+      : {
+          state: 'NOT_CONFIGURED',
+          missing: settings.status_details?.pending?.missing_fields ?? [],
+        };
+  }
+
+  taxCodes(): ProviderTaxCode[] {
+    return STRIPE_MANAGED_PAYMENTS_TAX_CODES.map(([code, name]) => ({
+      code,
+      name,
+      merchantOfRecordEligible: true,
+    }));
+  }
+
+  taxCodeSupport(taxCode: string): { valid: boolean; merchantOfRecordEligible: boolean } {
     return {
-      type: price.type === 'recurring' ? 'recurring' : 'one_time',
-      amount: price.unit_amount ?? 0,
-      currency: price.currency.toUpperCase(),
-      interval: interval === 'month' ? 'month' : interval === 'year' ? 'year' : null,
-      intervalCount: price.recurring?.interval_count ?? 1,
-      active: price.active,
+      valid: STRIPE_TAX_CODE_PATTERN.test(taxCode),
+      merchantOfRecordEligible: STRIPE_MANAGED_PAYMENTS_TAX_CODES.some(
+        ([code]) => code === taxCode,
+      ),
     };
+  }
+
+  // One Stripe Product per catalog product, one Stripe Price per catalog price. The product is
+  // created under an id derived from the catalog product's: a second call finds it. A price is
+  // looked for among the product's prices by its metadata before one is created, under an
+  // idempotency key, so a repeated or half-finished publication never leaves two.
+  async ensureProductAndPrice(
+    publication: ProviderPublication,
+  ): Promise<{ externalProductId: string; externalPriceId: string }> {
+    const { price } = publication;
+    if (
+      price.interval !== null &&
+      price.intervalCount > STRIPE_MAX_INTERVAL_COUNT[price.interval]
+    ) {
+      throw new PriceNotRepresentableError('intervalCount');
+    }
+    const externalProductId = await this.ensureProduct(publication);
+    const externalPriceId = await this.ensurePrice(externalProductId, publication);
+    return { externalProductId, externalPriceId };
+  }
+
+  private async ensureProduct(publication: ProviderPublication): Promise<string> {
+    const id = `${STRIPE_PRODUCT_ID_PREFIX}${publication.catalogProductId}`;
+    try {
+      await this.stripe.products.create({
+        id,
+        name: publication.name,
+        ...(publication.description === null ? {} : { description: publication.description }),
+        ...(publication.taxCode === null ? {} : { tax_code: publication.taxCode }),
+        metadata: { [STRIPE_PRODUCT_METADATA_KEY]: publication.catalogProductId },
+      });
+      return id;
+    } catch (error) {
+      if (
+        !(error instanceof Stripe.errors.StripeInvalidRequestError) ||
+        error.code !== STRIPE_RESOURCE_EXISTS
+      ) {
+        throw productError(error, publication.taxCode);
+      }
+    }
+    // Found again: it sits under the id Pilo derives, so one that is not Pilo's is a conflict.
+    await this.applyProduct(
+      {
+        externalProductId: id,
+        catalogProductId: publication.catalogProductId,
+        active: true,
+        details: publication,
+      },
+      true,
+    );
+    return id;
+  }
+
+  private async ensurePrice(
+    externalProductId: string,
+    publication: ProviderPublication,
+  ): Promise<string> {
+    const { catalogPriceId, price, taxBehavior } = publication;
+    try {
+      const existing = await this.stripe.prices
+        .list({ product: externalProductId, limit: 100 })
+        .autoPagingToArray({ limit: STRIPE_PRICE_SCAN_LIMIT });
+      const same = existing.filter((candidate) => {
+        const found = toProviderPrice(candidate);
+        return (
+          candidate.metadata?.[STRIPE_PRICE_METADATA_KEY] === catalogPriceId &&
+          found.taxBehavior === taxBehavior &&
+          found.type === price.type &&
+          found.amount === price.amount &&
+          found.currency === price.currency &&
+          found.interval === price.interval &&
+          found.intervalCount === price.intervalCount
+        );
+      });
+      const found = same.find((candidate) => candidate.active) ?? same[0];
+      if (found) {
+        if (!found.active) {
+          await this.stripe.prices.update(found.id, { active: true });
+        }
+        return found.id;
+      }
+      const created = await this.stripe.prices.create(
+        {
+          product: externalProductId,
+          currency: price.currency.toLowerCase(),
+          unit_amount: price.amount,
+          ...(price.interval === null
+            ? {}
+            : { recurring: { interval: price.interval, interval_count: price.intervalCount } }),
+          ...(taxBehavior === 'unspecified' ? {} : { tax_behavior: taxBehavior }),
+          metadata: {
+            [STRIPE_PRICE_METADATA_KEY]: catalogPriceId,
+            [STRIPE_PRODUCT_METADATA_KEY]: publication.catalogProductId,
+          },
+        },
+        { idempotencyKey: `price-${catalogPriceId}-${taxBehavior}` },
+      );
+      return created.id;
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripePermissionError) {
+        throw new ProviderCredentialsInsufficientError([STRIPE_PERMISSIONS.prices]);
+      }
+      const field =
+        error instanceof Stripe.errors.StripeInvalidRequestError && error.param
+          ? STRIPE_PRICE_PARAM_FIELDS[error.param]
+          : undefined;
+      if (field) {
+        throw new PriceNotRepresentableError(field);
+      }
+      throw sanitized(error);
+    }
+  }
+
+  async updateProduct(update: ProviderProductUpdate): Promise<void> {
+    await this.applyProduct(update, false);
+  }
+
+  // Only a product carrying Pilo's metadata for this catalog product is changed; another one,
+  // or none, is left alone unless it `mustBeOurs`.
+  private async applyProduct(update: ProviderProductUpdate, mustBeOurs: boolean): Promise<void> {
+    try {
+      let product: Stripe.Product | Stripe.DeletedProduct;
+      try {
+        product = await this.stripe.products.retrieve(update.externalProductId);
+      } catch (error) {
+        if (
+          !mustBeOurs &&
+          error instanceof Stripe.errors.StripeInvalidRequestError &&
+          error.statusCode === 404
+        ) {
+          return;
+        }
+        throw error;
+      }
+      const ours =
+        !product.deleted &&
+        product.metadata?.[STRIPE_PRODUCT_METADATA_KEY] === update.catalogProductId;
+      if (!ours || product.deleted) {
+        if (mustBeOurs) {
+          throw new ProviderObjectConflictError('product');
+        }
+        return;
+      }
+      const { details } = update;
+      const taxCode =
+        typeof product.tax_code === 'string' ? product.tax_code : product.tax_code?.id;
+      const changes: Stripe.ProductUpdateParams = {
+        ...(product.active === update.active ? {} : { active: update.active }),
+        ...(details === null || product.name === details.name ? {} : { name: details.name }),
+        ...(details === null || (product.description ?? null) === details.description
+          ? {}
+          : { description: details.description ?? '' }),
+        ...(details === null || (taxCode ?? null) === details.taxCode
+          ? {}
+          : { tax_code: details.taxCode ?? '' }),
+      };
+      if (Object.keys(changes).length > 0) {
+        await this.stripe.products.update(product.id, changes);
+      }
+    } catch (error) {
+      if (error instanceof ProviderObjectConflictError) {
+        throw error;
+      }
+      throw productError(error, update.details?.taxCode ?? null);
+    }
+  }
+
+  async setPriceActive(input: {
+    externalPriceId: string;
+    catalogPriceId: string;
+    active: boolean;
+  }): Promise<void> {
+    try {
+      const price = await this.stripe.prices.retrieve(input.externalPriceId);
+      if (
+        price.metadata?.[STRIPE_PRICE_METADATA_KEY] === input.catalogPriceId &&
+        price.active !== input.active
+      ) {
+        await this.stripe.prices.update(price.id, { active: input.active });
+      }
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripeInvalidRequestError && error.statusCode === 404) {
+        return;
+      }
+      if (error instanceof Stripe.errors.StripePermissionError) {
+        throw new ProviderCredentialsInsufficientError([STRIPE_PERMISSIONS.prices]);
+      }
+      throw sanitized(error);
+    }
   }
 
   async createCustomer(input: {
@@ -253,43 +492,14 @@ export class StripeBillingProvider implements BillingProvider {
     return { externalCouponId: existing.id };
   }
 
-  async createCheckout(input: {
-    mode: CheckoutMode;
-    externalCustomerId: string;
-    externalPriceId: string;
-    externalCouponId: string | null;
-    quantity: number;
-    trialDays: number | null;
-    reference: string;
-    successUrl: string;
-    cancelUrl: string;
-  }): Promise<{ externalSessionId: string; url: string }> {
+  async createCheckout(
+    input: ProviderCheckoutRequest,
+  ): Promise<{ externalSessionId: string; url: string }> {
     let session: Stripe.Checkout.Session;
     try {
-      session = await this.stripe.checkout.sessions.create(
-        {
-          mode: input.mode,
-          customer: input.externalCustomerId,
-          line_items: [{ price: input.externalPriceId, quantity: input.quantity }],
-          // Pilo's coupon only: Stripe's promotion-code field stays off.
-          ...(input.externalCouponId ? { discounts: [{ coupon: input.externalCouponId }] } : {}),
-          client_reference_id: input.reference,
-          metadata: { checkoutId: input.reference },
-          ...(input.mode === 'subscription'
-            ? {
-                subscription_data: {
-                  metadata: { checkoutId: input.reference },
-                  ...(input.trialDays ? { trial_period_days: input.trialDays } : {}),
-                },
-                // A trial requires a card, charged at its end (#240).
-                ...(input.trialDays ? { payment_method_collection: 'always' as const } : {}),
-              }
-            : {}),
-          success_url: input.successUrl,
-          cancel_url: input.cancelUrl,
-        },
-        { idempotencyKey: `checkout-${input.reference}` },
-      );
+      session = await this.stripe.checkout.sessions.create(checkoutParams(input), {
+        idempotencyKey: `checkout-${input.reference}`,
+      });
     } catch (error) {
       throw sanitized(error);
     }
@@ -327,6 +537,7 @@ export class StripeBillingProvider implements BillingProvider {
       externalSubscriptionId:
         typeof subscription === 'string' ? subscription : (subscription?.id ?? null),
       amountTotal: session.amount_total,
+      amountTax: session.total_details?.amount_tax ?? 0,
       currency: session.currency,
     };
   }
@@ -436,6 +647,13 @@ export class StripeBillingProvider implements BillingProvider {
         throw new ProviderUnavailableError('price_not_recurring');
       }
       const startDate = schedule.current_phase?.start_date ?? schedule.phases[0]?.start_date;
+      // A subscription whose checkout asked for Stripe Tax keeps it through its phases: a phase
+      // rewritten without it would bill the renewal untaxed. Nothing is sent otherwise, nor
+      // for a Managed Payments subscription, whose tax Stripe controls.
+      const tax =
+        subscription.automatic_tax?.enabled && !subscription.managed_payments?.enabled
+          ? { automatic_tax: { enabled: true } }
+          : {};
       await this.stripe.subscriptionSchedules.update(schedule.id, {
         end_behavior: 'release',
         phases: [
@@ -443,9 +661,11 @@ export class StripeBillingProvider implements BillingProvider {
             items: [{ price: item.price.id, quantity: item.quantity ?? 1 }],
             ...(startDate === undefined ? {} : { start_date: startDate }),
             end_date: item.current_period_end,
+            ...tax,
           },
           {
             items: [{ price: change.externalPriceId, quantity: change.quantity }],
+            ...tax,
             duration: {
               interval: next.recurring.interval,
               interval_count: next.recurring.interval_count,
@@ -510,6 +730,116 @@ export class StripeBillingProvider implements BillingProvider {
   }
 }
 
+// What every Checkout Session carries, whatever the tax handling: the sale Pilo froze, and
+// nothing about tax, addresses or payment methods.
+function saleCheckoutParams(input: ProviderCheckoutRequest): Stripe.Checkout.SessionCreateParams {
+  return {
+    mode: input.mode,
+    customer: input.externalCustomerId,
+    line_items: [{ price: input.externalPriceId, quantity: input.quantity }],
+    // Pilo's coupon only: Stripe's promotion-code field stays off.
+    ...(input.externalCouponId ? { discounts: [{ coupon: input.externalCouponId }] } : {}),
+    client_reference_id: input.reference,
+    metadata: { checkoutId: input.reference },
+    ...(input.mode === 'subscription'
+      ? {
+          subscription_data: {
+            metadata: { checkoutId: input.reference },
+            ...(input.trialDays ? { trial_period_days: input.trialDays } : {}),
+          },
+          // A trial requires a card, charged at its end (#240).
+          ...(input.trialDays ? { payment_method_collection: 'always' as const } : {}),
+        }
+      : {}),
+    success_url: input.successUrl,
+    cancel_url: input.cancelUrl,
+  };
+}
+
+// One function per tax handling builds the whole session, so that what one handling sends can
+// never reach another: `none` is the sale alone, as before tax handling existed.
+function checkoutParams(input: ProviderCheckoutRequest): Stripe.Checkout.SessionCreateParams {
+  switch (input.tax) {
+    case 'none':
+      return saleCheckoutParams(input);
+    case 'provider_tax':
+      return providerTaxCheckoutParams(input);
+    case 'merchant_of_record':
+      return merchantOfRecordCheckoutParams(input);
+  }
+}
+
+// Stripe Tax: the sale, with automatic tax, the buyer's address and a business tax id.
+function providerTaxCheckoutParams(
+  input: ProviderCheckoutRequest,
+): Stripe.Checkout.SessionCreateParams {
+  return { ...saleCheckoutParams(input), ...STRIPE_TAX_CHECKOUT_PARAMS };
+}
+
+// Stripe Managed Payments: the sale and the one parameter that turns it on. Stripe controls
+// tax, addresses and payment methods as merchant of record: a session carrying a parameter it
+// forbids is never sent.
+function merchantOfRecordCheckoutParams(
+  input: ProviderCheckoutRequest,
+): Stripe.Checkout.SessionCreateParams {
+  const params = { ...saleCheckoutParams(input), ...STRIPE_MANAGED_PAYMENTS_CHECKOUT_PARAMS };
+  const forbidden = STRIPE_MANAGED_PAYMENTS_FORBIDDEN_PARAMS[input.mode].find((path) =>
+    hasPath(params, path.split('.')),
+  );
+  if (forbidden) {
+    throw new ProviderUnavailableError('merchant_of_record_forbidden_parameter');
+  }
+  return params;
+}
+
+function hasPath(value: unknown, path: string[]): boolean {
+  const [head, ...rest] = path;
+  if (head === undefined) {
+    return true;
+  }
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    head in value &&
+    hasPath((value as Record<string, unknown>)[head], rest)
+  );
+}
+
+// Stripe's enums are open: anything unknown never matches a catalog price.
+function toProviderPrice(price: Stripe.Price): ProviderPrice {
+  const interval = price.recurring?.interval;
+  const taxBehavior: ProviderPriceTaxBehavior =
+    price.tax_behavior === 'exclusive'
+      ? 'exclusive'
+      : price.tax_behavior === 'inclusive'
+        ? 'inclusive'
+        : 'unspecified';
+  const comparable: ComparablePrice = {
+    type: price.type === 'recurring' ? 'recurring' : 'one_time',
+    amount: price.unit_amount ?? 0,
+    currency: price.currency.toUpperCase(),
+    interval: interval === 'month' ? 'month' : interval === 'year' ? 'year' : null,
+    intervalCount: price.recurring?.interval_count ?? 1,
+    active: price.active,
+  };
+  return { ...comparable, taxBehavior };
+}
+
+// What Stripe refuses of a product: the key's rights, or a tax code it does not know.
+function productError(error: unknown, taxCode: string | null): Error {
+  if (error instanceof Stripe.errors.StripePermissionError) {
+    return new ProviderCredentialsInsufficientError([STRIPE_PERMISSIONS.products]);
+  }
+  if (
+    taxCode !== null &&
+    error instanceof Stripe.errors.StripeInvalidRequestError &&
+    error.param === STRIPE_TAX_CODE_PARAM
+  ) {
+    return new ProductTaxCodeInvalidError(taxCode);
+  }
+  return sanitized(error);
+}
+
 // Live or test, from the key's prefix; anything else is not a key Stripe issues.
 function keyMode(apiSecret: string): boolean {
   if (STRIPE_LIVE_KEY_PREFIXES.some((prefix) => apiSecret.startsWith(prefix))) {
@@ -562,6 +892,11 @@ function toProviderSubscription(subscription: Stripe.Subscription): ProviderSubs
             externalInvoiceId: invoice.id,
             paid: invoice.status === 'paid',
             amountPaid: invoice.amount_paid ?? 0,
+            // What the invoice's total holds beyond its tax-free total.
+            taxAmount:
+              typeof invoice.total_excluding_tax === 'number'
+                ? Math.max(0, invoice.total - invoice.total_excluding_tax)
+                : 0,
             currency: (invoice.currency ?? '').toUpperCase(),
           }
         : null,

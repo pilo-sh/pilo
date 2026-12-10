@@ -26,6 +26,8 @@ function discounted(discountAmount: number) {
       promotionCode: discountAmount > 0 ? 'HALF' : null,
       discountAmount,
       trialDays: null,
+      taxHandling: 'none',
+      priceTaxBehavior: null,
       interval: null,
       intervalCount: null,
     },
@@ -44,6 +46,7 @@ function paid(amountTotal: number): ProviderCheckout {
     externalPaymentId: 'pi_1',
     externalSubscriptionId: null,
     amountTotal,
+    amountTax: 0,
     currency: 'eur',
   };
 }

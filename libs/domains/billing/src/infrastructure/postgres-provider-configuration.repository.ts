@@ -71,10 +71,26 @@ export class PostgresProviderConfigurationRepository implements ProviderConfigur
   }
 
   async save(configuration: ProviderConfiguration): Promise<void> {
-    const { active, deactivatedAt, retiredAt, apiSecret, webhookSecret } = configuration.toState();
+    const {
+      active,
+      deactivatedAt,
+      retiredAt,
+      apiSecret,
+      webhookSecret,
+      taxHandling,
+      priceTaxBehavior,
+    } = configuration.toState();
     await this.db
       .update(billingProviderConfigurations)
-      .set({ active, deactivatedAt, retiredAt, apiSecret, webhookSecret })
+      .set({
+        active,
+        deactivatedAt,
+        retiredAt,
+        apiSecret,
+        webhookSecret,
+        taxHandling,
+        priceTaxBehavior,
+      })
       .where(eq(billingProviderConfigurations.id, configuration.id));
   }
 

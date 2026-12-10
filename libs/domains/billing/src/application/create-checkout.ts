@@ -78,6 +78,11 @@ export class CreateCheckout {
     if (!mapping) {
       throw new NotPayableError('PRICE_NOT_MAPPED');
     }
+    // The provider's price must carry the tax behaviour the configuration sells with (#437):
+    // the buyer would otherwise be charged another amount than the setting says.
+    if (!mapping.satisfies(configuration.requiredTaxBehavior)) {
+      throw new NotPayableError('PRICE_TAX_BEHAVIOR_MISMATCH');
+    }
     const quantity = input.quantity ?? link?.quantity ?? 1;
     const mode = sale.type === 'recurring' ? 'subscription' : 'payment';
     const subtotal = sale.amount * quantity;
@@ -124,6 +129,7 @@ export class CreateCheckout {
         promotionCode: promotion?.code.toState().code ?? null,
         discountAmount,
         trialDays,
+        ...configuration.tax,
       },
       now,
     });
@@ -190,6 +196,7 @@ export class CreateCheckout {
         reference: checkout.id,
         successUrl: successUrlTemplate.replaceAll(CHECKOUT_ID_PLACEHOLDER, checkout.id),
         cancelUrl: cancelUrlTemplate.replaceAll(CHECKOUT_ID_PLACEHOLDER, checkout.id),
+        tax: configuration.tax.taxHandling,
       });
       checkout.started(session.externalSessionId, session.url, now);
     } catch (error) {

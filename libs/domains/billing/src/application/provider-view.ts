@@ -19,6 +19,8 @@ export function toProviderView(configuration: ProviderConfiguration | null): Pro
       accountName: null,
       livemode: null,
       webhookSource: null,
+      taxHandling: null,
+      priceTaxBehavior: null,
     };
   }
   return {
@@ -32,6 +34,7 @@ export function toProviderView(configuration: ProviderConfiguration | null): Pro
     accountName: configuration.toState().accountName,
     livemode: configuration.toState().livemode,
     webhookSource: configuration.webhookSource,
+    ...configuration.tax,
   };
 }
 
@@ -51,6 +54,7 @@ export function toProviderConfigurationView(
     accountName: state.accountName,
     livemode: state.livemode,
     webhookSource: configuration.webhookSource,
+    ...configuration.tax,
     usage,
     createdAt: state.createdAt,
     deactivatedAt: state.deactivatedAt,

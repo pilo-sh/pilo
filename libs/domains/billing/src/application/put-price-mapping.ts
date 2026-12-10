@@ -9,7 +9,8 @@ import type { ProviderAccess } from './provider-access.js';
 import type { CatalogPrices, Clock, PriceMappingRepository } from './billing.types.js';
 
 // Maps a catalog price to a price already created at the provider, for the active
-// configuration, once the provider confirms they say the same thing.
+// configuration, once the provider confirms they say the same thing. With a tax handling, the
+// provider's price must also carry the tax behaviour the configuration sells with.
 export class PutPriceMapping {
   constructor(
     private readonly access: ProviderAccess,
@@ -38,8 +39,10 @@ export class PutPriceMapping {
       catalogPriceId: input.catalogPriceId,
       providerConfigurationId: configuration.id,
       externalPriceId: input.externalPriceId,
+      origin: 'MANUAL',
       catalogPrice,
       providerPrice,
+      requiredTaxBehavior: configuration.requiredTaxBehavior,
       now: this.clock(),
     });
     await this.mappings.put(mapping);

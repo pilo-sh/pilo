@@ -169,6 +169,7 @@ describe('Stripe behind the BillingProvider port', () => {
       externalPriceId: 'price_1',
       quantity: 1,
       trialDays: null,
+      tax: 'none' as const,
       reference: 'chk_1',
       successUrl: 'https://app.test/done',
       cancelUrl: 'https://app.test/cancel',
@@ -201,6 +202,7 @@ describe('Stripe behind the BillingProvider port', () => {
       externalCouponId: null,
       quantity: 1,
       trialDays: 14,
+      tax: 'none',
       reference: 'chk_1',
       successUrl: 'https://app.test/done',
       cancelUrl: 'https://app.test/cancel',
@@ -286,6 +288,7 @@ describe('Stripe behind the BillingProvider port', () => {
       externalPaymentId: 'pi_1',
       externalSubscriptionId: null,
       amountTotal: 2000,
+      amountTax: 0,
       currency: 'eur',
     });
   });

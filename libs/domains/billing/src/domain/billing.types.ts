@@ -22,6 +22,13 @@ import type {
   PLAN_CHANGE_TIMINGS,
   REVENUE_ENTRY_KINDS,
   BILLING_OUTBOUND_EVENT_TYPES,
+  PRICE_MAPPING_ORIGINS,
+  PRICE_NOT_PUBLISHABLE_REASONS,
+  PRICE_TAX_BEHAVIORS,
+  PROVIDER_PRICE_TAX_BEHAVIORS,
+  PROVIDER_TAX_STATES,
+  PUBLICATION_OUTCOMES,
+  TAX_HANDLINGS,
 } from './billing.constants.js';
 
 export type BillingProviderName = (typeof BILLING_PROVIDERS)[number];
@@ -40,6 +47,13 @@ export type RevenueEntryKind = (typeof REVENUE_ENTRY_KINDS)[number];
 export type SubscriptionEndReason = (typeof SUBSCRIPTION_END_REASONS)[number];
 export type ScheduledActionType = (typeof SCHEDULED_ACTION_TYPES)[number];
 export type ScheduledActionStatus = (typeof SCHEDULED_ACTION_STATUSES)[number];
+export type PriceMappingOrigin = (typeof PRICE_MAPPING_ORIGINS)[number];
+export type TaxHandling = (typeof TAX_HANDLINGS)[number];
+export type PriceTaxBehavior = (typeof PRICE_TAX_BEHAVIORS)[number];
+export type ProviderPriceTaxBehavior = (typeof PROVIDER_PRICE_TAX_BEHAVIORS)[number];
+export type ProviderTaxState = (typeof PROVIDER_TAX_STATES)[number];
+export type PriceNotPublishableReason = (typeof PRICE_NOT_PUBLISHABLE_REASONS)[number];
+export type PublicationOutcome = (typeof PUBLICATION_OUTCOMES)[number];
 
 // The SaaS's own account at its payment provider, plugged into its instance. One is active;
 // previous ones are kept so that customers and mappings keep their history.
@@ -67,6 +81,16 @@ export interface ProviderConfigurationState {
   deactivatedAt: Date | null;
   // Retired: no obligation left, secrets erased, its events refused (ADR-016).
   retiredAt: Date | null;
+  // How its new checkouts handle tax (#437); a subscription keeps what its checkout asked.
+  taxHandling: TaxHandling;
+  // Whether tax is added to the catalog's prices or included in them; null with `none`.
+  priceTaxBehavior: PriceTaxBehavior | null;
+}
+
+// The tax handling of a sale: what its checkout asks of the provider.
+export interface SaleTax {
+  taxHandling: TaxHandling;
+  priceTaxBehavior: PriceTaxBehavior | null;
 }
 
 export interface BillingSettingsState {
@@ -103,11 +127,65 @@ export interface ComparablePrice {
   active: boolean;
 }
 
+// The provider's price, with what it says about tax (never compared with the catalog, which
+// knows no tax: the configuration's tax handling decides what is required of it).
+export interface ProviderPrice extends ComparablePrice {
+  taxBehavior: ProviderPriceTaxBehavior;
+}
+
 export interface PriceMappingState {
   catalogPriceId: string;
   providerConfigurationId: string;
   externalPriceId: string;
+  // CREATED: Pilo published the catalog price; MANUAL: the admin linked an existing price.
+  origin: PriceMappingOrigin;
+  // What the provider's price says about tax; null for a mapping made before Pilo read it.
+  taxBehavior: ProviderPriceTaxBehavior | null;
   createdAt: Date;
+}
+
+// A provider price a catalog price was mapped to before its mapping was replaced: subscriptions
+// still billed with it keep resolving to their catalog price.
+export interface RetiredPriceMappingState {
+  catalogPriceId: string;
+  providerConfigurationId: string;
+  externalPriceId: string;
+  origin: PriceMappingOrigin;
+  retiredAt: Date;
+}
+
+// The provider's product Pilo created for a catalog product, in one configuration.
+export interface ProviderProductState {
+  catalogProductId: string;
+  providerConfigurationId: string;
+  externalProductId: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// How a provider classifies what a catalog product is, for tax: the application's default for
+// a provider (`catalogProductId` null) or one product's own.
+export interface ProductTaxCodeState {
+  id: string;
+  provider: BillingProviderName;
+  catalogProductId: string | null;
+  taxCode: string;
+  updatedAt: Date;
+}
+
+// What a provider can say about tax on the account (READY: tax can be computed).
+export interface ProviderTaxStatus {
+  state: ProviderTaxState;
+  // What the account lacks, in the provider's terms, when NOT_CONFIGURED.
+  missing: string[];
+}
+
+// A product tax code a provider knows.
+export interface ProviderTaxCode {
+  code: string;
+  name: string;
+  // Whether a product carrying it may be sold with the provider as merchant of record.
+  merchantOfRecordEligible: boolean;
 }
 
 // An end customer of the SaaS at its provider: one per organization and configuration.
@@ -160,9 +238,16 @@ export interface SaleSnapshot {
   // Days of free trial the subscription starts with (#240); null: none. `amount` is then 0:
   // nothing is charged at the checkout.
   trialDays: number | null;
+  // The configuration's tax handling when the checkout was created (#437). `amount` is the
+  // catalog's: with `exclusive` prices the provider adds tax on top of it, with `inclusive`
+  // ones tax is inside it.
+  taxHandling: TaxHandling;
+  priceTaxBehavior: PriceTaxBehavior | null;
 }
 
 export interface CheckoutState extends SaleSnapshot {
+  // The tax the provider computed for the payment, known once paid (0 without tax handling).
+  taxAmount: number;
   id: string;
   // payment: a one-time price; subscription: a recurring one.
   mode: CheckoutMode;
@@ -190,6 +275,8 @@ export interface ProviderCheckout {
   // The subscription it created (subscription mode).
   externalSubscriptionId: string | null;
   amountTotal: number | null;
+  // The tax inside `amountTotal`, as the provider computed it (0: none).
+  amountTax: number;
   currency: string | null;
 }
 
@@ -217,8 +304,10 @@ export interface ProviderSubscription {
 export interface ProviderInvoice {
   externalInvoiceId: string;
   paid: boolean;
-  // Minor units actually paid.
+  // Minor units actually paid, tax included.
   amountPaid: number;
+  // The tax inside the invoice's total (0: none).
+  taxAmount: number;
   // ISO 4217, upper case.
   currency: string;
 }
@@ -234,8 +323,10 @@ export interface RevenueEntryState {
   billingPurchaseId: string | null;
   // ISO 4217, upper case: amounts are never converted.
   currency: string;
-  // Minor units collected (0 when nothing was paid).
+  // Minor units collected, net of tax (0 when nothing was paid).
   collected: number;
+  // The tax collected with it, which is never revenue (#437).
+  tax: number;
   // Change of the monthly recurring revenue, in minor units per month (signed).
   mrrChange: number;
   externalInvoiceId: string | null;

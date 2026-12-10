@@ -26,8 +26,19 @@ import type {
   WebhookEventState,
   WebhookEventStatus,
   CatalogPlan,
+  ProductTaxCodeState,
+  ProviderPrice,
+  ProviderPriceTaxBehavior,
+  ProviderProductState,
+  ProviderTaxCode,
+  ProviderTaxStatus,
+  RetiredPriceMappingState,
 } from '../domain/billing.types.js';
 import {
+  PriceNotRepresentableError,
+  ProductTaxCodeInvalidError,
+  ProviderObjectConflictError,
+  ProviderUnavailableError,
   ProviderCredentialsInsufficientError,
   ProviderCredentialsRejectedError,
   WebhookSignatureError,
@@ -77,6 +88,13 @@ import type {
   WebhookHeaders,
   WebhookEventRepository,
   CatalogChange,
+  CatalogPublications,
+  ProductTaxCodeRepository,
+  ProviderCheckoutRequest,
+  ProviderProductRepository,
+  ProviderProductUpdate,
+  ProviderPublication,
+  PublishableProduct,
 } from './billing.types.js';
 
 // In-memory adapters for unit tests.
@@ -144,6 +162,8 @@ export class InMemoryBillingSettings implements BillingSettingsRepository {
 
 export class InMemoryPriceMappings implements PriceMappingRepository {
   readonly rows: PriceMappingState[] = [];
+  // The provider prices later mappings replaced.
+  readonly retired: RetiredPriceMappingState[] = [];
 
   async list(providerConfigurationId: string) {
     return this.rows
@@ -161,13 +181,33 @@ export class InMemoryPriceMappings implements PriceMappingRepository {
   }
 
   async findByExternal(providerConfigurationId: string, externalPriceId: string) {
-    return this.rows
-      .filter(
-        (row) =>
-          row.providerConfigurationId === providerConfigurationId &&
-          row.externalPriceId === externalPriceId,
-      )
-      .map((row) => PriceMapping.restore(row));
+    const same = (row: { providerConfigurationId: string; externalPriceId: string }) =>
+      row.providerConfigurationId === providerConfigurationId &&
+      row.externalPriceId === externalPriceId;
+    const retired: PriceMappingState[] = this.retired.filter(same).map((row) => ({
+      catalogPriceId: row.catalogPriceId,
+      providerConfigurationId: row.providerConfigurationId,
+      externalPriceId: row.externalPriceId,
+      origin: row.origin,
+      taxBehavior: null,
+      createdAt: row.retiredAt,
+    }));
+    return [...this.rows.filter(same), ...retired].map((row) => PriceMapping.restore(row));
+  }
+
+  async saveTaxBehavior(
+    catalogPriceId: string,
+    providerConfigurationId: string,
+    taxBehavior: ProviderPriceTaxBehavior,
+  ) {
+    const row = this.rows.find(
+      (candidate) =>
+        candidate.catalogPriceId === catalogPriceId &&
+        candidate.providerConfigurationId === providerConfigurationId,
+    );
+    if (row) {
+      row.taxBehavior = taxBehavior;
+    }
   }
 
   async put(mapping: PriceMapping) {
@@ -179,9 +219,19 @@ export class InMemoryPriceMappings implements PriceMappingRepository {
     );
     if (index === -1) {
       this.rows.push(state);
-    } else {
-      this.rows[index] = state;
+      return;
     }
+    const replaced = this.rows[index]!;
+    if (replaced.externalPriceId !== state.externalPriceId) {
+      this.retired.push({
+        catalogPriceId: replaced.catalogPriceId,
+        providerConfigurationId: replaced.providerConfigurationId,
+        externalPriceId: replaced.externalPriceId,
+        origin: replaced.origin,
+        retiredAt: state.createdAt,
+      });
+    }
+    this.rows[index] = state;
   }
 
   async delete(catalogPriceId: string, providerConfigurationId: string) {
@@ -289,8 +339,121 @@ export class FakeProvider implements BillingProvider {
     }
   }
 
-  async retrievePrice(externalPriceId: string) {
-    return this.world.prices.get(externalPriceId) ?? null;
+  async retrievePrice(externalPriceId: string): Promise<ProviderPrice | null> {
+    this.world.priceReads.push(externalPriceId);
+    const price = this.world.prices.get(externalPriceId);
+    return price ? { taxBehavior: 'unspecified', ...price } : null;
+  }
+
+  async taxStatus(): Promise<ProviderTaxStatus> {
+    this.assertPermission('tax_settings');
+    if (this.world.unavailable) {
+      throw new ProviderUnavailableError('api_connection_error');
+    }
+    return this.world.taxStatus;
+  }
+
+  taxCodes(): ProviderTaxCode[] {
+    return this.world.taxCodes;
+  }
+
+  taxCodeSupport(taxCode: string) {
+    return {
+      valid: taxCode.startsWith('txcd_'),
+      merchantOfRecordEligible: this.world.taxCodes.some(
+        (known) => known.code === taxCode && known.merchantOfRecordEligible,
+      ),
+    };
+  }
+
+  // Like the real adapter: the product under an id derived from the catalog's, the price found
+  // again among the prices Pilo created for it.
+  async ensureProductAndPrice(publication: ProviderPublication) {
+    this.world.publications.push(publication);
+    this.assertPermission('products');
+    if (this.world.unavailable) {
+      throw new ProviderUnavailableError('api_connection_error');
+    }
+    const { price } = publication;
+    if (price.interval === 'year' && price.intervalCount > 3) {
+      throw new PriceNotRepresentableError('intervalCount');
+    }
+    if (publication.taxCode !== null && this.world.unknownTaxCodes.includes(publication.taxCode)) {
+      throw new ProductTaxCodeInvalidError(publication.taxCode);
+    }
+    const externalProductId = `prod_${publication.catalogProductId}`;
+    const existing = this.world.products.get(externalProductId);
+    if (existing && existing.catalogProductId !== publication.catalogProductId) {
+      throw new ProviderObjectConflictError('product');
+    }
+    if (!existing) {
+      this.world.productCreations += 1;
+    }
+    this.world.products.set(externalProductId, {
+      catalogProductId: publication.catalogProductId,
+      name: publication.name,
+      description: publication.description,
+      taxCode: publication.taxCode,
+      active: true,
+    });
+    // The product exists, the price does not yet: what a crash between the two leaves.
+    this.assertPermission('prices');
+    if (this.world.failPriceCreations > 0) {
+      this.world.failPriceCreations -= 1;
+      throw new ProviderUnavailableError('api_connection_error');
+    }
+    const found = [...this.world.createdPrices].find(
+      ([id, created]) =>
+        created.catalogPriceId === publication.catalogPriceId &&
+        (this.world.prices.get(id)?.taxBehavior ?? 'unspecified') === publication.taxBehavior,
+    );
+    if (found) {
+      this.world.prices.get(found[0])!.active = true;
+      return { externalProductId, externalPriceId: found[0] };
+    }
+    this.world.priceCreations += 1;
+    const externalPriceId = `price_pilo_${this.world.priceCreations}`;
+    this.world.createdPrices.set(externalPriceId, {
+      catalogPriceId: publication.catalogPriceId,
+      externalProductId,
+    });
+    this.world.prices.set(externalPriceId, {
+      ...price,
+      ...this.world.createdPriceOverride,
+      taxBehavior: publication.taxBehavior,
+    });
+    return { externalProductId, externalPriceId };
+  }
+
+  async updateProduct(update: ProviderProductUpdate) {
+    this.assertPermission('products');
+    const product = this.world.products.get(update.externalProductId);
+    if (!product || product.catalogProductId !== update.catalogProductId) {
+      return;
+    }
+    this.world.productUpdates.push(update);
+    Object.assign(product, { active: update.active, ...update.details });
+  }
+
+  async setPriceActive(input: {
+    externalPriceId: string;
+    catalogPriceId: string;
+    active: boolean;
+  }) {
+    this.assertPermission('prices');
+    const created = this.world.createdPrices.get(input.externalPriceId);
+    const price = this.world.prices.get(input.externalPriceId);
+    if (!price || created?.catalogPriceId !== input.catalogPriceId) {
+      return;
+    }
+    this.world.priceActivations.push(input);
+    price.active = input.active;
+  }
+
+  private assertPermission(permission: string) {
+    if (this.world.missingPermissions.get(this.secrets.apiSecret)?.includes(permission)) {
+      throw new ProviderCredentialsInsufficientError([permission]);
+    }
   }
 
   async createCustomer(input: { organizationId: string; email: string | null }) {
@@ -305,19 +468,24 @@ export class FakeProvider implements BillingProvider {
     return { externalCouponId: id };
   }
 
-  async createCheckout(input: {
-    mode: CheckoutMode;
-    externalCustomerId: string;
-    externalPriceId: string;
-    externalCouponId: string | null;
-    quantity: number;
-    trialDays: number | null;
-    reference: string;
-    successUrl: string;
-    cancelUrl: string;
-  }) {
+  async createCheckout(input: ProviderCheckoutRequest) {
     const price = this.world.prices.get(input.externalPriceId);
     const id = `cs_${this.world.sessions.size + 1}`;
+    this.world.checkoutRequests.push(input);
+    // A free trial charges nothing at the checkout.
+    const charged = input.trialDays
+      ? 0
+      : discounted(
+          (price?.amount ?? 0) * input.quantity,
+          input.externalCouponId ? this.world.coupons.get(input.externalCouponId) : undefined,
+        );
+    // With a tax handling, the provider computes tax at the world's rate: on top of a
+    // tax-exclusive price, inside a tax-inclusive one.
+    const rate = input.tax === 'none' ? 0 : this.world.taxRate;
+    const inclusive = price?.taxBehavior === 'inclusive';
+    const amountTax = inclusive
+      ? charged - Math.round(charged / (1 + rate))
+      : Math.round(charged * rate);
     this.world.sessions.set(id, {
       externalSessionId: id,
       reference: input.reference,
@@ -325,13 +493,8 @@ export class FakeProvider implements BillingProvider {
       paymentStatus: 'UNPAID',
       externalPaymentId: null,
       externalSubscriptionId: null,
-      // A free trial charges nothing at the checkout.
-      amountTotal: input.trialDays
-        ? 0
-        : discounted(
-            (price?.amount ?? 0) * input.quantity,
-            input.externalCouponId ? this.world.coupons.get(input.externalCouponId) : undefined,
-          ),
+      amountTotal: inclusive ? charged : charged + amountTax,
+      amountTax,
       currency: price?.currency.toLowerCase() ?? null,
     });
     this.world.modes.set(id, input.mode);
@@ -418,7 +581,46 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   readonly webhookEndpoints: { id: string; url: string; key: string; deleted: boolean }[] = [];
   // URL prefixes the provider will not send webhooks to.
   readonly rejectedWebhookUrls: string[] = [];
-  readonly prices = new Map<string, ComparablePrice>();
+  readonly prices = new Map<string, ComparablePrice & { taxBehavior?: ProviderPriceTaxBehavior }>();
+  // Every price read at the provider, in order.
+  readonly priceReads: string[] = [];
+  // The products Pilo published, by provider id, and the prices it created for them.
+  readonly products = new Map<
+    string,
+    {
+      catalogProductId: string;
+      name: string;
+      description: string | null;
+      taxCode: string | null;
+      active: boolean;
+    }
+  >();
+  readonly createdPrices = new Map<string, { catalogPriceId: string; externalProductId: string }>();
+  readonly publications: ProviderPublication[] = [];
+  readonly productUpdates: ProviderProductUpdate[] = [];
+  readonly priceActivations: {
+    externalPriceId: string;
+    catalogPriceId: string;
+    active: boolean;
+  }[] = [];
+  productCreations = 0;
+  priceCreations = 0;
+  // The next price creations fail after their product was created.
+  failPriceCreations = 0;
+  // What the provider answers instead of the price asked for (a provider that says otherwise).
+  createdPriceOverride: Partial<ComparablePrice> = {};
+  // The provider cannot be reached.
+  unavailable = false;
+  taxStatus: ProviderTaxStatus = { state: 'READY', missing: [] };
+  // The share of a sale the provider computes as tax when a tax handling asks for it.
+  taxRate = 0.2;
+  taxCodes: ProviderTaxCode[] = [
+    { code: 'txcd_10103001', name: 'SaaS - business use', merchantOfRecordEligible: true },
+    { code: 'txcd_10000000', name: 'General - electronic', merchantOfRecordEligible: true },
+  ];
+  // Codes the provider refuses when a product carries them.
+  readonly unknownTaxCodes: string[] = [];
+  readonly checkoutRequests: ProviderCheckoutRequest[] = [];
   readonly customers: { organizationId: string; email: string | null }[] = [];
   readonly sessions = new Map<string, ProviderCheckout>();
   // Coupons the adapter created, by id.
@@ -481,6 +683,7 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
     period: { start: Date; end: Date },
     paid = true,
     amountPaid = 2900,
+    taxAmount = 0,
   ) {
     Object.assign(this.subscriptions.get(subscriptionId)!, {
       status: 'active',
@@ -492,6 +695,7 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
         externalInvoiceId: `in_${subscriptionId}_${period.start.getTime()}`,
         paid,
         amountPaid: paid ? amountPaid : 0,
+        taxAmount: paid ? taxAmount : 0,
         currency: 'EUR',
       },
       ...this.scheduled.get(subscriptionId),
@@ -1118,5 +1322,93 @@ export class InMemoryCatalogOffers implements CatalogOffers {
 
   async describe(priceId: string) {
     return this.offers.get(priceId) ?? null;
+  }
+}
+
+export class InMemoryProviderProducts implements ProviderProductRepository {
+  readonly rows: ProviderProductState[] = [];
+
+  async find(catalogProductId: string, providerConfigurationId: string) {
+    return (
+      this.rows.find(
+        (row) =>
+          row.catalogProductId === catalogProductId &&
+          row.providerConfigurationId === providerConfigurationId,
+      ) ?? null
+    );
+  }
+
+  async list(providerConfigurationId?: string) {
+    return this.rows.filter(
+      (row) =>
+        providerConfigurationId === undefined ||
+        row.providerConfigurationId === providerConfigurationId,
+    );
+  }
+
+  async listForProduct(catalogProductId: string) {
+    return this.rows.filter((row) => row.catalogProductId === catalogProductId);
+  }
+
+  async put(product: ProviderProductState) {
+    const index = this.rows.findIndex(
+      (row) =>
+        row.catalogProductId === product.catalogProductId &&
+        row.providerConfigurationId === product.providerConfigurationId,
+    );
+    if (index === -1) {
+      this.rows.push(product);
+    } else {
+      this.rows[index] = product;
+    }
+  }
+}
+
+export class InMemoryProductTaxCodes implements ProductTaxCodeRepository {
+  readonly rows: ProductTaxCodeState[] = [];
+
+  async list(provider: BillingProviderName) {
+    return this.rows.filter((row) => row.provider === provider);
+  }
+
+  async find(provider: BillingProviderName, catalogProductId: string | null) {
+    return (
+      this.rows.find(
+        (row) => row.provider === provider && row.catalogProductId === catalogProductId,
+      ) ?? null
+    );
+  }
+
+  async put(code: ProductTaxCodeState) {
+    await this.delete(code.provider, code.catalogProductId);
+    this.rows.push(code);
+  }
+
+  async delete(provider: BillingProviderName, catalogProductId: string | null) {
+    const index = this.rows.findIndex(
+      (row) => row.provider === provider && row.catalogProductId === catalogProductId,
+    );
+    if (index !== -1) {
+      this.rows.splice(index, 1);
+    }
+  }
+}
+
+// The catalog as billing publishes it: products set by the tests.
+export class InMemoryCatalogPublications implements CatalogPublications {
+  readonly rows: PublishableProduct[] = [];
+
+  async productOfPrice(priceId: string) {
+    return (
+      this.rows.find((product) => product.prices.some((price) => price.priceId === priceId)) ?? null
+    );
+  }
+
+  async product(productId: string) {
+    return this.rows.find((product) => product.productId === productId) ?? null;
+  }
+
+  async products() {
+    return this.rows;
   }
 }

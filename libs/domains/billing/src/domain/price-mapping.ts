@@ -1,9 +1,17 @@
 import { COMPARED_PRICE_FIELDS } from './billing.constants.js';
-import type { ComparablePrice, PriceDifference, PriceMappingState } from './billing.types.js';
-import { PriceMismatchError } from './errors.js';
+import type {
+  ComparablePrice,
+  PriceDifference,
+  PriceMappingOrigin,
+  PriceMappingState,
+  ProviderPrice,
+  ProviderPriceTaxBehavior,
+} from './billing.types.js';
+import { PriceMismatchError, PriceTaxBehaviorMismatchError } from './errors.js';
 
 // A catalog price and its counterpart at the provider, for one provider configuration. The
-// catalog is the SaaS's commercial declaration: the provider's price must say the same thing.
+// catalog is the SaaS's commercial declaration: the provider's price must say the same thing,
+// whether the admin linked it by hand or Pilo created it (#437): both go through here.
 export class PriceMapping {
   private constructor(private readonly state: PriceMappingState) {}
 
@@ -11,8 +19,11 @@ export class PriceMapping {
     catalogPriceId: string;
     providerConfigurationId: string;
     externalPriceId: string;
+    origin: PriceMappingOrigin;
     catalogPrice: ComparablePrice;
-    providerPrice: ComparablePrice;
+    providerPrice: ProviderPrice;
+    // What the configuration's tax handling requires of the provider's price; null: nothing.
+    requiredTaxBehavior: ProviderPriceTaxBehavior | null;
     now: Date;
   }): PriceMapping {
     const differing: PriceDifference[] = COMPARED_PRICE_FIELDS.filter(
@@ -25,16 +36,36 @@ export class PriceMapping {
     if (differing.length > 0) {
       throw new PriceMismatchError(differing);
     }
+    if (
+      input.requiredTaxBehavior !== null &&
+      input.providerPrice.taxBehavior !== input.requiredTaxBehavior
+    ) {
+      throw new PriceTaxBehaviorMismatchError(
+        input.requiredTaxBehavior,
+        input.providerPrice.taxBehavior,
+      );
+    }
     return new PriceMapping({
       catalogPriceId: input.catalogPriceId,
       providerConfigurationId: input.providerConfigurationId,
       externalPriceId: input.externalPriceId,
+      origin: input.origin,
+      taxBehavior: input.providerPrice.taxBehavior,
       createdAt: input.now,
     });
   }
 
   static restore(state: PriceMappingState): PriceMapping {
     return new PriceMapping({ ...state });
+  }
+
+  get origin(): PriceMappingOrigin {
+    return this.state.origin;
+  }
+
+  // Whether the price may be sold under a tax handling that requires this behaviour of it.
+  satisfies(requiredTaxBehavior: ProviderPriceTaxBehavior | null): boolean {
+    return requiredTaxBehavior === null || this.state.taxBehavior === requiredTaxBehavior;
   }
 
   toState(): PriceMappingState {

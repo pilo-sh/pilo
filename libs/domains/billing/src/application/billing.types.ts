@@ -30,6 +30,17 @@ import type {
   RedemptionUsage,
   CheckoutLinkRefusal,
   PromotionCodeRefusal,
+  PriceNotPublishableReason,
+  PriceTaxBehavior,
+  ProductTaxCodeState,
+  ProviderPrice,
+  ProviderPriceTaxBehavior,
+  ProviderProductState,
+  ProviderTaxCode,
+  ProviderTaxStatus,
+  PublicationOutcome,
+  SaleTax,
+  TaxHandling,
 } from '../domain/billing.types.js';
 import type { ANALYTICS_PERIODS } from './billing.constants.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
@@ -49,7 +60,7 @@ export interface ProviderConfigurationRepository {
   activate(configuration: ProviderConfiguration, now: Date): Promise<'saved' | 'key_taken'>;
   // Every configuration, retired ones included, newest first.
   list(): Promise<ProviderConfiguration[]>;
-  // Saves a disconnection or a retirement.
+  // Saves a disconnection, a retirement or a tax handling.
   save(configuration: ProviderConfiguration): Promise<void>;
   // The financial relations still using a configuration (ADR-009).
   usage(id: string): Promise<ProviderConfigurationUsage>;
@@ -70,12 +81,47 @@ export interface BillingSettingsRepository {
 export interface PriceMappingRepository {
   list(providerConfigurationId: string): Promise<PriceMapping[]>;
   find(catalogPriceId: string, providerConfigurationId: string): Promise<PriceMapping | null>;
-  // The catalog prices billed with this provider price (identical prices may share one).
+  // The catalog prices billed with this provider price (identical prices may share one): the
+  // current mappings first, then the ones a later mapping replaced, so that a subscription still
+  // billed with a replaced provider price keeps its catalog price (#437).
   findByExternal(providerConfigurationId: string, externalPriceId: string): Promise<PriceMapping[]>;
-  // Replaces the mapping of this catalog price for this configuration.
+  // Replaces the mapping of this catalog price for this configuration; the provider price it
+  // replaces, when another one, is kept as a retired mapping.
   put(mapping: PriceMapping): Promise<void>;
+  // What the provider's price of a mapping says about tax, once Pilo read it.
+  saveTaxBehavior(
+    catalogPriceId: string,
+    providerConfigurationId: string,
+    taxBehavior: ProviderPriceTaxBehavior,
+  ): Promise<void>;
   // false when there was none.
   delete(catalogPriceId: string, providerConfigurationId: string): Promise<boolean>;
+}
+
+// The provider products Pilo created for catalog products (#437), per configuration. A product
+// the admin made at the provider is never recorded here, and so never changed.
+export interface ProviderProductRepository {
+  find(
+    catalogProductId: string,
+    providerConfigurationId: string,
+  ): Promise<ProviderProductState | null>;
+  // Of one configuration, or of every one.
+  list(providerConfigurationId?: string): Promise<ProviderProductState[]>;
+  // In every configuration.
+  listForProduct(catalogProductId: string): Promise<ProviderProductState[]>;
+  put(product: ProviderProductState): Promise<void>;
+}
+
+// Product tax codes (#437): the application's default for a provider, and one product's own.
+export interface ProductTaxCodeRepository {
+  list(provider: BillingProviderName): Promise<ProductTaxCodeState[]>;
+  // `catalogProductId` null: the default.
+  find(
+    provider: BillingProviderName,
+    catalogProductId: string | null,
+  ): Promise<ProductTaxCodeState | null>;
+  put(code: ProductTaxCodeState): Promise<void>;
+  delete(provider: BillingProviderName, catalogProductId: string | null): Promise<void>;
 }
 
 export interface WebhookEventRepository {
@@ -248,21 +294,42 @@ export interface BillingProvider {
   // account, marked as Pilo's, and found again when it exists. Throws
   // ProviderCredentialsInsufficientError when the key may not write coupons.
   ensureCoupon(discount: DiscountState): Promise<{ externalCouponId: string }>;
+  // What the provider says about tax on the account (#437), asked before `provider_tax` is
+  // accepted. UNKNOWN when the provider has no such answer. Throws
+  // ProviderCredentialsInsufficientError when the key may not read it.
+  taxStatus(): Promise<ProviderTaxStatus>;
+  // The product tax codes this adapter knows, for the admin to choose from: no call is made.
+  taxCodes(): ProviderTaxCode[];
+  // Whether a product tax code is one the provider may take (`valid`), and whether a product
+  // carrying it may be sold with the provider as merchant of record. No call is made: the
+  // provider still refuses a code it does not know (ProductTaxCodeInvalidError).
+  taxCodeSupport(taxCode: string): { valid: boolean; merchantOfRecordEligible: boolean };
+  // The provider's product of a catalog product and its price of a catalog price (#437):
+  // created once in the account, marked as Pilo's with the catalog ids, and found again when
+  // the call is repeated or a previous attempt stopped halfway. The product follows the name,
+  // description and tax code given. Never returns nor changes an object Pilo did not create.
+  // Throws ProviderCredentialsInsufficientError (products, prices),
+  // PriceNotRepresentableError, ProductTaxCodeInvalidError or ProviderObjectConflictError.
+  ensureProductAndPrice(
+    publication: ProviderPublication,
+  ): Promise<{ externalProductId: string; externalPriceId: string }>;
+  // Brings a product Pilo created to what the catalog says now; one that is not Pilo's, or
+  // gone, is left alone.
+  updateProduct(update: ProviderProductUpdate): Promise<void>;
+  // Offers or withdraws a price Pilo created (the catalog's `active`); one that is not Pilo's,
+  // or gone, is left alone. Subscriptions already billed with it are never affected.
+  setPriceActive(input: {
+    externalPriceId: string;
+    catalogPriceId: string;
+    active: boolean;
+  }): Promise<void>;
   // A payment session (a one-time price) or a subscription session (a recurring one);
   // `reference` is Pilo's checkout id. The coupon, when given, is the only discount: the
-  // provider's own promotion-code field stays off.
-  createCheckout(input: {
-    mode: CheckoutMode;
-    externalCustomerId: string;
-    externalPriceId: string;
-    externalCouponId: string | null;
-    quantity: number;
-    // Days of free trial before the first paid period (subscriptions only); null: none.
-    trialDays: number | null;
-    reference: string;
-    successUrl: string;
-    cancelUrl: string;
-  }): Promise<{ externalSessionId: string; url: string }>;
+  // provider's own promotion-code field stays off. `tax` is the configuration's tax handling:
+  // the adapter asks the provider for what it means and nothing else.
+  createCheckout(
+    input: ProviderCheckoutRequest,
+  ): Promise<{ externalSessionId: string; url: string }>;
   // The session as it stands now.
   retrieveCheckout(externalSessionId: string): Promise<ProviderCheckout>;
   // The subscription as it stands now.
@@ -286,10 +353,46 @@ export interface BillingProvider {
     timing: { atPeriodEnd: boolean },
   ): Promise<ProviderSubscription>;
   // null when the provider has no such price.
-  retrievePrice(externalPriceId: string): Promise<ComparablePrice | null>;
+  retrievePrice(externalPriceId: string): Promise<ProviderPrice | null>;
   // Throws WebhookSignatureError when the signature does not match. Each provider reads its own
   // signature header.
   verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): Promise<ProviderEvent>;
+}
+
+export interface ProviderCheckoutRequest {
+  mode: CheckoutMode;
+  externalCustomerId: string;
+  externalPriceId: string;
+  externalCouponId: string | null;
+  quantity: number;
+  // Days of free trial before the first paid period (subscriptions only); null: none.
+  trialDays: number | null;
+  reference: string;
+  successUrl: string;
+  cancelUrl: string;
+  tax: TaxHandling;
+}
+
+// What Pilo asks a provider to hold for one catalog price (#437).
+export interface ProviderPublication {
+  catalogProductId: string;
+  catalogPriceId: string;
+  // As buyers read them at the provider.
+  name: string;
+  description: string | null;
+  // How the provider classifies the product for tax; null: its own default.
+  taxCode: string | null;
+  price: ComparablePrice;
+  // `unspecified`: the price says nothing about tax.
+  taxBehavior: ProviderPriceTaxBehavior;
+}
+
+export interface ProviderProductUpdate {
+  externalProductId: string;
+  catalogProductId: string;
+  active: boolean;
+  // What the catalog says of the product; null once the catalog no longer has it.
+  details: { name: string; description: string | null; taxCode: string | null } | null;
 }
 
 // A provider configuration's secrets, decrypted only to build its adapter for one call.
@@ -447,6 +550,30 @@ export interface CatalogPrices {
   find(priceId: string): Promise<ComparablePrice | null>;
 }
 
+// A catalog product as a provider is told about it (#437), with every price of it.
+export interface PublishableProduct {
+  productId: string;
+  // As buyers read them: the description in the catalog's default locale, when it has one.
+  name: string;
+  description: string | null;
+  active: boolean;
+  prices: PublishablePrice[];
+}
+
+export interface PublishablePrice extends ComparablePrice {
+  priceId: string;
+}
+
+// The catalog, read through its public use cases (apps/* bridges): billing never reads its
+// tables.
+export interface CatalogPublications {
+  // null when the price does not exist.
+  productOfPrice(priceId: string): Promise<PublishableProduct | null>;
+  // null when the product does not exist.
+  product(productId: string): Promise<PublishableProduct | null>;
+  products(): Promise<PublishableProduct[]>;
+}
+
 // What the catalog would sell an organization now.
 export type CatalogSale =
   | {
@@ -586,6 +713,77 @@ export interface ConfigureProviderInput {
   publicBaseUrl?: string;
 }
 
+// The tax handling of the active configuration, as the admin reads it (#437).
+export interface TaxHandlingView extends SaleTax {
+  providerConfigurationId: string;
+  // What the provider says about tax on the account now.
+  provider: ProviderTaxStatus;
+  // Mapped prices that say something else about tax than the setting requires: they cannot be
+  // sold until they are published again.
+  conflictingPriceIds: string[];
+}
+
+export interface SetTaxHandlingInput {
+  taxHandling: TaxHandling;
+  // Required with a tax handling, absent with `none`.
+  priceTaxBehavior?: PriceTaxBehavior | null;
+  // Publish again the mapped prices that carry another tax behaviour.
+  republish?: boolean;
+}
+
+// The product tax codes of the active configuration's provider (#437).
+export interface ProductTaxCodesView {
+  provider: BillingProviderName;
+  defaultTaxCode: string | null;
+  products: { productId: string; taxCode: string }[];
+  // The codes the adapter knows, for the admin to choose from.
+  known: ProviderTaxCode[];
+}
+
+// What publishing one catalog price did (#437).
+export interface PricePublication {
+  catalogPriceId: string;
+  catalogProductId: string;
+  outcome: PublicationOutcome;
+  // The mapping the price has now; null when it has none.
+  mapping: PriceMapping | null;
+  // Why a price was SKIPPED.
+  reason: PriceNotPublishableReason | null;
+  // Why a price FAILED: the error a single publication would have answered.
+  error: unknown;
+}
+
+// Where and how a price is published.
+export interface PublicationContext {
+  configuration: ProviderConfiguration;
+  provider: BillingProvider;
+  // The tax handling the price is published for: the configuration's, or the one it moves to.
+  tax: SaleTax;
+  // Give a price the admin linked by hand a counterpart Pilo creates (a change of tax
+  // handling); otherwise such a price is left as the admin linked it.
+  replaceManual: boolean;
+  now: Date;
+}
+
+export interface PublicationStores {
+  mappings: PriceMappingRepository;
+  products: ProviderProductRepository;
+  taxCodes: ProductTaxCodeRepository;
+}
+
+export interface PublicationReport {
+  items: PricePublication[];
+}
+
+export interface PublishInput {
+  // One catalog product's prices; every product's when absent.
+  productId?: string;
+}
+
+export interface SyncProviderProductJob {
+  catalogProductId: string;
+}
+
 export interface ProviderView {
   configured: boolean;
   id: string | null;
@@ -598,6 +796,8 @@ export interface ProviderView {
   accountName: string | null;
   livemode: boolean | null;
   webhookSource: WebhookSource | null;
+  taxHandling: TaxHandling | null;
+  priceTaxBehavior: PriceTaxBehavior | null;
 }
 
 // One configuration in the admin list (ADR-016): never the secrets.
@@ -612,6 +812,8 @@ export interface ProviderConfigurationView {
   accountName: string | null;
   livemode: boolean;
   webhookSource: WebhookSource;
+  taxHandling: TaxHandling;
+  priceTaxBehavior: PriceTaxBehavior | null;
   usage: ProviderConfigurationUsage;
   createdAt: Date;
   deactivatedAt: Date | null;

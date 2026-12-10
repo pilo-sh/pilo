@@ -1,6 +1,8 @@
 import type {
   CheckoutLinkRefusal,
   PriceDifference,
+  PriceNotPublishableReason,
+  ProviderPriceTaxBehavior,
   PromotionCodeRefusal,
 } from './billing.types.js';
 
@@ -277,5 +279,94 @@ export class SalesExportTooLargeError extends Error {
   constructor(readonly max: number) {
     super(`The export holds more than ${max} rows: narrow the dates or the filters`);
     this.name = 'SalesExportTooLargeError';
+  }
+}
+
+// The catalog price cannot be published to the provider as it stands (#437).
+export class PriceNotPublishableError extends Error {
+  constructor(readonly reason: PriceNotPublishableReason) {
+    super(`This price cannot be published to the payment provider: ${reason}`);
+    this.name = 'PriceNotPublishableError';
+  }
+}
+
+// The provider has no price that says what the catalog price says (a billing interval or an
+// amount beyond its limits, a currency it does not take); `field` names what it refuses.
+export class PriceNotRepresentableError extends Error {
+  constructor(readonly field: string) {
+    super(`The payment provider cannot represent this price: ${field}`);
+    this.name = 'PriceNotRepresentableError';
+  }
+}
+
+// The provider already holds an object under the id Pilo derives for this one, and it is not
+// Pilo's: it is never used nor changed.
+export class ProviderObjectConflictError extends Error {
+  constructor(readonly object: 'product' | 'price') {
+    super(`The payment provider holds another ${object} under the id Pilo would use`);
+    this.name = 'ProviderObjectConflictError';
+  }
+}
+
+// The provider's price says something else about tax than the configuration's tax handling
+// requires: the buyer would be charged another amount than the setting says.
+export class PriceTaxBehaviorMismatchError extends Error {
+  constructor(
+    readonly expected: ProviderPriceTaxBehavior,
+    readonly actual: ProviderPriceTaxBehavior | null,
+  ) {
+    super(`The provider's price tax behaviour is ${actual ?? 'unknown'}, not ${expected}`);
+    this.name = 'PriceTaxBehaviorMismatchError';
+  }
+}
+
+// The provider says tax is not set up on the account: accepting the setting would only fail
+// later, at the buyer's checkout. `missing` names what the account lacks, in its terms.
+export class TaxNotConfiguredAtProviderError extends Error {
+  constructor(readonly missing: string[]) {
+    super('Tax is not set up on the payment provider account');
+    this.name = 'TaxNotConfiguredAtProviderError';
+  }
+}
+
+// Prices mapped in the configuration say something else about tax than the new setting: the
+// change is refused until the admin asks for them to be published again (`republish`).
+export class TaxBehaviorConflictError extends Error {
+  constructor(readonly catalogPriceIds: string[]) {
+    super(
+      `${catalogPriceIds.length} mapped price(s) carry another tax behaviour: publish them again with the new setting (republish)`,
+    );
+    this.name = 'TaxBehaviorConflictError';
+  }
+}
+
+// The provider does not know this product tax code.
+export class ProductTaxCodeInvalidError extends Error {
+  constructor(readonly taxCode: string) {
+    super(`The payment provider does not know the product tax code "${taxCode}"`);
+    this.name = 'ProductTaxCodeInvalidError';
+  }
+}
+
+// With the provider as merchant of record, a product is published only with a tax code the
+// provider accepts for it; `taxCode` is null when the product has none at all.
+export class ProductTaxCodeRequiredError extends Error {
+  constructor(
+    readonly catalogProductId: string,
+    readonly taxCode: string | null,
+  ) {
+    super(
+      taxCode === null
+        ? 'A product tax code is required to sell with the provider as merchant of record'
+        : `The product tax code "${taxCode}" is not eligible with the provider as merchant of record`,
+    );
+    this.name = 'ProductTaxCodeRequiredError';
+  }
+}
+
+export class CatalogProductNotFoundError extends Error {
+  constructor() {
+    super('Catalog product not found');
+    this.name = 'CatalogProductNotFoundError';
   }
 }

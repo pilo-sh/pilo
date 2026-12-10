@@ -36,6 +36,14 @@ export const BILLING_ERROR_CODES = {
   checkoutLinkArchived: 'CHECKOUT_LINK_ARCHIVED',
   checkoutLinkUnusable: 'CHECKOUT_LINK_UNUSABLE',
   productNotFound: 'PRODUCT_NOT_FOUND',
+  priceNotPublishable: 'PRICE_NOT_PUBLISHABLE',
+  priceNotRepresentable: 'PRICE_NOT_REPRESENTABLE',
+  providerObjectConflict: 'PROVIDER_OBJECT_CONFLICT',
+  priceTaxBehaviorMismatch: 'PRICE_TAX_BEHAVIOR_MISMATCH',
+  taxNotConfiguredAtProvider: 'TAX_NOT_CONFIGURED_AT_PROVIDER',
+  taxBehaviorConflict: 'TAX_BEHAVIOR_CONFLICT',
+  productTaxCodeInvalid: 'PRODUCT_TAX_CODE_INVALID',
+  productTaxCodeRequired: 'PRODUCT_TAX_CODE_REQUIRED',
 } as const;
 
 export const PROVIDER_EXAMPLE = 'stripe';
@@ -47,6 +55,7 @@ export const SUBSCRIPTION_ID_EXAMPLE = 'bsb_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const ORGANIZATION_ID_PREFIX = 'org';
 export const CATALOG_PRICE_ID_EXAMPLE = 'prc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const EXTERNAL_PRICE_ID_EXAMPLE = 'price_1Q2w3E4r5T6y7U8i';
+export const PRODUCT_TAX_CODE_EXAMPLE = 'txcd_10103001';
 export const DISCOUNT_ID_EXAMPLE = 'dsc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PROMOTION_CODE_ID_EXAMPLE = 'pco_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PRODUCT_ID_EXAMPLE = 'prd_01jbz3k6w0q8m2v4t6y8a0c2e4';

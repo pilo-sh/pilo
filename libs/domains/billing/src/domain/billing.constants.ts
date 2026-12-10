@@ -86,6 +86,34 @@ export const PUBLIC_BASE_URL_MAX_LENGTH = 500;
 export const EXTERNAL_ID_MAX_LENGTH = 255;
 
 // What a provider price must say exactly like the catalog price it is mapped to.
+// Who made the provider's price a catalog price is mapped to (#437): Pilo, by publishing the
+// catalog price, or the admin, by linking a price that already existed at the provider.
+export const PRICE_MAPPING_ORIGINS = ['CREATED', 'MANUAL'] as const;
+
+// How a provider configuration handles tax on new checkouts (#437, ADR-023):
+// - none: nothing is asked of the provider;
+// - provider_tax: the SaaS stays the seller; the provider computes tax from the buyer's address
+//   and collects a business tax id;
+// - merchant_of_record: the provider is the seller, and handles tax itself.
+export const TAX_HANDLINGS = ['none', 'provider_tax', 'merchant_of_record'] as const;
+// Whether tax is added on top of a catalog price, or included in it.
+export const PRICE_TAX_BEHAVIORS = ['exclusive', 'inclusive'] as const;
+// What a provider's price says about it; `unspecified`: nothing.
+export const PROVIDER_PRICE_TAX_BEHAVIORS = ['unspecified', ...PRICE_TAX_BEHAVIORS] as const;
+// What a provider can say about tax on the account: set up, not set up, or it cannot tell.
+export const PROVIDER_TAX_STATES = ['READY', 'NOT_CONFIGURED', 'UNKNOWN'] as const;
+export const PRODUCT_TAX_CODE_MAX_LENGTH = 100;
+export const PRODUCT_TAX_CODE_ID_PREFIX = 'btc';
+// Why a catalog price cannot be published to the provider (`details.reason`).
+export const PRICE_NOT_PUBLISHABLE_REASONS = [
+  // The price or its product is not offered any more.
+  'INACTIVE',
+  // The admin linked a price by hand: Pilo creates none beside it.
+  'LINKED_MANUALLY',
+] as const;
+// What publishing a catalog price did.
+export const PUBLICATION_OUTCOMES = ['PUBLISHED', 'UNCHANGED', 'SKIPPED', 'FAILED'] as const;
+
 export const COMPARED_PRICE_FIELDS = [
   'type',
   'currency',

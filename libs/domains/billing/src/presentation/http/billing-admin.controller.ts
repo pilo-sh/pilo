@@ -186,7 +186,11 @@ export class BillingAdminController {
   }
 
   @Get('prices')
-  @ApiOperation({ summary: 'Price mappings of the active provider configuration' })
+  @ApiOperation({
+    summary: 'Price mappings of the active provider configuration',
+    description:
+      'Each says who made the provider price (`origin`: `CREATED` by Pilo when it published the catalog price, `MANUAL` when the admin linked it) and what that price says about tax (`taxBehavior`).',
+  })
   @ApiResponse({ status: 200, schema: PRICE_MAPPING_LIST_OPENAPI })
   @ApiErrorResponses(401)
   async prices(): Promise<{ items: PriceMappingResponse[] }> {
@@ -197,7 +201,7 @@ export class BillingAdminController {
   @ApiOperation({
     summary: 'Map a catalog price to a price at the provider',
     description:
-      'The provider price must say the same as the catalog price (type, currency, amount, interval, interval count, active); otherwise `PRICE_MISMATCH` lists the differing fields (`details.fields`) with the values of the catalog and of the provider (`details.differences`). The catalog never carries provider ids.',
+      'The provider price must say the same as the catalog price (type, currency, amount, interval, interval count, active); otherwise `PRICE_MISMATCH` lists the differing fields (`details.fields`) with the values of the catalog and of the provider (`details.differences`). With a tax handling, the provider price must also carry the tax behaviour the configuration sells with (`PRICE_TAX_BEHAVIOR_MISMATCH`, `details.expected` and `details.actual`). The mapping answers `origin: MANUAL`: Pilo never changes a price linked here. To have Pilo create the provider price itself, publish the catalog price instead. The catalog never carries provider ids.',
   })
   @ApiParam({ name: 'catalogPriceId', type: String, example: CATALOG_PRICE_ID_EXAMPLE })
   @ApiBody({ schema: PUT_PRICE_MAPPING_OPENAPI })

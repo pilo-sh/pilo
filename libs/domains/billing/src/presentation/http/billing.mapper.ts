@@ -14,6 +14,9 @@ import type {
   PromotionCodeView,
   CheckoutLinkView,
   ResolvedCheckoutLink,
+  ProductTaxCodesView,
+  PublicationReport,
+  TaxHandlingView,
 } from '../../application/billing.types.js';
 import type { BillingSettings } from '../../domain/billing-settings.js';
 import {
@@ -55,6 +58,15 @@ import {
   ProviderUnavailableError,
   UnknownProviderError,
   WebhookSignatureError,
+  CatalogProductNotFoundError,
+  PriceNotPublishableError,
+  PriceNotRepresentableError,
+  PriceTaxBehaviorMismatchError,
+  ProductTaxCodeInvalidError,
+  ProductTaxCodeRequiredError,
+  ProviderObjectConflictError,
+  TaxBehaviorConflictError,
+  TaxNotConfiguredAtProviderError,
 } from '../../domain/errors.js';
 import type { PriceMapping } from '../../domain/price-mapping.js';
 import type { WebhookEvent } from '../../domain/webhook-event.js';
@@ -68,6 +80,10 @@ import type {
   BillingSubscriptionResponse,
   CheckoutResponse,
   PriceMappingResponse,
+  PricePublicationResponse,
+  ProductTaxCodesResponse,
+  PublicationReportResponse,
+  TaxHandlingResponse,
   ProviderConfigurationResponse,
   ProviderResponse,
   RetiredConfigurationResponse,
@@ -193,6 +209,9 @@ export function toSalesCheckoutListResponse(page: SalesCheckoutPage): SalesCheck
         organization,
         externalSessionId: state.externalSessionId,
         externalPaymentId: state.externalPaymentId,
+        taxHandling: state.taxHandling,
+        priceTaxBehavior: state.priceTaxBehavior,
+        taxAmount: state.taxAmount,
       };
     }),
     pageInfo: { nextCursor: page.next },
@@ -295,6 +314,46 @@ export function toBillingHttpError(error: unknown): unknown {
       details: { permissions: error.permissions },
     });
   }
+  if (error instanceof PriceNotPublishableError) {
+    return new HttpError(422, BILLING_ERROR_CODES.priceNotPublishable, error.message, {
+      details: { reason: error.reason },
+    });
+  }
+  if (error instanceof PriceNotRepresentableError) {
+    return new HttpError(422, BILLING_ERROR_CODES.priceNotRepresentable, error.message, {
+      details: { field: error.field },
+    });
+  }
+  if (error instanceof ProviderObjectConflictError) {
+    return new HttpError(409, BILLING_ERROR_CODES.providerObjectConflict, error.message, {
+      details: { object: error.object },
+    });
+  }
+  if (error instanceof PriceTaxBehaviorMismatchError) {
+    return new HttpError(422, BILLING_ERROR_CODES.priceTaxBehaviorMismatch, error.message, {
+      details: { expected: error.expected, actual: error.actual },
+    });
+  }
+  if (error instanceof TaxNotConfiguredAtProviderError) {
+    return new HttpError(422, BILLING_ERROR_CODES.taxNotConfiguredAtProvider, error.message, {
+      details: { missing: error.missing },
+    });
+  }
+  if (error instanceof TaxBehaviorConflictError) {
+    return new HttpError(409, BILLING_ERROR_CODES.taxBehaviorConflict, error.message, {
+      details: { catalogPriceIds: error.catalogPriceIds },
+    });
+  }
+  if (error instanceof ProductTaxCodeInvalidError) {
+    return new HttpError(422, BILLING_ERROR_CODES.productTaxCodeInvalid, error.message, {
+      details: { taxCode: error.taxCode },
+    });
+  }
+  if (error instanceof ProductTaxCodeRequiredError) {
+    return new HttpError(422, BILLING_ERROR_CODES.productTaxCodeRequired, error.message, {
+      details: { productId: error.catalogProductId, taxCode: error.taxCode },
+    });
+  }
   const statuses: [new (...args: never[]) => Error, number, string][] = [
     [BillingNotConfiguredError, 409, BILLING_ERROR_CODES.billingNotConfigured],
     [BillingPortalNotConfiguredError, 422, BILLING_ERROR_CODES.portalNotConfigured],
@@ -308,6 +367,7 @@ export function toBillingHttpError(error: unknown): unknown {
     [WebhookUrlRejectedError, 422, BILLING_ERROR_CODES.webhookUrlRejected],
     [ProviderUnavailableError, 502, BILLING_ERROR_CODES.providerUnavailable],
     [CatalogPriceNotFoundError, 404, BILLING_ERROR_CODES.priceNotFound],
+    [CatalogProductNotFoundError, 404, BILLING_ERROR_CODES.productNotFound],
     [ProviderPriceNotFoundError, 422, BILLING_ERROR_CODES.providerPriceNotFound],
     [PriceMappingNotFoundError, 404, BILLING_ERROR_CODES.priceMappingNotFound],
     [WebhookSignatureError, 400, BILLING_ERROR_CODES.webhookSignatureInvalid],
@@ -428,4 +488,43 @@ export function toDiscountResponse(view: DiscountView): DiscountResponse {
       }),
     ),
   };
+}
+
+export function toPublicationReportResponse(report: PublicationReport): PublicationReportResponse {
+  const count = (outcome: PricePublicationResponse['outcome']) =>
+    report.items.filter((item) => item.outcome === outcome).length;
+  return {
+    items: report.items.map((item) => {
+      const failure = item.error === null ? null : toBillingHttpError(item.error);
+      return {
+        catalogPriceId: item.catalogPriceId,
+        productId: item.catalogProductId,
+        outcome: item.outcome,
+        reason: item.reason,
+        mapping: item.mapping ? toPriceMappingResponse(item.mapping) : null,
+        error:
+          failure instanceof HttpError
+            ? {
+                code: failure.code,
+                message: failure.message,
+                ...(failure.details === undefined ? {} : { details: failure.details }),
+              }
+            : null,
+      };
+    }),
+    counts: {
+      published: count('PUBLISHED'),
+      unchanged: count('UNCHANGED'),
+      skipped: count('SKIPPED'),
+      failed: count('FAILED'),
+    },
+  };
+}
+
+export function toTaxHandlingResponse(view: TaxHandlingView): TaxHandlingResponse {
+  return view;
+}
+
+export function toProductTaxCodesResponse(view: ProductTaxCodesView): ProductTaxCodesResponse {
+  return view;
 }
