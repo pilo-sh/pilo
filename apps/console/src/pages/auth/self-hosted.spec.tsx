@@ -196,6 +196,10 @@ describe('the console of a self-hosted instance shows the instance', () => {
     const menu = await screen.findByRole('navigation', { name: 'Settings' });
     expect(within(menu).getByText('Instance')).toBeTruthy();
     expect(within(menu).getByText('Your account')).toBeTruthy();
+    // The platform's pages are not there: no application settings, no profile, no security.
+    for (const name of ['General', 'Profile', 'Security']) {
+      expect(within(menu).queryByRole('link', { name })).toBeNull();
+    }
     await view.user.click(within(menu).getByRole('link', { name: 'Password' }));
     expect(await screen.findByText('Change your password')).toBeTruthy();
     expect(view.path()).toBe('/default/account/password');

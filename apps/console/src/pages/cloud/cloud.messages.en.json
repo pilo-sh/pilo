@@ -103,10 +103,22 @@
       "active_subscriptions": {
         "title": "This account still has active subscriptions.",
         "hint": "Cancel them first, then try again."
+      },
+      "not_found": {
+        "title": "This application no longer exists.",
+        "hint": "It may already be deleted. Reload the page."
+      },
+      "not_owner": {
+        "title": "Only the owner can delete this application.",
+        "hint": "Ask them to do it."
+      },
+      "deletion_blocked": {
+        "title": "This application cannot be deleted right now.",
+        "hint": "Try again later, or contact support if it persists."
       }
     },
     "account": {
-      "title": "Your account",
+      "title": "Profile",
       "lead": "What identifies you, for all your applications.",
       "expired": {
         "title": "Your session ended.",
@@ -114,7 +126,7 @@
         "action": "Sign in again"
       },
       "profile": {
-        "title": "Profile",
+        "title": "Personal information",
         "lead": "Your first name shows in the console and in our emails.",
         "firstName": "First name",
         "save": "Save",
@@ -162,6 +174,34 @@
         "dialogLead": "Your account and your access to your applications go away. This cannot be undone.",
         "password": "Password",
         "confirmation": "Type {email} to confirm",
+        "confirm": "Delete permanently"
+      },
+      "security": {
+        "title": "Security",
+        "lead": "How you sign in to Pilo."
+      }
+    },
+    "application": {
+      "title": "General",
+      "lead": "What identifies this application, and deleting it.",
+      "identifiers": {
+        "title": "Identifiers",
+        "lead": "To use in your SDKs and API calls.",
+        "name": "Name",
+        "slug": "Slug",
+        "slugHint": "Its address in the console.",
+        "id": "ID"
+      },
+      "danger": {
+        "title": "Danger zone",
+        "lead": "Deleting the application erases all its data. This cannot be undone.",
+        "ownerOnly": "Only the application’s owner can delete it.",
+        "delete": "Delete application",
+        "deleteShort": "Delete",
+        "deleteNamed": "Delete {name}",
+        "dialogTitle": "Delete {name}?",
+        "dialogLead": "The application, its customers, catalog, sales and its members’ access disappear. No webhook is sent. This cannot be undone.",
+        "confirmation": "Type {slug} to confirm",
         "confirm": "Delete permanently"
       }
     }

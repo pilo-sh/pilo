@@ -39,6 +39,8 @@ export interface StubApplication {
   name: string;
   // The developer who owns it; none for the instance's default application.
   owner: string | undefined;
+  // Other developers, admins of it but not owners.
+  admins: string[];
 }
 
 // One of the instance's own admins: they sign in with a password, on the instance.

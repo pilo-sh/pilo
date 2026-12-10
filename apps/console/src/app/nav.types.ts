@@ -6,6 +6,8 @@ export interface NavItem {
   id: string;
   route: RouteName;
   icon?: LucideIcon;
+  // A page of the platform's, shown in cloud mode only.
+  cloudOnly?: boolean;
 }
 
 // An entry of the main menu: a page, or a section whose pages open under it.

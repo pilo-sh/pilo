@@ -76,7 +76,10 @@
       "salesSubscriptions": "Abonnements",
       "salesPurchases": "Achats",
       "salesCheckouts": "Checkouts",
-      "webhooks": "Webhooks"
+      "webhooks": "Webhooks",
+      "general": "Général",
+      "profile": "Profil",
+      "security": "Sécurité"
     }
   },
   "overview": {

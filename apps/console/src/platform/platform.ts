@@ -255,3 +255,14 @@ export async function cancelEmailChange(base: string): Promise<void> {
 export async function deleteAccount(base: string, input: PlatformDeletionInput): Promise<void> {
   await call(base, 'POST', PLATFORM_ROUTES.accountDeletion, input);
 }
+
+// An application the developer owns, deleted with all its data (docs/CONSOLE_PLATFORM.md →
+// Applications): `confirmation` is its slug typed again.
+export async function deleteApplication(
+  base: string,
+  slug: string,
+  confirmation: string,
+): Promise<void> {
+  const path = PLATFORM_ROUTES.applicationDeletion.replace(':slug', encodeURIComponent(slug));
+  await call(base, 'POST', path, { confirmation });
+}
