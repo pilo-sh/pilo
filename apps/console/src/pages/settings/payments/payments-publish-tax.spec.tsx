@@ -93,6 +93,26 @@ describe('publishing the catalog to the payment provider', () => {
     ).toBeTruthy();
     expect(backends.callsTo('POST /v1/admin/billing/prices/publish')[0]?.body).toEqual({});
   });
+
+  it('names the rights a key lacks when the whole run is refused', async () => {
+    const backends = connected();
+    backends.fail('POST /v1/admin/billing/prices/publish', {
+      status: 422,
+      body: {
+        code: 'PROVIDER_CREDENTIALS_INSUFFICIENT',
+        message: '',
+        details: { permissions: ['products', 'prices'] },
+      },
+    });
+    const view = await openConsole('/default/payments/prices', backends);
+    await view.user.click(
+      await screen.findByRole('button', { name: 'Publish the catalog to Stripe' }),
+    );
+    expect(
+      await screen.findByText('Missing in Stripe: Products (write), Prices (write).'),
+    ).toBeTruthy();
+    expect(backends.billing?.mappings).toHaveLength(1);
+  });
 });
 
 describe('the tax settings', () => {
@@ -142,6 +162,20 @@ describe('the tax settings', () => {
     await waitFor(() => expect(backends.billing?.defaultTaxCode).toBe('txcd_10103001'));
     await view.user.selectOptions(screen.getByLabelText('Team'), 'txcd_10000000');
     await waitFor(() => expect(backends.billing?.taxCodes['prod_team']).toBe('txcd_10000000'));
+  });
+
+  it('asks to connect a provider when the connection went meanwhile', async () => {
+    const backends = connected();
+    backends.fail('GET /v1/admin/billing/tax', {
+      status: 409,
+      body: { code: 'BILLING_NOT_CONFIGURED', message: '' },
+    });
+    await openConsole('/default/payments/tax', backends);
+    expect(
+      await screen.findByText(
+        'Connect a payment provider in the Provider tab first: tax is set for each connected account.',
+      ),
+    ).toBeTruthy();
   });
 
   it('asks to connect a provider first', async () => {

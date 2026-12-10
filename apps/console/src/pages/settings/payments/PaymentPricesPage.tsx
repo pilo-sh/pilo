@@ -16,7 +16,7 @@ import { useCan } from '@/lib/roles';
 import { PublicationReportAlert } from './PublicationReportAlert';
 import { PaymentsLayout } from './PaymentsLayout';
 import { usePriceLinkEditor } from './payments.editor';
-import { billingProviderName, priceLabel, priceRows } from './payments.helpers';
+import { billingProviderName, permissionLabel, priceLabel, priceRows } from './payments.helpers';
 import {
   useBillingProvider,
   useCatalogMarkets,
@@ -37,7 +37,7 @@ import { ProviderErrorAlert } from './ProviderErrorAlert';
 // catalog at once, or linked by hand to a price that exists there. A linked price whose tax
 // behaviour differs from the tax setting is marked: it cannot be sold until published again.
 export function PaymentPricesPage() {
-  const { t, locale } = useI18n();
+  const { t, te, locale } = useI18n();
   const canWrite = useCan('write');
   const provider = useBillingProvider();
   const products = useCatalogProducts();
@@ -196,6 +196,8 @@ export function PaymentPricesPage() {
   ];
 
   const unpublished = rows?.some((row) => !row.mapping);
+  const refused = [publishAll.error, publish.error].find((one) => one instanceof ApiError);
+  const lacking = refused instanceof ApiError ? refused.permissions : undefined;
 
   return (
     <PaymentsLayout
@@ -233,11 +235,12 @@ export function PaymentPricesPage() {
           {publishAll.data && rows ? (
             <PublicationReportAlert report={publishAll.data} rows={rows} provider={name} />
           ) : null}
-          {publish.error instanceof ApiError && publish.error.permissions?.length ? (
+          {/* A key without the rights stops a whole run, one price's or the catalog's. */}
+          {lacking?.length ? (
             <p className="text-sm text-foreground-secondary">
               {t('payments.prices.permissionsLead', {
                 provider: name,
-                permissions: publish.error.permissions.join(', '),
+                permissions: lacking.map((one) => permissionLabel(t, te, one)).join(', '),
               })}
             </p>
           ) : null}

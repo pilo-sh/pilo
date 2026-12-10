@@ -315,7 +315,8 @@
     "taxNotConfiguredAtProvider": "Tax is not set up in {provider} yet.",
     "taxBehaviorConflict": "Linked prices say something else about tax.",
     "productTaxCodeInvalid": "{provider} does not know this tax code.",
-    "productTaxCodeRequired": "A product has no tax code {provider} accepts as the seller."
+    "productTaxCodeRequired": "A product has no tax code {provider} accepts as the seller.",
+    "priceMismatch": "The {provider} price does not match the catalog price."
   },
   "auth": {
     "rule": "At least 12 characters",

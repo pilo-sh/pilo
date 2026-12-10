@@ -53,6 +53,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ROLE_IN_USE: 'errors.roleInUse',
   ROLE_NAME_TAKEN: 'errors.roleNameTaken',
   PROVIDER_PRICE_NOT_FOUND: 'errors.providerPriceNotFound',
+  PRICE_MISMATCH: 'errors.priceMismatch',
   PROVIDER_CREDENTIALS_INSUFFICIENT: 'errors.paymentCredentialsInsufficient',
   PRICE_NOT_PUBLISHABLE: 'errors.priceNotPublishable',
   PRICE_NOT_REPRESENTABLE: 'errors.priceNotRepresentable',

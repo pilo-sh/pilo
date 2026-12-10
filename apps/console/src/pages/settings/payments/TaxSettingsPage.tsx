@@ -49,15 +49,19 @@ export function TaxSettingsPage() {
   const codes = useProductTaxCodes(connected);
   const name = billingProviderName(provider.data?.provider);
   const failed = [provider, tax, codes].find((query) => query.isError);
+  // The connection may be gone since the provider was read: the tax views then refuse.
+  const unconfigured = [tax.error, codes.error].some(
+    (error) => error instanceof ApiError && error.code === 'BILLING_NOT_CONFIGURED',
+  );
 
   return (
     <PaymentsLayout>
-      {failed ? (
-        <ErrorAlert error={failed.error} onRetry={() => void failed.refetch()} />
-      ) : provider.data && !connected ? (
+      {(provider.data && !connected) || unconfigured ? (
         <Alert variant="warning">
           <AlertTitle>{t('payments.tax.notConnected')}</AlertTitle>
         </Alert>
+      ) : failed ? (
+        <ErrorAlert error={failed.error} onRetry={() => void failed.refetch()} />
       ) : tax.data && codes.data ? (
         <div className="flex flex-col gap-6">
           <TaxHandlingCard
