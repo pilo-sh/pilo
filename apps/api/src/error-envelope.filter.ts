@@ -7,7 +7,8 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { type ErrorEnvelope, HttpError } from '@pilo/http';
+import { type ErrorEnvelope, HttpError, invalidCursor } from '@pilo/http';
+import { InvalidPageKeyError } from '@pilo/pagination';
 import { RateLimitExceededError } from '@pilo/rate-limit';
 import {
   API_ERROR_CODES,
@@ -64,6 +65,10 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
   }
 
   private map(exception: unknown): MappedError {
+    if (exception instanceof InvalidPageKeyError) {
+      // A cursor that decodes but names no place in the list asked: refused by the list's query.
+      return this.map(invalidCursor());
+    }
     if (exception instanceof HttpError) {
       const message = (exception.getResponse() as { message: string }).message;
       return {

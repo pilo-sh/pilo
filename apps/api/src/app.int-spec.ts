@@ -389,6 +389,15 @@ function oauthProviderCases() {
   ];
 }
 
+// A cursor of the runtime API, as it is written and read (opaque to callers).
+function encode(value: unknown): string {
+  return Buffer.from(JSON.stringify(value)).toString('base64url');
+}
+
+function decode(cursor: string): { k: string[] } {
+  return JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { k: string[] };
+}
+
 describe('Pilo API', () => {
   let app: INestApplication;
   let apiKey: string;
@@ -8608,6 +8617,71 @@ describe('Pilo API', () => {
       expect((await list({ limit: '100' }).expect(200)).body.items).toHaveLength(3);
       // A query parameter these lists never read is still ignored.
       await list({ unknown: 'value' }).expect(200);
+    });
+
+    it('reads a page in its query, and still follows a cursor of the API 0.4.0 (#415)', async () => {
+      const ada = await signUpAs('Ada', '203.0.113.43');
+      const created: string[] = [];
+      for (const name of ['One', 'Two', 'Three', 'Four', 'Five']) {
+        const { body } = await http()
+          .post('/v1/organizations')
+          .set(ada.as())
+          .send({ name })
+          .expect(201);
+        created.push(body.id as string);
+      }
+      const list = async (query: Record<string, string>) => {
+        const { body } = await http()
+          .get('/v1/organizations')
+          .query(query)
+          .set(ada.as())
+          .expect(200);
+        return {
+          ids: body.items.map((item: { id: string }) => item.id) as string[],
+          next: body.pageInfo.nextCursor as string | null,
+        };
+      };
+
+      // The cursor now carries the place of the last item: what the list is ordered by, then
+      // what makes it unique. Opaque to callers; checked here because the query relies on it.
+      const first = await list({ limit: '2' });
+      expect(first.ids).toEqual(created.slice(0, 2));
+      expect(decode(first.next!).k).toEqual([
+        expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/),
+        expect.stringMatching(/^mem_/),
+      ]);
+      expect((await list({ limit: '2', cursor: first.next! })).ids).toEqual(created.slice(2, 4));
+
+      // A cursor handed out by the API 0.4.0: the id of the last item and its rank.
+      const old = encode([created[1], 1]);
+      expect(await list({ limit: '2', cursor: old })).toEqual(
+        await list({ limit: '2', cursor: first.next! }),
+      );
+      // The organization either cursor names is removed between two pages: the next page starts
+      // with what followed it, with no error.
+      await http().delete(`/v1/organizations/${created[1]}`).set(ada.as()).expect(204);
+      expect((await list({ limit: '2', cursor: first.next! })).ids).toEqual(created.slice(2, 4));
+      expect((await list({ limit: '2', cursor: old })).ids).toEqual(created.slice(2, 4));
+      const last = await list({ limit: '2', cursor: encode([created[3], 2]) });
+      expect(last).toEqual({ ids: created.slice(4), next: null });
+
+      // A key that is no place in this list is refused as any other invalid cursor.
+      for (const cursor of [
+        encode({ k: ['not-an-instant', 'mem_x'] }),
+        encode({ k: ['2026-10-05T10:00:00.000000Z'] }),
+        encode({ k: [] }),
+        encode({ k: 'mem_x' }),
+      ]) {
+        const refused = await http()
+          .get('/v1/organizations')
+          .query({ cursor })
+          .set(ada.as())
+          .expect(400);
+        expect(refused.body).toMatchObject({
+          code: 'INVALID_REQUEST',
+          details: { fields: [{ path: 'cursor', message: 'Not a cursor of this list' }] },
+        });
+      }
     });
 
     it('never pages into what another person may not see', async () => {
