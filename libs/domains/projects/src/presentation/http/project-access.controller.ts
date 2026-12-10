@@ -20,7 +20,8 @@ import {
   RUNTIME_AREAS,
   ApiErrorCodes,
   ApiQueryParams,
-  pageOf,
+  pageRequest,
+  pageResponse,
   pageQuerySchema,
   type PageQuery,
 } from '@pilo/http';
@@ -149,8 +150,10 @@ export class ProjectAccessController {
   ): Promise<ProjectInvitationListResponse> {
     assertProjectId(projectId);
     try {
-      const views = await this.listInvitations.execute({ sessionToken, projectId });
-      return pageOf(views.map(toProjectInvitationResponse), page, (item) => item.id);
+      return pageResponse(
+        await this.listInvitations.execute({ sessionToken, projectId, page: pageRequest(page) }),
+        toProjectInvitationResponse,
+      );
     } catch (error) {
       throw toProjectsHttpError(error);
     }
@@ -250,8 +253,10 @@ export class ProjectAccessController {
   ): Promise<ProjectAccessRequestListResponse> {
     assertProjectId(projectId);
     try {
-      const views = await this.listRequests.execute({ sessionToken, projectId });
-      return pageOf(views.map(toProjectAccessRequestResponse), page, (item) => item.id);
+      return pageResponse(
+        await this.listRequests.execute({ sessionToken, projectId, page: pageRequest(page) }),
+        toProjectAccessRequestResponse,
+      );
     } catch (error) {
       throw toProjectsHttpError(error);
     }

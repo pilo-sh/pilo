@@ -7,6 +7,7 @@ export const PROJECTS_CONSTRAINTS = {
   memberRoleForeignKey: 'project_members_role_fk',
   uniqueMember: 'project_members_project_account_unique',
   memberAccountIndex: 'project_members_account_idx',
+  memberPageIndex: 'project_members_project_created_idx',
   pinPrimaryKey: 'project_pins_pk',
   pinProjectForeignKey: 'project_pins_project_fk',
   singleSettingsRowCheck: 'project_settings_single_row_check',
@@ -14,10 +15,12 @@ export const PROJECTS_CONSTRAINTS = {
   uniqueInvitationTokenHash: 'project_invitations_token_hash_unique',
   uniquePendingInvitation: 'project_invitations_pending_email_unique',
   invitationEmailIndex: 'project_invitations_email_idx',
+  invitationPageIndex: 'project_invitations_pending_created_idx',
   invitationStatusCheck: 'project_invitations_status_check',
   accessRequestProjectForeignKey: 'project_access_requests_project_fk',
   uniquePendingAccessRequest: 'project_access_requests_pending_account_unique',
   accessRequestAccountIndex: 'project_access_requests_account_idx',
+  accessRequestPageIndex: 'project_access_requests_pending_created_idx',
   accessRequestStatusCheck: 'project_access_requests_status_check',
 } as const;
 

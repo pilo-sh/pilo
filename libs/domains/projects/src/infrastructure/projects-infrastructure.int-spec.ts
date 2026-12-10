@@ -17,6 +17,9 @@ import { PostgresProjectMemberRepository } from './postgres-project-member.repos
 import { PostgresProjectPinRepository } from './postgres-project-pin.repository.js';
 import { PostgresProjectRepository } from './postgres-project.repository.js';
 
+// The first page of a list, as the API asks it by default.
+const FIRST_PAGE = { limit: 100 };
+
 const now = new Date('2026-10-05T10:00:00.000Z');
 // Like the API's database user in production: neither superuser nor BYPASSRLS.
 const APP_ROLE = 'platform_rls_test';
@@ -124,13 +127,15 @@ describe('projects persistence', () => {
     const { rows } = await restrictedPool.query('select id from projects');
     expect(rows).toEqual([]);
     expect(
-      (await projects.listForOrganization('org_a', 'usr_bob'))
-        .map((entry) => entry.project.id)
+      (await projects.listPageForOrganization('org_a', 'usr_bob', { restricted: true }, FIRST_PAGE))
+        .map((entry) => entry.item.project.id)
         .toSorted(),
     ).toEqual(['prj_secret', 'prj_shared']);
-    expect((await projects.listForMember('usr_gus')).map((entry) => entry.project.id)).toEqual([
-      'prj_secret',
-    ]);
+    expect(
+      (await projects.listPageForMember('usr_gus', {}, FIRST_PAGE)).map(
+        (entry) => entry.item.project.id,
+      ),
+    ).toEqual(['prj_secret']);
     const entry = await projects.findEntry('prj_secret', 'usr_gus');
     expect(entry?.membership?.id).toBe('pmb_gus');
     expect((await members.list(secret.project)).map((member) => member.id).toSorted()).toEqual([
@@ -177,7 +182,9 @@ describe('projects persistence', () => {
     project.delete('usr_ada', now);
     await projects.save(project);
     await expect(projects.findEntry(project.id, 'usr_ada')).resolves.toBeNull();
-    expect(await projects.listForOrganization('org_a', 'usr_ada')).toEqual([]);
+    expect(
+      await projects.listPageForOrganization('org_a', 'usr_ada', { restricted: true }, FIRST_PAGE),
+    ).toEqual([]);
 
     // Its creation and deletion were reported once each, in its organization's transaction.
     await projects.save(project);
@@ -240,7 +247,9 @@ describe('projects persistence', () => {
       'pending_exists',
     );
     expect((await invitations.findByTokenHash('h1'))?.email).toBe('gus@example.com');
-    expect(await invitations.listPendingForEmail('gus@example.com')).toHaveLength(1);
+    expect(
+      await invitations.listWaitingPageForEmail('gus@example.com', now, FIRST_PAGE),
+    ).toHaveLength(1);
     const visible = await withTenantContext(db, { tokenHash: 'h1' }, async (tx) => {
       const result = await tx.execute('select id from projects');
       return result.rows;
@@ -260,9 +269,11 @@ describe('projects persistence', () => {
       now,
     });
     await expect(invitations.accept(invitation!, guest)).resolves.toBe(true);
-    expect((await projects.listForMember('usr_gus')).map((entry) => entry.project.id)).toEqual([
-      project.id,
-    ]);
+    expect(
+      (await projects.listPageForMember('usr_gus', {}, FIRST_PAGE)).map(
+        (entry) => entry.item.project.id,
+      ),
+    ).toEqual([project.id]);
   });
 
   it('lets requesters write and read only their own project access requests', async () => {

@@ -1,5 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { type Database, withTenantContext } from '@pilo/database';
+import { type Database, Keyset, withTenantContext } from '@pilo/database';
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type { ProjectMemberRepository, RoleMemberCount } from '../application/projects.types.js';
 import type { ProjectMember } from '../domain/project-member.js';
 import type { Project } from '../domain/project.js';
@@ -9,6 +10,12 @@ import { projectMembers } from './projects.schema.js';
 // Called once the use case checked the person's rights on the project: queries run in the
 // project's context.
 export class PostgresProjectMemberRepository implements ProjectMemberRepository {
+  // Oldest first, as `list`.
+  private readonly byAge = new Keyset([
+    { column: projectMembers.createdAt, kind: 'instant' },
+    { column: projectMembers.id, kind: 'text' },
+  ]);
+
   constructor(private readonly db: Database) {}
 
   countByRole(): Promise<RoleMemberCount[]> {
@@ -28,6 +35,17 @@ export class PostgresProjectMemberRepository implements ProjectMemberRepository 
         .where(eq(projectMembers.projectId, project.id))
         .orderBy(asc(projectMembers.createdAt), asc(projectMembers.id));
       return rows.map(toProjectMember);
+    });
+  }
+
+  listPage(project: Project, request: PageRequest): Promise<Positioned<ProjectMember>[]> {
+    return withTenantContext(this.db, { projectId: project.id }, async (tx) => {
+      const rows = await this.byAge.readTable(tx, request, {
+        table: projectMembers,
+        id: projectMembers.id,
+        scope: eq(projectMembers.projectId, project.id),
+      });
+      return rows.map(({ item, key }) => ({ item: toProjectMember(item), key }));
     });
   }
 

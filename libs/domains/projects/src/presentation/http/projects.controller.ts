@@ -20,7 +20,8 @@ import {
   RUNTIME_AREAS,
   ApiErrorCodes,
   ApiQueryParams,
-  pageOf,
+  pageRequest,
+  pageResponse,
   pageQuerySchema,
   type PageQuery,
 } from '@pilo/http';
@@ -120,8 +121,10 @@ export class ProjectsController {
   ): Promise<ProjectListResponse> {
     assertOrganizationId(organizationId);
     try {
-      const views = await this.listProjects.execute({ sessionToken, organizationId });
-      return pageOf(views.map(toProjectResponse), page, (item) => item.id);
+      return pageResponse(
+        await this.listProjects.execute({ sessionToken, organizationId, page: pageRequest(page) }),
+        toProjectResponse,
+      );
     } catch (error) {
       throw toProjectsHttpError(error);
     }
@@ -175,10 +178,9 @@ export class ProjectsController {
     @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
   ): Promise<ProjectListResponse> {
     try {
-      return pageOf(
-        (await this.listShared.execute({ sessionToken })).map(toProjectResponse),
-        page,
-        (item) => item.id,
+      return pageResponse(
+        await this.listShared.execute({ sessionToken, page: pageRequest(page) }),
+        toProjectResponse,
       );
     } catch (error) {
       throw toProjectsHttpError(error);
@@ -335,8 +337,10 @@ export class ProjectsController {
   ): Promise<ProjectMemberListResponse> {
     assertProjectId(projectId);
     try {
-      const views = await this.listMembers.execute({ sessionToken, projectId });
-      return pageOf(views.map(toProjectMemberResponse), page, (item) => item.id);
+      return pageResponse(
+        await this.listMembers.execute({ sessionToken, projectId, page: pageRequest(page) }),
+        toProjectMemberResponse,
+      );
     } catch (error) {
       throw toProjectsHttpError(error);
     }

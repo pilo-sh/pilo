@@ -1,3 +1,4 @@
+import { inMemoryPage, instantKey, type PageKey, type PageRequest } from '@pilo/pagination';
 import { type RateLimiter, type RateLimitRule, RateLimitExceededError } from '@pilo/rate-limit';
 import { ProjectAccessRequest } from '../domain/project-access-request.js';
 import { ProjectInvitation } from '../domain/project-invitation.js';
@@ -37,6 +38,11 @@ import type {
 import { PROJECT_ROLES } from './testing.constants.js';
 
 // In-memory fakes for use case tests (docs/TESTING.md → Application).
+
+// Oldest first, then by id: the order of the lists read page by page.
+function byAge(row: { createdAt: Date; id: string }): PageKey {
+  return [instantKey(row.createdAt), row.id];
+}
 
 export class InMemoryOrganizationDirectory implements OrganizationDirectory {
   // organizationId → name (null: PERSONAL); organizationId:accountId → role.
@@ -118,10 +124,24 @@ export class InMemoryProjectMembers implements ProjectMemberRepository {
     return [...counts].map(([roleId, members]) => ({ roleId, members }));
   }
 
-  async list(project: Project) {
+  private of(project: Project) {
     return [...this.rows.values()]
       .filter((row) => row.projectId === project.id)
       .map((row) => ProjectMember.restore(row));
+  }
+
+  async list(project: Project) {
+    return this.of(project);
+  }
+
+  lastPageRequest: PageRequest | undefined;
+
+  async listPage(project: Project, request: PageRequest) {
+    this.lastPageRequest = request;
+    return inMemoryPage(this.of(project), request, {
+      keyOf: (item) => byAge(item.toState()),
+      idOf: (item) => item.id,
+    });
   }
 
   async findById(project: Project, memberId: string) {
@@ -218,16 +238,53 @@ export class InMemoryProjects implements ProjectRepository {
     return row ? this.entry(row, accountId) : null;
   }
 
-  async listForOrganization(organizationId: string, accountId: string) {
-    return this.live()
-      .filter((row) => row.organizationId === organizationId)
-      .map((row) => this.entry(row, accountId));
+  // What the last page was asked with: a list read page by page never reads more.
+  lastPageRequest: PageRequest | undefined;
+
+  private page(entries: ProjectEntry[], request: PageRequest) {
+    this.lastPageRequest = request;
+    return inMemoryPage(entries, request, {
+      keyOf: (entry) => [instantKey(entry.project.toState().updatedAt), entry.project.id],
+      idOf: (entry) => entry.project.id,
+      descending: true,
+    });
   }
 
-  async listForMember(accountId: string) {
-    return this.live()
-      .map((row) => this.entry(row, accountId))
-      .filter((entry) => entry.membership !== null);
+  async listPageForOrganization(
+    organizationId: string,
+    accountId: string,
+    scope: { restricted: boolean },
+    request: PageRequest,
+  ) {
+    return this.page(
+      this.live()
+        .filter((row) => row.organizationId === organizationId)
+        .map((row) => this.entry(row, accountId))
+        .filter(
+          (entry) =>
+            scope.restricted ||
+            entry.project.visibility === 'organization' ||
+            entry.membership !== null,
+        ),
+      request,
+    );
+  }
+
+  async listPageForMember(
+    accountId: string,
+    scope: { organizationId?: string },
+    request: PageRequest,
+  ) {
+    return this.page(
+      this.live()
+        .filter(
+          (row) =>
+            scope.organizationId === undefined || row.organizationId === scope.organizationId,
+        )
+        .map((row) => this.entry(row, accountId))
+        .filter((entry) => entry.membership !== null),
+      request,
+    );
   }
 
   async create(project: Project, creator: ProjectMember) {
@@ -285,20 +342,32 @@ export class InMemoryProjectInvitations implements ProjectInvitationRepository {
     );
   }
 
-  async listPending(projectId: string) {
-    return [...this.rows.values()]
-      .filter((row) => row.projectId === projectId && row.status === 'pending')
-      .map((row) => ProjectInvitation.restore(row));
+  lastPageRequest: PageRequest | undefined;
+
+  async listPendingPage(projectId: string, request: PageRequest) {
+    this.lastPageRequest = request;
+    return inMemoryPage(
+      [...this.rows.values()]
+        .filter((row) => row.projectId === projectId && row.status === 'pending')
+        .map((row) => ProjectInvitation.restore(row)),
+      request,
+      { keyOf: (item) => byAge(item.toState()), idOf: (item) => item.id },
+    );
   }
 
   async findByTokenHash(tokenHash: string) {
     return this.find((row) => row.tokenHash === tokenHash);
   }
 
-  async listPendingForEmail(email: string) {
-    return [...this.rows.values()]
-      .filter((row) => row.email === email && row.status === 'pending')
-      .map((row) => ProjectInvitation.restore(row));
+  async listWaitingPageForEmail(email: string, now: Date, request: PageRequest) {
+    this.lastPageRequest = request;
+    return inMemoryPage(
+      [...this.rows.values()]
+        .filter((row) => row.email === email && row.status === 'pending' && row.expiresAt > now)
+        .map((row) => ProjectInvitation.restore(row)),
+      request,
+      { keyOf: (item) => byAge(item.toState()), idOf: (item) => item.id },
+    );
   }
 
   async insert(invitation: ProjectInvitation): Promise<WriteResult> {
@@ -344,10 +413,17 @@ export class InMemoryProjectAccessRequests implements ProjectAccessRequestReposi
     );
   }
 
-  async listPending(projectId: string) {
-    return [...this.rows.values()]
-      .filter((row) => row.projectId === projectId && row.status === 'pending')
-      .map((row) => ProjectAccessRequest.restore(row));
+  lastPageRequest: PageRequest | undefined;
+
+  async listPendingPage(projectId: string, request: PageRequest) {
+    this.lastPageRequest = request;
+    return inMemoryPage(
+      [...this.rows.values()]
+        .filter((row) => row.projectId === projectId && row.status === 'pending')
+        .map((row) => ProjectAccessRequest.restore(row)),
+      request,
+      { keyOf: (item) => byAge(item.toState()), idOf: (item) => item.id },
+    );
   }
 
   async insert(request: ProjectAccessRequest): Promise<WriteResult> {

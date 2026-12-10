@@ -1,3 +1,4 @@
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type { ProjectAccessRequest } from '../domain/project-access-request.js';
 import type { ProjectInvitation } from '../domain/project-invitation.js';
 import type { ProjectMember } from '../domain/project-member.js';
@@ -25,10 +26,22 @@ export interface ProjectEntry {
 export interface ProjectRepository {
   // null when the project does not exist or is deleted.
   findEntry(projectId: string, accountId: string): Promise<ProjectEntry | null>;
-  // Projects (not deleted) of an organization, most recently changed first.
-  listForOrganization(organizationId: string, accountId: string): Promise<ProjectEntry[]>;
-  // Projects (not deleted) the account is a project member of.
-  listForMember(accountId: string): Promise<ProjectEntry[]>;
+  // One page of the projects (not deleted) of an organization, most recently changed first, read
+  // in the query: up to `limit + 1` after the request's place. Without `restricted`, only the
+  // projects visible to the whole organization and those the account is a project member of.
+  listPageForOrganization(
+    organizationId: string,
+    accountId: string,
+    scope: { restricted: boolean },
+    request: PageRequest,
+  ): Promise<Positioned<ProjectEntry>[]>;
+  // One page of the projects (not deleted) the account is a project member of, in every
+  // organization or in one, most recently changed first, read in the query.
+  listPageForMember(
+    accountId: string,
+    scope: { organizationId?: string },
+    request: PageRequest,
+  ): Promise<Positioned<ProjectEntry>[]>;
   // A project (not deleted) read without checking rights: callers prove a reason to know it
   // (an invitation token, a project id given by the front).
   findById(projectId: string): Promise<Project | null>;
@@ -41,6 +54,9 @@ export interface ProjectRepository {
 
 export interface ProjectMemberRepository {
   list(project: Project): Promise<ProjectMember[]>;
+  // One page of that list, oldest first, read in the query: up to `limit + 1` members after the
+  // request's place.
+  listPage(project: Project, request: PageRequest): Promise<Positioned<ProjectMember>[]>;
   findById(project: Project, memberId: string): Promise<ProjectMember | null>;
   // false when the account is already a project member.
   insert(project: Project, member: ProjectMember): Promise<boolean>;
@@ -94,10 +110,21 @@ export type WriteResult = 'saved' | 'pending_exists';
 export interface ProjectInvitationRepository {
   findById(projectId: string, invitationId: string): Promise<ProjectInvitation | null>;
   findPendingByEmail(projectId: string, email: string): Promise<ProjectInvitation | null>;
-  listPending(projectId: string): Promise<ProjectInvitation[]>;
+  // One page of a project's pending invitations (expired ones included), oldest first, read in
+  // the query: up to `limit + 1` after the request's place.
+  listPendingPage(
+    projectId: string,
+    request: PageRequest,
+  ): Promise<Positioned<ProjectInvitation>[]>;
   // Reached by the invitee: through the link token, or their email address.
   findByTokenHash(tokenHash: string): Promise<ProjectInvitation | null>;
-  listPendingForEmail(email: string): Promise<ProjectInvitation[]>;
+  // One page of the invitations waiting for an email address (pending and not expired at `now`),
+  // oldest first, read in the query.
+  listWaitingPageForEmail(
+    email: string,
+    now: Date,
+    request: PageRequest,
+  ): Promise<Positioned<ProjectInvitation>[]>;
   insert(invitation: ProjectInvitation): Promise<WriteResult>;
   save(invitation: ProjectInvitation): Promise<void>;
   // Saves the accepted invitation and adds the project member atomically; false when the
@@ -109,7 +136,12 @@ export interface ProjectAccessRequestRepository {
   findById(projectId: string, requestId: string): Promise<ProjectAccessRequest | null>;
   findOwn(accountId: string, requestId: string): Promise<ProjectAccessRequest | null>;
   findPending(projectId: string, accountId: string): Promise<ProjectAccessRequest | null>;
-  listPending(projectId: string): Promise<ProjectAccessRequest[]>;
+  // One page of a project's pending requests, oldest first, read in the query: up to
+  // `limit + 1` after the request's place.
+  listPendingPage(
+    projectId: string,
+    request: PageRequest,
+  ): Promise<Positioned<ProjectAccessRequest>[]>;
   insert(request: ProjectAccessRequest): Promise<WriteResult>;
   save(request: ProjectAccessRequest): Promise<void>;
   accept(request: ProjectAccessRequest, member: ProjectMember): Promise<boolean>;
@@ -189,6 +221,11 @@ export interface SessionInput {
 
 export interface ProjectInput extends SessionInput {
   projectId: string;
+}
+
+// What a use case asks one page of a list with.
+export interface PageInput {
+  page: PageRequest;
 }
 
 export interface ProjectView {

@@ -1,10 +1,12 @@
-import { and, asc, desc, eq, gt, isNull, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, isNotNull, isNull, or, type SQL } from 'drizzle-orm';
 import {
   type Database,
   type DatabaseTransaction,
+  Keyset,
   type TenantContext,
   withTenantContext,
 } from '@pilo/database';
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type {
   ProjectEntry,
   ProjectPageCriteria,
@@ -33,25 +35,61 @@ function projectEvent(type: ProjectEvent['type'], project: ProjectState): Projec
 }
 
 export class PostgresProjectRepository implements ProjectRepository {
+  // Most recently changed first.
+  private readonly byChange = new Keyset(
+    [
+      { column: projects.updatedAt, kind: 'instant' },
+      { column: projects.id, kind: 'text' },
+    ],
+    'desc',
+  );
+
   constructor(
     private readonly db: Database,
     private readonly events: ProjectEventWriter,
   ) {}
 
   async findEntry(projectId: string, accountId: string): Promise<ProjectEntry | null> {
-    const [entry] = await this.entries(
-      { projectId, accountId },
-      accountId,
-      eq(projects.id, projectId),
+    const [entry] = await withTenantContext(this.db, { projectId, accountId }, (tx) =>
+      this.entries(tx, accountId, eq(projects.id, projectId), { limit: 1 }),
     );
-    return entry ?? null;
+    return entry?.item ?? null;
   }
 
-  listForOrganization(organizationId: string, accountId: string): Promise<ProjectEntry[]> {
-    return this.entries(
+  listPageForOrganization(
+    organizationId: string,
+    accountId: string,
+    scope: { restricted: boolean },
+    request: PageRequest,
+  ): Promise<Positioned<ProjectEntry>[]> {
+    return this.page(
       { organizationId, accountId },
       accountId,
-      eq(projects.organizationId, organizationId),
+      and(
+        eq(projects.organizationId, organizationId),
+        scope.restricted
+          ? undefined
+          : or(eq(projects.visibility, 'organization'), isNotNull(projectMembers.id)),
+      ),
+      request,
+    );
+  }
+
+  listPageForMember(
+    accountId: string,
+    scope: { organizationId?: string },
+    request: PageRequest,
+  ): Promise<Positioned<ProjectEntry>[]> {
+    return this.page(
+      { accountId },
+      accountId,
+      and(
+        eq(projectMembers.accountId, accountId),
+        scope.organizationId === undefined
+          ? undefined
+          : eq(projects.organizationId, scope.organizationId),
+      ),
+      request,
     );
   }
 
@@ -71,15 +109,6 @@ export class PostgresProjectRepository implements ProjectRepository {
         .limit(criteria.limit);
       return rows.map(toProject);
     });
-  }
-
-  async listForMember(accountId: string): Promise<ProjectEntry[]> {
-    const entries = await this.entries(
-      { accountId },
-      accountId,
-      eq(projectMembers.accountId, accountId),
-    );
-    return entries.filter((entry) => entry.membership !== null);
   }
 
   async findById(projectId: string): Promise<Project | null> {
@@ -127,27 +156,62 @@ export class PostgresProjectRepository implements ProjectRepository {
     );
   }
 
-  // Projects (not deleted) with the account's own membership and pin, most recent first.
-  private entries(context: TenantContext, accountId: string, filter: SQL): Promise<ProjectEntry[]> {
-    return withTenantContext(this.db, context, async (tx: DatabaseTransaction) => {
-      const rows = await tx
-        .select({ project: projects, membership: projectMembers, pinnedAt: projectPins.createdAt })
-        .from(projects)
-        .leftJoin(
-          projectMembers,
-          and(eq(projectMembers.projectId, projects.id), eq(projectMembers.accountId, accountId)),
-        )
-        .leftJoin(
-          projectPins,
-          and(eq(projectPins.projectId, projects.id), eq(projectPins.accountId, accountId)),
-        )
-        .where(and(filter, isNull(projects.deletedAt)))
-        .orderBy(desc(projects.updatedAt), desc(projects.id));
-      return rows.map((row) => ({
+  private page(
+    context: TenantContext,
+    accountId: string,
+    filter: SQL | undefined,
+    request: PageRequest,
+  ): Promise<Positioned<ProjectEntry>[]> {
+    return withTenantContext(this.db, context, async (tx) => {
+      const rows = await this.byChange.read(request, {
+        locate: async (id) => {
+          const [found] = await this.entries(tx, accountId, and(filter, eq(projects.id, id)), {
+            limit: 1,
+          });
+          return found?.position;
+        },
+        rows: ({ after, limit, offset }) =>
+          this.entries(tx, accountId, and(filter, after), { limit, offset }),
+      });
+      return rows.map(({ item, key }) => ({ item: item.item, key }));
+    });
+  }
+
+  // Projects (not deleted) with the account's own membership and pin, most recently changed
+  // first, each with its place in that order.
+  private async entries(
+    tx: DatabaseTransaction,
+    accountId: string,
+    filter: SQL | undefined,
+    window: { limit: number; offset?: number },
+  ): Promise<{ item: ProjectEntry; position: string }[]> {
+    const rows = await tx
+      .select({
+        project: projects,
+        membership: projectMembers,
+        pinnedAt: projectPins.createdAt,
+        position: this.byChange.position,
+      })
+      .from(projects)
+      .leftJoin(
+        projectMembers,
+        and(eq(projectMembers.projectId, projects.id), eq(projectMembers.accountId, accountId)),
+      )
+      .leftJoin(
+        projectPins,
+        and(eq(projectPins.projectId, projects.id), eq(projectPins.accountId, accountId)),
+      )
+      .where(and(filter, isNull(projects.deletedAt)))
+      .orderBy(...this.byChange.orderBy)
+      .limit(window.limit)
+      .offset(window.offset ?? 0);
+    return rows.map((row) => ({
+      item: {
         project: toProject(row.project),
         membership: row.membership ? toProjectMember(row.membership) : null,
         pinned: row.pinnedAt !== null,
-      }));
-    });
+      },
+      position: row.position,
+    }));
   }
 }
