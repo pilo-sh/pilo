@@ -149,6 +149,7 @@ PATCH /v1/admin/catalog/prices/{id}           { active?, trialDays?, metadata? }
 - Les prix par marché sont des **décisions commerciales**, jamais des conversions de devise.
 - Un SaaS peut n'utiliser que des prix par défaut, sans configurer de marché.
 - Un prix est immuable une fois créé (on en crée un nouveau, on désactive l'ancien) : un abonnement garde le prix auquel il a été pris. Un seul prix actif par produit, marché (ou défaut) et cadence.
+- Le catalogue ne connaît aucun prestataire de paiement. Billing peut **publier** un produit et ses prix chez le sien, puis les y tenir à jour quand le nom, la description ou la disponibilité changent (docs/BILLING.md § 5.12, ADR-023) : le catalogue signale seulement qu'un produit a changé (`ProductChanges`), et les codes de taxe des produits sont des données de billing.
 - **Essai gratuit** (#240) : un prix récurrent peut porter `trialDays` (1 à 365). Le catalogue l'offre une fois par organisation et par produit : une organisation qui a déjà eu un abonnement à ce produit (essai ou payé, même terminé) l'achète sans essai. Changer `trialDays` ne touche que les ventes suivantes ; c'est la seule donnée commerciale d'un prix qui change après sa création. L'essai passe par billing (docs/BILLING.md).
 - Montant et devise sont des données de catalogue ; aucun paiement, aucune taxe (TVA, HT/TTC) : c'est l'affaire du futur billing.
 

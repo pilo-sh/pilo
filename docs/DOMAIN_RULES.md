@@ -293,6 +293,15 @@ entitlements / billing
 2. Pilo traduit ces concepts vers son propre modèle métier.
 3. La logique produit ne dépend pas directement des objets d'un provider de paiement.
 4. Les événements externes doivent être validés et traités de manière idempotente.
+5. Le catalogue reste la déclaration commerciale : Pilo peut la **publier** chez le prestataire (un produit du prestataire par produit du catalogue, un prix par prix), mais la correspondance passe toujours par la même vérification que le lien manuel, et le catalogue ne porte jamais d'identifiant ni de vocabulaire du prestataire (ADR-023).
+6. Publier est idempotent : les objets créés chez le prestataire sont marqués comme ceux de Pilo et retrouvés, jamais dupliqués, quand l'appel est répété ou qu'une tentative s'est arrêtée à mi-chemin.
+7. Pilo ne modifie chez le prestataire que ce qu'il y a créé. Un prix que l'admin a lié à la main n'est jamais renommé, retiré ni remplacé à sa place.
+8. Le prestataire suit le catalogue (nom, description, disponibilité d'un produit et de ses prix) par le worker ; billing lit le catalogue par ses cas d'usage publics, jamais par ses tables, et le catalogue ne connaît pas billing.
+9. La gestion de la taxe (`none`, `provider_tax`, `merchant_of_record`) est un réglage de chaque configuration du prestataire, `none` par défaut. Elle ne vaut que pour les nouveaux checkouts : un abonnement garde ce que son propre checkout a demandé au prestataire.
+10. Le prestataire est interrogé avant d'accepter `provider_tax` : une taxe non configurée sur le compte refuse le réglage, plutôt que d'échouer au checkout de l'acheteur.
+11. Avec une gestion de la taxe, un prix ne se vend que si le prix du prestataire porte le comportement de taxe (`exclusive`, `inclusive`) de la configuration ; changer ce comportement republie les prix, sur demande explicite.
+12. Les codes de taxe des produits sont des données de billing (un défaut pour l'application, un code propre à un produit), jamais du catalogue. Quand le prestataire est le vendeur, un produit n'est publié qu'avec un code qu'il accepte.
+13. La taxe n'est jamais un revenu : l'encaissé du journal est hors taxe, et la taxe calculée par le prestataire est gardée à part.
 
 ---
 
