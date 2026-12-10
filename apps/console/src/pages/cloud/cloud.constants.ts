@@ -15,7 +15,6 @@ export const OAUTH_ERRORS = [
   'email_unverified',
   'email_taken',
   'blocked',
-  'closed',
   'failed',
 ] as const;
 

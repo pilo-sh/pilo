@@ -61,10 +61,31 @@ describe('signing in with GitHub or Google in cloud mode', () => {
       withProviders(['github']),
     );
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'An account already exists with this email.',
+      'An account exists with this address, but it was never confirmed.',
     );
     expect(view.path()).toBe('/sign-in');
     expect(window.location.search).toBe('');
+  });
+
+  it('says a provider turned off since the list was read is not available', async () => {
+    const backends = withProviders(['github']);
+    backends.fail('POST /oauth/github/start', {
+      status: 404,
+      body: { code: 'not_found', message: 'This way to sign in is not available.' },
+    });
+    const view = await openConsole('/sign-in', backends);
+    await view.user.click(await screen.findByRole('button', { name: 'Continue with GitHub' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'This way to sign in is not available.',
+    );
+    expect(view.left).toEqual([]);
+  });
+
+  it('reads a word the contract does not name (closed included) as a failure', async () => {
+    await openConsole('/sign-in/callback?error=closed', withProviders([]));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The sign-in did not go through.',
+    );
   });
 
   it('reads an unknown reason as a failure', async () => {
