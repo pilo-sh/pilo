@@ -6,8 +6,10 @@ export {
   startTestMailpit,
   waitForEmails,
 } from './mailpit.js';
+export { expectListReadByPage } from './pages.js';
 export { clearJobs, closePool, startTestPostgres, truncateAllTables } from './postgres.js';
 export type {
+  PagedList,
   ReceivedEmail,
   StartedTestMailpit,
   TestMailpit,
