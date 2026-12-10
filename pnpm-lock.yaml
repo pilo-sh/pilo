@@ -124,6 +124,9 @@ importers:
       '@pilo/outbound':
         specifier: workspace:^
         version: link:../../libs/shared/outbound
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../../libs/shared/pagination
       '@pilo/projects':
         specifier: workspace:*
         version: link:../../libs/domains/projects
@@ -429,6 +432,9 @@ importers:
       '@pilo/jobs':
         specifier: workspace:*
         version: link:../../shared/jobs
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../../shared/pagination
       '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
@@ -487,6 +493,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../../shared/pagination
       '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
@@ -796,6 +805,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../../shared/pagination
       '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
@@ -848,6 +860,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../../shared/pagination
       '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
@@ -900,6 +915,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../../shared/pagination
       '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit
@@ -1032,6 +1050,9 @@ importers:
       '@pilo/config':
         specifier: workspace:^
         version: link:../config
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../pagination
       '@pilo/redaction':
         specifier: workspace:^
         version: link:../redaction
@@ -1081,6 +1102,9 @@ importers:
       '@nestjs/swagger':
         specifier: ^12.0.2
         version: 12.0.2(@nestjs/common@12.3.2(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.3.2)(reflect-metadata@0.2.2)(typescript@6.0.3)
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../pagination
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -1171,6 +1195,8 @@ importers:
         specifier: ^7.8.2
         version: 7.8.2
 
+  libs/shared/pagination: {}
+
   libs/shared/rate-limit:
     dependencies:
       '@nestjs/common':
@@ -1203,6 +1229,9 @@ importers:
 
   libs/shared/testing:
     dependencies:
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../pagination
       '@testcontainers/postgresql':
         specifier: ^12.2.0
         version: 12.2.0

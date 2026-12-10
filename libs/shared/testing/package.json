@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@pilo/pagination": "workspace:^",
     "@testcontainers/postgresql": "^12.2.0",
     "testcontainers": "^12.2.0"
   },

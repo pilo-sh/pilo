@@ -46,6 +46,7 @@ export default {
         'jobs',
         'logging',
         'outbound',
+        'pagination',
         'rate-limit',
         'redaction',
         'testing',

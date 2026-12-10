@@ -21,6 +21,7 @@
     "@pilo/database": "workspace:^",
     "@pilo/http": "workspace:^",
     "@pilo/ids": "workspace:^",
+    "@pilo/pagination": "workspace:^",
     "@pilo/rate-limit": "workspace:^",
     "drizzle-orm": "^0.45.3",
     "kysely": "^0.29.6",
