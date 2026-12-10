@@ -12,7 +12,11 @@ import type {
   ItemsAnswer,
   PaymentConnection,
   PriceMapping,
+  ProductTaxCodes,
+  PublicationReport,
   RetiredPaymentConnection,
+  TaxSettings,
+  TaxSettingsInput,
   WebhookEvent,
   WebhookEventStatus,
 } from './payments.types';
@@ -42,6 +46,9 @@ function afterConnectionChange() {
     queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.provider }),
     queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.connections }),
     queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.prices }),
+    // A new connection starts without tax handling.
+    queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.tax }),
+    queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.productTaxCodes }),
   ]);
 }
 
@@ -135,5 +142,73 @@ export function useSaveBillingSettings() {
   return useMutation({
     mutationFn: (input: BillingSettingsInput) => put<BillingSettings>(BILLING_API.settings, input),
     onSuccess: (settings) => queryClient.setQueryData(BILLING_QUERY_KEYS.settings, settings),
+  });
+}
+
+// Publishing creates the provider's product and price from the catalog price (docs/BILLING.md
+// § 5.12): the links are read again, and the tax setting's conflicts with them.
+function afterPublication() {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.prices }),
+    queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.tax }),
+  ]);
+}
+
+export function usePublishPrice() {
+  return useMutation({
+    mutationFn: (priceId: string) => post<PriceMapping>(`${pricePath(priceId)}/publish`),
+    onSettled: afterPublication,
+  });
+}
+
+// Every active price of the active products not published yet, or one product's: each answers
+// its own outcome, the others go on.
+export function usePublishCatalog() {
+  return useMutation({
+    mutationFn: (productId?: string) =>
+      post<PublicationReport>(BILLING_API.publish, productId ? { productId } : {}),
+    onSettled: afterPublication,
+  });
+}
+
+// The active connection's tax setting: only once a provider is connected.
+export function useTaxSettings(enabled: boolean) {
+  return useQuery({
+    queryKey: BILLING_QUERY_KEYS.tax,
+    queryFn: () => get<TaxSettings>(BILLING_API.tax),
+    enabled,
+  });
+}
+
+export function useSaveTaxSettings() {
+  return useMutation({
+    mutationFn: (input: TaxSettingsInput) => put<TaxSettings>(BILLING_API.tax, input),
+    onSuccess: (settings, input) => {
+      queryClient.setQueryData(BILLING_QUERY_KEYS.tax, settings);
+      if (input.republish)
+        void queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.prices });
+    },
+  });
+}
+
+export function useProductTaxCodes(enabled: boolean) {
+  return useQuery({
+    queryKey: BILLING_QUERY_KEYS.productTaxCodes,
+    queryFn: () => get<ProductTaxCodes>(BILLING_API.productTaxCodes),
+    enabled,
+  });
+}
+
+// The code every published product without its own gets, or one product's: null removes it.
+export function useSaveTaxCode() {
+  return useMutation({
+    mutationFn: (input: { productId?: string; taxCode: string | null }) =>
+      put<ProductTaxCodes>(
+        input.productId
+          ? `${BILLING_API.productTaxCodes}/products/${encodeURIComponent(input.productId)}`
+          : `${BILLING_API.productTaxCodes}/default`,
+        { taxCode: input.taxCode },
+      ),
+    onSuccess: (codes) => queryClient.setQueryData(BILLING_QUERY_KEYS.productTaxCodes, codes),
   });
 }

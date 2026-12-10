@@ -14,6 +14,7 @@ import type {
   StubFailure,
   StubPrincipal,
 } from './backends.types';
+import { billingAnswer } from './billing';
 
 // The instance's admin API and a platform, in memory, behind `fetch`. The platform follows
 // docs/CONSOLE_PLATFORM.md to the letter, its duties included: a call without credentials has no
@@ -501,6 +502,10 @@ function instanceAnswer(backends: Backends, call: StubCall): StubAnswer {
   if (backends.platformUrl !== null && INSTANCE_LEVEL_ROUTES.some((one) => one.test(route))) {
     return refusal(404, 'NOT_ON_OPERATED_INSTANCE');
   }
+  if (principal && backends.billing) {
+    const billing = billingAnswer(backends.billing, route, body);
+    if (billing) return billing;
+  }
   // The application's own reads need a session.
   const read = APPLICATION_READS[route];
   if (read !== undefined) return principal ? answer(200, read) : refusal(401, 'UNAUTHENTICATED');
@@ -643,6 +648,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
     calls: [],
     developers,
     applications,
+    billing: null,
     admins,
     platformSession: developers.find((one) => one.email === options.platformSession) ?? null,
     instanceSession: signedInDeveloper

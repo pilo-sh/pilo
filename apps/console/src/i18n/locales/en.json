@@ -306,7 +306,16 @@
     "checkoutLinkArchived": "This checkout link is archived: it can no longer change.",
     "promotionCodeUnsuited": "This code doesn’t suit this price (product not covered, other currency, code expired or used up).",
     "earlyAccessRequestNotFound": "This request no longer exists.",
-    "earlyAccessSignUpMissing": "First set the sign-up page the invitation sends the person to."
+    "earlyAccessSignUpMissing": "First set the sign-up page the invitation sends the person to.",
+    "paymentCredentialsInsufficient": "This {provider} key lacks a permission this needs: add it to the restricted key, then try again.",
+    "priceNotPublishable": "This price cannot be published: it is inactive, or linked by hand to a {provider} price.",
+    "priceNotRepresentable": "{provider} cannot represent this price (it bills at most every three years).",
+    "providerObjectConflict": "{provider} already has a product with this id that Pilo did not create.",
+    "priceTaxBehaviorMismatch": "The {provider} price says something else about tax than the tax settings.",
+    "taxNotConfiguredAtProvider": "Tax is not set up in {provider} yet.",
+    "taxBehaviorConflict": "Linked prices say something else about tax.",
+    "productTaxCodeInvalid": "{provider} does not know this tax code.",
+    "productTaxCodeRequired": "A product has no tax code {provider} accepts as the seller."
   },
   "auth": {
     "rule": "At least 12 characters",
@@ -823,7 +832,8 @@
       "provider": "Provider",
       "prices": "Prices",
       "webhooks": "Webhooks",
-      "settings": "Settings"
+      "settings": "Settings",
+      "tax": "Tax"
     },
     "connected": "Connected",
     "notConnected": "Not connected",
@@ -857,7 +867,9 @@
       "insufficient": "This key is missing permissions",
       "insufficientLead": "Add these to the restricted key in {provider}, then check again:",
       "urlRejected": "{provider} can't send events to this address",
-      "urlRejectedLead": "{provider} refused the webhook base URL, usually because it is not reachable from the internet. Use a public address, or turn on « Enter the webhook signing secret myself » above."
+      "urlRejectedLead": "{provider} refused the webhook base URL, usually because it is not reachable from the internet. Use a public address, or turn on « Enter the webhook signing secret myself » above.",
+      "permissions": "Permissions to give the restricted key",
+      "replaceTax": "A new key starts with tax handling set to None: set it again in the Tax tab afterwards."
     },
     "providers": {
       "stripe": {
@@ -873,7 +885,7 @@
       }
     },
     "prices": {
-      "lead": "Link each catalog price to its {provider} price. A price without a link cannot be paid, but admins can still assign it.",
+      "lead": "Publish each catalog price to {provider}, or link one that already exists there. A price without a link cannot be paid, but admins can still assign it.",
       "notConnected": "Connect a payment provider in the Provider tab first: until then, no price can be paid or linked.",
       "product": "Product",
       "price": "Price",
@@ -906,10 +918,20 @@
         "active": "active state"
       },
       "empty": "No price in the catalog yet: create products and their prices first.",
-      "note": "The {provider} price must match the catalog price: type, currency, amount, interval and active state. Create it in {provider} first.",
+      "note": "Publishing creates the product and the price in {provider} from the catalog. A price linked by hand must match the catalog price: type, currency, amount, interval and active state.",
       "difference": "{field}: {catalog} in the catalog, {provider} at the provider",
       "activeYes": "active",
-      "activeNo": "inactive"
+      "activeNo": "inactive",
+      "origins": {
+        "CREATED": "Published by Pilo",
+        "MANUAL": "Linked by hand"
+      },
+      "taxDiffers": "Tax differs from the settings",
+      "linkExisting": "Link existing",
+      "publish": "Publish",
+      "publishing": "Publishing…",
+      "publishAll": "Publish the catalog to {provider}",
+      "permissionsLead": "Missing in {provider}: {permissions}."
     },
     "webhooks": {
       "failedTitle": "{count} event failed | {count} events failed",
@@ -996,7 +1018,9 @@
       "subscription_schedules": "Subscription schedules",
       "coupons": "Coupons",
       "customer_portal": "Customer portal",
-      "webhook_endpoints": "Webhook endpoints"
+      "webhook_endpoints": "Webhook endpoints",
+      "products": "Products",
+      "tax_settings": "Tax settings"
     },
     "access": {
       "read": "{permission} (read)",
@@ -1042,6 +1066,66 @@
       "leftTitle": "{account} is retired. One step is left in {provider}.",
       "leftLead": "The key had already been revoked in {provider}, so this instance could not delete its webhook endpoint. Delete it yourself in {provider} › Developers › Webhooks:",
       "dismiss": "Dismiss"
+    },
+    "publication": {
+      "published": "{count} price published | {count} prices published",
+      "unchanged": "{count} already published | {count} already published",
+      "skipped": "{count} linked by hand, left as is | {count} linked by hand, left as is",
+      "failed": "{count} failed | {count} failed",
+      "failure": "{price}: {reason}"
+    },
+    "tax": {
+      "notConnected": "Connect a payment provider in the Provider tab first: tax is set for each connected account.",
+      "handling": {
+        "title": "Tax handling",
+        "lead": "Who sells, and whether {provider} computes tax at checkout. A change applies to new checkouts only."
+      },
+      "handlings": {
+        "none": {
+          "title": "None",
+          "lead": "Nothing is asked of {provider}: prices are charged as they are."
+        },
+        "provider_tax": {
+          "title": "{provider} computes tax",
+          "lead": "From the buyer’s address, with a business tax id collected. You stay the seller."
+        },
+        "merchant_of_record": {
+          "title": "{provider} is the seller",
+          "lead": "{provider} sells as merchant of record and handles tax, addresses and invoices."
+        }
+      },
+      "behavior": {
+        "label": "Catalog prices",
+        "hint": "Whether tax is added to the catalog prices or included in them.",
+        "exclusive": "Tax added to the price",
+        "inclusive": "Tax included in the price"
+      },
+      "state": {
+        "READY": "Tax ready in {provider}",
+        "NOT_CONFIGURED": "Tax not set up in {provider}",
+        "UNKNOWN": "{provider} cannot tell"
+      },
+      "missing": "Missing in {provider}: {missing}.",
+      "conflicting": "{count} linked price says something else about tax | {count} linked prices say something else about tax",
+      "conflictingLead": "They cannot be sold until published again with the tax setting. A price you linked by hand stays untouched in {provider}.",
+      "republish": "Publish them again",
+      "republishTitle": "Publish {count} price again? | Publish {count} prices again?",
+      "republishLead": "Each gets a new {provider} price that Pilo creates with this tax setting. Prices Pilo created are retired; those you linked by hand stay untouched. Existing subscriptions keep their price.",
+      "republishConfirm": "Save and publish again",
+      "merchantNote": "As the seller, {provider} needs an eligible tax code on every published product.",
+      "note": "Replacing the {provider} key resets tax handling to None.",
+      "codes": {
+        "title": "Product tax codes",
+        "lead": "The tax category {provider} gives each published product.",
+        "leadMerchant": "The tax category {provider} gives each published product: as the seller, it accepts only eligible codes.",
+        "default": "Default code",
+        "defaultHint": "For every published product without a code of its own.",
+        "none": "No code",
+        "useDefault": "Use the default code",
+        "product": "{name}",
+        "option": "{name} ({code})",
+        "notEligible": "{name} ({code}) · not eligible"
+      }
     }
   },
   "memberRoles": {

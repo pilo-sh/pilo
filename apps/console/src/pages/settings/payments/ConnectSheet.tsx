@@ -15,7 +15,7 @@ import { FormSheet } from '@/components/patterns/FormSheet';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { invalidFields } from '@/lib/errors';
-import { CONNECT_REFUSALS, INVALID_FORM } from './payments.constants';
+import { CONNECT_REFUSALS, INVALID_FORM, PAYMENT_PERMISSION_ACCESS } from './payments.constants';
 import { billingProviderName, connectProblems, permissionLabel } from './payments.helpers';
 import { useConnectProvider } from './payments.queries';
 import type { BillingProviderInput, ConnectForm, ConnectRefusal } from './payments.types';
@@ -129,6 +129,21 @@ export function ConnectSheet({
           aria-invalid={invalid('apiSecret')}
         />
       </FormRow>
+
+      {/* What to tick on a restricted key: the last three serve publishing and provider tax. */}
+      <div className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">{t('payments.sheet.permissions')}</span>
+        <ul className="flex list-disc flex-col gap-0.5 pl-5 text-foreground-secondary">
+          {Object.keys(PAYMENT_PERMISSION_ACCESS).map((permission) => (
+            <li key={permission}>{permissionLabel(t, te, permission)}</li>
+          ))}
+        </ul>
+      </div>
+      {replacing && (
+        <p className="text-sm text-foreground-secondary">
+          {t('payments.sheet.replaceTax', { provider: name })}
+        </p>
+      )}
 
       <Collapsible open={advanced} onOpenChange={setAdvanced} className="flex flex-col gap-4">
         <CollapsibleTrigger className="focus-ring group flex w-fit items-center gap-1.5 rounded-control text-sm font-medium">

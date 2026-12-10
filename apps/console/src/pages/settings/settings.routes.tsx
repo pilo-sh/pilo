@@ -30,6 +30,7 @@ const BillingSettingsPage = lazyPage(
   () => import('./payments/BillingSettingsPage'),
   'BillingSettingsPage',
 );
+const TaxSettingsPage = lazyPage(() => import('./payments/TaxSettingsPage'), 'TaxSettingsPage');
 const PaymentPricesPage = lazyPage(
   () => import('./payments/PaymentPricesPage'),
   'PaymentPricesPage',
@@ -78,6 +79,7 @@ export const settingsRoutes: RouteObject[] = [
     element: <PaymentProviderPage sheet="connect" />,
   },
   { path: ROUTES.paymentPrices, element: <PaymentPricesPage /> },
+  { path: ROUTES.paymentTax, element: <TaxSettingsPage /> },
   { path: ROUTES.webhookEvents, element: <WebhookEventsPage /> },
   { path: ROUTES.billingSettings, element: <BillingSettingsPage /> },
   { path: ROUTES.admins, element: <AdminsPage /> },

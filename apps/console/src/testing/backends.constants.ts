@@ -25,3 +25,11 @@ export const APPLICATION_READS: Readonly<Record<string, unknown>> = {
 // When the stub's pending second factor expires, and how many wrong codes end it.
 export const TWO_FACTOR_EXPIRES_AT = '2026-12-10T12:05:00.000Z';
 export const TWO_FACTOR_MAX_MISSES = 5;
+
+// The stub's payments (testing/billing.ts): its connection, the tax codes it knows, its clock.
+export const STUB_BILLING_CONFIGURATION = 'bpc_stub';
+export const STUB_BILLING_NOW = '2026-12-10T12:00:00.000Z';
+export const STUB_TAX_CODES = [
+  { code: 'txcd_10000000', name: 'General services', merchantOfRecordEligible: false },
+  { code: 'txcd_10103001', name: 'SaaS, business use', merchantOfRecordEligible: true },
+];

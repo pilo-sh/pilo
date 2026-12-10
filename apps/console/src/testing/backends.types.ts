@@ -68,6 +68,50 @@ export interface StubPrincipal {
   developer: boolean;
 }
 
+// A catalog price, as the stub's catalog lists it (amounts in minor units).
+export interface StubCatalogPrice {
+  id: string;
+  market: string | null;
+  type: 'recurring' | 'one_time';
+  amount: number;
+  currency: string;
+  interval: 'month' | 'year' | null;
+  intervalCount: number;
+  active: boolean;
+}
+
+export interface StubCatalogProduct {
+  id: string;
+  key: string;
+  name: string;
+  active: boolean;
+  prices: StubCatalogPrice[];
+}
+
+export interface StubPriceMapping {
+  catalogPriceId: string;
+  providerConfigurationId: string;
+  externalPriceId: string;
+  origin: 'CREATED' | 'MANUAL';
+  taxBehavior: 'unspecified' | 'exclusive' | 'inclusive' | null;
+  createdAt: string;
+}
+
+// The instance's payments with a connected provider (docs/BILLING.md § 5.12, § 5.13).
+export interface StubBilling {
+  products: StubCatalogProduct[];
+  mappings: StubPriceMapping[];
+  taxHandling: 'none' | 'provider_tax' | 'merchant_of_record';
+  priceTaxBehavior: 'exclusive' | 'inclusive' | null;
+  // What the provider says about tax on the account, and what it lacks.
+  providerTax: 'READY' | 'NOT_CONFIGURED' | 'UNKNOWN';
+  missing: string[];
+  defaultTaxCode: string | null;
+  taxCodes: Record<string, string>;
+  // Catalog prices whose publication fails, with the error code.
+  publishFailures: Record<string, string>;
+}
+
 export interface BackendsOptions {
   // Null: a self-hosted instance. Otherwise an operated one, in cloud mode.
   platformUrl?: string | null;
@@ -87,6 +131,8 @@ export interface Backends {
   calls: StubCall[];
   developers: StubDeveloper[];
   applications: StubApplication[];
+  // Set by a test that opens the payments pages: a provider is then connected.
+  billing: StubBilling | null;
   admins: StubAdmin[];
   // The developer signed in to the platform.
   platformSession: StubDeveloper | null;

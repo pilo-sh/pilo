@@ -13,6 +13,12 @@ export interface ApiFailure {
   retryAfter?: number;
   // What differs between the catalog and the provider, in the catalog's form (PRICE_MISMATCH).
   differences?: ValueDifference[];
+  // What the provider account lacks to compute tax (TAX_NOT_CONFIGURED_AT_PROVIDER).
+  missing?: string[];
+  // The catalog prices whose provider price says something else about tax (TAX_BEHAVIOR_CONFLICT).
+  catalogPriceIds?: string[];
+  // The catalog product without an eligible tax code (PRODUCT_TAX_CODE_REQUIRED).
+  productId?: string;
 }
 export interface ValueDifference {
   field: string;

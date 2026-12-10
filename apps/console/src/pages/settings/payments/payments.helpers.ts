@@ -148,6 +148,7 @@ export function priceRows(
                 price,
                 productName: product.name,
                 productKey: product.key,
+                productId: product.id,
                 marketName: marketName(price.market),
                 mapping,
               },
