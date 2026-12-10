@@ -73,6 +73,7 @@ import {
   PROJECT_EVENT_WRITER,
   PROJECT_NOTIFIER,
   PROJECT_PERSON_RESOLVER,
+  ReleaseAccountPins,
 } from '@pilo/projects';
 import {
   ALLOCATION_SOURCE,
@@ -84,7 +85,7 @@ import {
 import { ApiKeysCredentialDirectory } from './api-keys-credential-directory.js';
 import { DatabaseApplicationData } from './database-application-data.js';
 import { DataScopeDirectory } from './data-scope-directory.js';
-import { OrganizationsAccountReferences } from './organizations-account-references.js';
+import { DomainsAccountReferences } from './domains-account-references.js';
 import { CatalogAllocationSource } from './catalog-allocation-source.js';
 import { CatalogBillingPrices } from './catalog-billing-prices.js';
 import { CatalogBillingOffers } from './catalog-billing-offers.js';
@@ -177,9 +178,9 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     },
     {
       provide: ACCOUNT_REFERENCES,
-      useFactory: (releaseAccount: ReleaseAccount) =>
-        new OrganizationsAccountReferences(releaseAccount),
-      inject: [ReleaseAccount],
+      useFactory: (releaseAccount: ReleaseAccount, releaseAccountPins: ReleaseAccountPins) =>
+        new DomainsAccountReferences(releaseAccount, releaseAccountPins),
+      inject: [ReleaseAccount, ReleaseAccountPins],
     },
     {
       provide: EARLY_ACCESS_GRANTER,

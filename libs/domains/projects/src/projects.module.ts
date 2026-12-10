@@ -26,6 +26,7 @@ import { ListProjectMembers } from './application/list-project-members.js';
 import { ListProjects } from './application/list-projects.js';
 import { ListSharedProjects } from './application/list-shared-projects.js';
 import { PinProject } from './application/pin-project.js';
+import { ReleaseAccountPins } from './application/release-account-pins.js';
 import { ProjectAccess } from './application/project-access.js';
 import { ProjectMemberViews } from './application/project-member-views.js';
 import {
@@ -444,12 +445,18 @@ import type { ProjectEventWriter } from './infrastructure/projects.types.js';
       inject: [PROJECT_SETTINGS_REPOSITORY],
     },
     {
+      provide: ReleaseAccountPins,
+      useFactory: (pins: ProjectPinRepository) => new ReleaseAccountPins(pins),
+      inject: [PROJECT_PIN_REPOSITORY],
+    },
+    {
       provide: CountProjectMembersByRole,
       useFactory: (members: ProjectMemberRepository) => new CountProjectMembersByRole(members),
       inject: [PROJECT_MEMBER_REPOSITORY],
     },
   ],
-  // The admin's member count per project role, for the organizations domain (apps/api bridges).
-  exports: [CountProjectMembersByRole],
+  // For the apps/api bridges: the admin's member count per project role (organizations domain),
+  // and what an account being deleted leaves here (identity domain).
+  exports: [CountProjectMembersByRole, ReleaseAccountPins],
 })
 export class ProjectsModule {}

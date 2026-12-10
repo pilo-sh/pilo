@@ -17,6 +17,7 @@ import { ListProjectMembers } from './list-project-members.js';
 import { ListProjects } from './list-projects.js';
 import { ListSharedProjects } from './list-shared-projects.js';
 import { PinProject } from './pin-project.js';
+import { ReleaseAccountPins } from './release-account-pins.js';
 import { ProjectAccess } from './project-access.js';
 import { ProjectMemberViews } from './project-member-views.js';
 import { RemoveProjectMember } from './remove-project-member.js';
@@ -64,6 +65,7 @@ function setup() {
     remove: new DeleteProject(access, projects, clock),
     pin: new PinProject(access, pins, clock),
     unpin: new UnpinProject(access, pins),
+    releasePins: new ReleaseAccountPins(pins),
     listMembers: new ListProjectMembers(access, members, views),
     addMember: new AddProjectMember(access, members, organizations, views, clock),
     changeRole: new ChangeProjectMemberRole(access, members, organizations, views, clock),
@@ -259,6 +261,25 @@ describe('projects', () => {
     expect((await context.get.execute({ sessionToken: 'ada', projectId })).pinned).toBe(false);
     await context.unpin.execute({ sessionToken: 'bob', projectId });
     expect((await context.get.execute({ sessionToken: 'bob', projectId })).pinned).toBe(false);
+  });
+
+  it("removes every pin of an account that is deleted, and nobody else's (#408)", async () => {
+    const context = setup();
+    const create = (name: string) =>
+      context.create.execute({ sessionToken: 'ada', organizationId: 'org_1', name });
+    const [app, site] = [(await create('App')).project.id, (await create('Site')).project.id];
+    await context.pin.execute({ sessionToken: 'bob', projectId: app });
+    await context.pin.execute({ sessionToken: 'bob', projectId: site });
+    await context.pin.execute({ sessionToken: 'ada', projectId: app });
+
+    await context.releasePins.execute('usr_bob');
+    // Again, as when the account's deletion is retried.
+    await context.releasePins.execute('usr_bob');
+
+    const pinned = async (sessionToken: string, projectId: string) =>
+      (await context.get.execute({ sessionToken, projectId })).pinned;
+    expect([await pinned('bob', app), await pinned('bob', site)]).toEqual([false, false]);
+    expect(await pinned('ada', app)).toBe(true);
   });
 
   it('hides the projects of a deleted organization', async () => {

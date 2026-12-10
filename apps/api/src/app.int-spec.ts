@@ -2823,6 +2823,20 @@ describe('Pilo API', () => {
               .set(bob.as())
               .expect(200)
           ).body.items.find((member: { accountId: string }) => member.accountId === account.id);
+          // Ada and Bob both pin a project of Bob's team.
+          const project = await http()
+            .post(`/v1/organizations/${organizationId}/projects`)
+            .set(bob.as())
+            .send({ name: 'Landing' })
+            .expect(201);
+          await http()
+            .put(`/v1/projects/${project.body.id}/pin`)
+            .set(asPerson(session.token))
+            .expect(204);
+          await http().put(`/v1/projects/${project.body.id}/pin`).set(bob.as()).expect(204);
+          const pins = async () =>
+            (await pool.query('select account_id, project_id from project_pins')).rows;
+          expect(await pins()).toHaveLength(2);
           await pool.query('delete from webhook_events');
 
           const deleted = await deleteOwnAccount(session.token, password).expect(204);
@@ -2860,6 +2874,13 @@ describe('Pilo API', () => {
             .set(eve.owner.as())
             .expect(200);
           expect(pendingRequests.body.items).toEqual([]);
+          // Its pins went with it (#408); Bob keeps his.
+          expect(await pins()).toEqual([
+            { account_id: bob.accountId, project_id: project.body.id },
+          ]);
+          expect(
+            (await http().get(`/v1/projects/${project.body.id}`).set(bob.as())).body,
+          ).toMatchObject({ pinned: true });
 
           // The events of #388, with the person themselves as actor; ids only.
           const events = await eventsOf(account.id);
