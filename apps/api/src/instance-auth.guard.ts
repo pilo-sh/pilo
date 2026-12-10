@@ -29,6 +29,7 @@ import {
   NOT_ON_OPERATED_INSTANCE_CODE,
   ROUTE_AUDIENCE_METADATA,
   ROUTE_INSTANCE_LEVEL_METADATA,
+  additionalScopesOf,
   GRANTABLE_RUNTIME_SCOPES_LOCAL,
   grantableRuntimeScopes,
   resolveRouteScope,
@@ -195,6 +196,24 @@ export class InstanceAuthGuard implements CanActivate {
     return this.reflector.get<string | undefined>(ROUTE_SCOPE_METADATA, context.getHandler());
   }
 
+  // The first scope an admin route requires that the credential lacks: its own, then those it
+  // requires beside it (AdminAlsoRequires). null when it holds them all; undefined when the
+  // route declares none, which is refused to everyone.
+  private missingAdminScope(
+    context: ExecutionContext,
+    held: readonly string[],
+  ): string | null | undefined {
+    const scope = this.requiredScope(context);
+    if (scope === undefined) {
+      return undefined;
+    }
+    return (
+      [scope, ...additionalScopesOf(context.getHandler())].find(
+        (required) => !held.includes(required),
+      ) ?? null
+    );
+  }
+
   // The operator API (ADR-022 § 5) is an audience of its own: without an operator key its routes
   // do not exist, like an unknown path, whatever is presented; with one, that key alone opens
   // them, never an admin session, an admin token, the admin secret or an API key. Comparing
@@ -255,9 +274,9 @@ export class InstanceAuthGuard implements CanActivate {
     response.locals[ADMIN_ACCOUNT_LOCAL] = admin;
     response.locals[APPLICATION_ID_LOCAL] = applicationId;
     const scopes = ADMIN_ROLE_SCOPES[membership.role];
-    const scope = this.requiredScope(context);
-    if (scope === undefined || !scopes.includes(scope)) {
-      await this.recordAccessDenied(context, adminSessionActorOf(admin), scope);
+    const missing = this.missingAdminScope(context, scopes);
+    if (missing !== null) {
+      await this.recordAccessDenied(context, adminSessionActorOf(admin), missing);
       throw insufficientScope();
     }
     const grants: RuntimeGrants = { scopes: grantableRuntimeScopes(scopes), everyDataScope: false };
@@ -284,8 +303,9 @@ export class InstanceAuthGuard implements CanActivate {
     if (!adminSecret && !principal) {
       throw unauthenticated();
     }
-    if (scope === undefined || (principal && !principal.scopes.includes(scope))) {
-      await this.recordAccessDenied(context, adminActorOf(principal), scope);
+    const missing = principal ? this.missingAdminScope(context, principal.scopes) : null;
+    if (scope === undefined || missing !== null) {
+      await this.recordAccessDenied(context, adminActorOf(principal), missing ?? scope);
       throw insufficientScope();
     }
     if (principal) {

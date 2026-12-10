@@ -8,6 +8,7 @@ import {
   ADMIN_AREAS,
   DATA_SCOPE_TEMPLATES,
   ROUTE_AUDIENCE_METADATA,
+  ROUTE_ADDITIONAL_SCOPES_METADATA,
   ROUTE_INSTANCE_LEVEL_METADATA,
   ROUTE_SCOPE_METADATA,
   RUNTIME_AREAS,
@@ -30,6 +31,7 @@ interface DeclaredRoute {
   route: string;
   audience: unknown;
   scope: unknown;
+  additionalScopes: unknown;
   instanceLevel: unknown;
 }
 
@@ -61,6 +63,11 @@ const ADMIN_SESSION_ROUTES = [
   'DELETE /admin/session',
   'PUT /admin/session/password',
 ];
+// Admin routes that act in a second area, and so require its scope beside their own.
+const ADDITIONAL_SCOPE_ROUTES = {
+  // Importing a provider's products creates catalog products and prices (#437).
+  'POST /admin/billing/provider-catalog/import': ['admin.catalog.write'],
+};
 const CONSOLE_AUDIENCES = ['admin', 'admin-session', 'admin-public'];
 // The operator API (ADR-022 §§ 5 and 9): the operator key alone, on an instance that has one.
 const OPERATOR_ROUTES = [
@@ -142,6 +149,7 @@ const runtimeRoute = (method: string, path: string, scope: string): DeclaredRout
   route: `${method} ${path}`,
   audience: 'runtime',
   scope,
+  additionalScopes: undefined,
   instanceLevel: undefined,
 });
 
@@ -188,6 +196,7 @@ beforeAll(async () => {
             Reflect.getMetadata(ROUTE_AUDIENCE_METADATA, handler) ??
             Reflect.getMetadata(ROUTE_AUDIENCE_METADATA, metatype),
           scope: Reflect.getMetadata(ROUTE_SCOPE_METADATA, handler),
+          additionalScopes: Reflect.getMetadata(ROUTE_ADDITIONAL_SCOPES_METADATA, handler),
           instanceLevel: Reflect.getMetadata(ROUTE_INSTANCE_LEVEL_METADATA, handler),
         });
       }
@@ -245,6 +254,22 @@ describe('route declarations', () => {
   it('declares a scope of the admin catalog on every admin route', () => {
     expect(
       routes.filter((route) => route.audience === 'admin' && !ADMIN_SCOPES.has(route.scope)),
+    ).toEqual([]);
+  });
+
+  it('requires a second admin scope only on the listed routes, each of the admin catalog', () => {
+    const declaring = routes.filter((route) => route.additionalScopes !== undefined);
+    expect(
+      Object.fromEntries(declaring.map((route) => [route.route, route.additionalScopes])),
+    ).toEqual(ADDITIONAL_SCOPE_ROUTES);
+    expect(declaring.filter((route) => route.audience !== 'admin')).toEqual([]);
+    expect(
+      declaring.filter(
+        (route) =>
+          !Array.isArray(route.additionalScopes) ||
+          route.additionalScopes.length === 0 ||
+          route.additionalScopes.some((scope) => !ADMIN_SCOPES.has(scope)),
+      ),
     ).toEqual([]);
   });
 

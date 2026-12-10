@@ -13,6 +13,7 @@ import type { AdminApplication } from '@pilo/admins';
 import {
   ROUTE_AUDIENCE_METADATA,
   ROUTE_INSTANCE_LEVEL_METADATA,
+  ROUTE_ADDITIONAL_SCOPES_METADATA,
   ROUTE_SCOPE_METADATA,
 } from '@pilo/http';
 import { describe, expect, it, vi } from 'vitest';
@@ -186,6 +187,17 @@ const admin = (scope?: string) => ({
   [ROUTE_AUDIENCE_METADATA]: 'admin',
   ...(scope ? { [ROUTE_SCOPE_METADATA]: scope } : {}),
 });
+// A token the console's backend acts with, holding these scopes.
+const consoleToken = (scopes: string[]) => ({
+  shape: 'delegated',
+  issuer: 'https://issuer.test',
+  subject: 'usr_1',
+  clientId: 'console-bff',
+  actor: 'console-bff',
+  audience: 'urn:test:ins_1',
+  tokenId: 'tok_3',
+  scopes,
+});
 const runtime = (scope?: string) => ({
   [ROUTE_AUDIENCE_METADATA]: 'runtime',
   ...(scope ? { [ROUTE_SCOPE_METADATA]: scope } : {}),
@@ -265,6 +277,44 @@ describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
         }),
       }),
     );
+  });
+
+  it('requires every scope of a route that acts in a second area, and audits the missing one', async () => {
+    const { guard: instance, audit, adminTokens } = guard();
+    const importing = {
+      ...admin('admin.billing.configure'),
+      [ROUTE_ADDITIONAL_SCOPES_METADATA]: ['admin.catalog.write'],
+    };
+    // Billing alone: refused, and the scope it lacks is the one recorded.
+    adminTokens.verify.mockResolvedValueOnce(consoleToken(['admin.billing.configure']));
+    await expect(instance.canActivate(contextFor(importing, 'billing-only'))).rejects.toMatchObject(
+      { status: 403, code: 'INSUFFICIENT_SCOPE' },
+    );
+    expect(audit.record).toHaveBeenLastCalledWith(
+      expect.objectContaining({ requiredScope: 'admin.catalog.write' }),
+    );
+    // The catalog alone: refused on the route's own scope.
+    adminTokens.verify.mockResolvedValueOnce(consoleToken(['admin.catalog.write']));
+    await expect(instance.canActivate(contextFor(importing, 'catalog-only'))).rejects.toMatchObject(
+      { status: 403, code: 'INSUFFICIENT_SCOPE' },
+    );
+    expect(audit.record).toHaveBeenLastCalledWith(
+      expect.objectContaining({ requiredScope: 'admin.billing.configure' }),
+    );
+    // Reading both is not writing both.
+    adminTokens.verify.mockResolvedValueOnce(
+      consoleToken(['admin.billing.configure', 'admin.catalog.read']),
+    );
+    await expect(instance.canActivate(contextFor(importing, 'half'))).rejects.toMatchObject({
+      status: 403,
+    });
+    adminTokens.verify.mockResolvedValueOnce(
+      consoleToken(['admin.catalog.write', 'admin.billing.configure']),
+    );
+    await expect(instance.canActivate(contextFor(importing, 'both'))).resolves.toBe(true);
+    expect(audit.record).toHaveBeenCalledTimes(3);
+    // The transitional admin secret holds every admin scope.
+    await expect(instance.canActivate(contextFor(importing, ADMIN_SECRET))).resolves.toBe(true);
   });
 
   it('answers a refusal even when the audit cannot record it', async () => {
@@ -365,6 +415,34 @@ describe('InstanceAuthGuard with console sessions (ADR-015 § 4)', () => {
     expect(locals['adminAccount']).toEqual(SESSIONS['session-read-only']);
     // A read-only admin delegates nothing to a new API key.
     expect(locals['grantableRuntimeScopes']).toEqual({ scopes: [], everyDataScope: false });
+  });
+
+  it('requires every scope of a route that acts in a second area from a session too', async () => {
+    const { guard: instance, audit } = guard(null);
+    const importing = {
+      ...admin('admin.billing.configure'),
+      [ROUTE_ADDITIONAL_SCOPES_METADATA]: ['admin.catalog.write'],
+    };
+    const post = (session: string) =>
+      instance.canActivate(
+        contextFor(
+          importing,
+          undefined,
+          {},
+          {},
+          withSession(`session-${session}`, {
+            method: 'POST',
+            headers: { 'x-csrf-token': `csrf-${session}` },
+          }),
+        ),
+      );
+    await expect(post('admin')).resolves.toBe(true);
+    await expect(post('owner')).resolves.toBe(true);
+    await expect(post('read-only')).rejects.toMatchObject({
+      status: 403,
+      code: 'INSUFFICIENT_SCOPE',
+    });
+    expect(audit.record).toHaveBeenCalledTimes(1);
   });
 
   it('lets owners and admins delegate every runtime scope, never a data scope', async () => {

@@ -7,7 +7,14 @@ import {
   ROUTE_INSTANCE_LEVEL_METADATA,
   ROUTE_SCOPE_METADATA,
 } from './http.constants.js';
-import { AdminRoute, AdminScope, DataRoute, InstanceLevel } from './route-audience.js';
+import {
+  additionalScopesOf,
+  AdminAlsoRequires,
+  AdminRoute,
+  AdminScope,
+  DataRoute,
+  InstanceLevel,
+} from './route-audience.js';
 
 @AdminRoute(ADMIN_AREAS.billing)
 @Controller('admin/billing')
@@ -31,6 +38,10 @@ class BillingAdmin {
   @Get('webhook-events')
   @AdminScope(ADMIN_AREAS.subscriptions.read)
   events(): void {}
+
+  @Post('import')
+  @AdminAlsoRequires(ADMIN_AREAS.catalog.write)
+  importCatalog(): void {}
 
   helper(): void {}
 }
@@ -65,6 +76,18 @@ describe('AdminRoute (ADR-013 § 4)', () => {
 
   it('leaves methods that are not routes alone', () => {
     expect(scopeOf('helper')).toBeUndefined();
+  });
+
+  it('keeps the scope of its area on a route that requires another beside it', () => {
+    expect(scopeOf('importCatalog')).toBe('admin.billing.configure');
+    expect(additionalScopesOf(BillingAdmin.prototype.importCatalog)).toEqual([
+      'admin.catalog.write',
+    ]);
+    // Both are documented as the route's security requirement: every listed scope is needed.
+    expect(
+      Reflect.getMetadata(SWAGGER_SECURITY_METADATA, BillingAdmin.prototype.importCatalog),
+    ).toEqual([{ 'admin-token': ['admin.billing.configure', 'admin.catalog.write'] }]);
+    expect(additionalScopesOf(BillingAdmin.prototype.settings)).toEqual([]);
   });
 });
 
