@@ -10,7 +10,7 @@ import { loadApiConfig } from '@pilo/config';
 import { DEFAULT_APPLICATION_ID, runMigrations } from '@pilo/database';
 import { AesGcmSecretCipher } from '@pilo/encryption';
 import { installJobsSchema } from '@pilo/jobs';
-import { testDatabaseUrl } from '@pilo/testing';
+import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
@@ -191,13 +191,6 @@ beforeAll(async () => {
   await runMigrations({ url: owner.toString(), poolMax: 1 });
   await installJobsSchema(owner.toString());
   database = new Pool({ connectionString: superuser.toString(), max: 1 });
-  // Dropping the database with (force) at the end may still find a connection of this pool
-  // closing: the server then terminates it (57P01), which is expected and nothing else is.
-  database.on('error', (error: Error & { code?: string }) => {
-    if (error.code !== '57P01') {
-      throw error;
-    }
-  });
   const env = {
     NODE_ENV: 'test',
     DATABASE_URL: owner.toString(),
@@ -217,8 +210,12 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  // The applications' own pools and job queues listen for a connection lost while closing; the
+  // test's pool has no such listener, and is closed for good before its database is dropped.
   await Promise.all([app?.close(), withoutKey?.close()]);
-  await database?.end();
+  if (database) {
+    await closePool(database);
+  }
   await server.query(`drop database if exists ${NAME} with (force)`);
   await server.query(`drop role if exists ${OWNER_ROLE}`);
   await server.end();
@@ -1925,15 +1922,44 @@ describe('operator API: deleting an application (#384)', () => {
     }
   });
 
+  it('deletes an application holding pins of accounts deleted since (#408)', async () => {
+    const pinned = await created('pinned', 'pinned-owner');
+    await fillEveryTable(pinned, 'pinned');
+    // Pins of an account that was deleted before its pins went with it, and that no other row
+    // names: their policy shows them to that account only, so the purge never sees them. They
+    // follow their projects (`on delete cascade`).
+    for (const project of ['prj_joined_pinned', 'prj_alone_pinned']) {
+      // oxlint-disable-next-line no-await-in-loop
+      await insert('project_pins', {
+        application_id: pinned,
+        account_id: 'usr_deleted_since',
+        project_id: project,
+      });
+    }
+    expect((await heldBy(pinned))['public.project_pins']).toBe(5);
+    const others = await heldByOthers(pinned);
+
+    await deleteApplication(pinned).expect(204);
+
+    expect(await heldBy(pinned)).toEqual({});
+    expect(await rows(`select 1 from project_pins where account_id = 'usr_deleted_since'`)).toEqual(
+      [],
+    );
+    expect(await heldByOthers(pinned)).toEqual(others);
+    expect(await rows(`select slug from applications where id = $1`, [pinned])).toEqual([]);
+  });
+
   it('deletes nothing when a row it cannot see still references what it deletes', async () => {
     const blocked = await created('blocked', 'blocked-owner');
     await fillEveryTable(blocked, 'blocked');
-    // A pin of an account that was deleted since, and that no other row names: its policy shows
-    // it to that account only, and the foreign key to its project still holds.
-    await insert('project_pins', {
+    // The purge's safety net, for a table whose rows could one day outlive what shows them. No
+    // route writes such a row today: a billing customer of an organization that no row names
+    // (organizations are only ever deleted logically). Its policy shows it to that organization
+    // only, and its foreign key to the provider configuration still holds.
+    await insert('billing_customers', {
       application_id: blocked,
-      account_id: 'usr_deleted_since',
-      project_id: 'prj_joined_blocked',
+      organization_id: 'org_named_nowhere',
+      provider_configuration_id: 'bpc_blocked',
     });
     const held = await heldBy(blocked);
     const refused = await deleteApplication(blocked).expect(409);
@@ -1952,14 +1978,15 @@ describe('operator API: deleting an application (#384)', () => {
         status: 409,
         details: {
           applicationId: blocked,
-          blockedTable: 'projects',
-          blockedBy: 'project_pins_project_fk',
+          blockedTable: 'billing_provider_configurations',
+          blockedBy: 'billing_customers_provider_configuration_id_billing_provider_co',
         },
       }),
     );
     // Once that row is gone, so is the application.
     await database.query(
-      `delete from project_pins where application_id = $1 and account_id = 'usr_deleted_since'`,
+      `delete from billing_customers
+       where application_id = $1 and organization_id = 'org_named_nowhere'`,
       [blocked],
     );
     await deleteApplication(blocked).expect(204);

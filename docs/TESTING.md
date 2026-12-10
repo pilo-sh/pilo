@@ -54,6 +54,8 @@ Use real PostgreSQL for:
 
 Do not replace a PostgreSQL-dependent test with a Drizzle mock.
 
+A test file that creates a database of its own and drops it `with (force)` closes every pool pointing at that database with `closePool` (`@pilo/testing`) before the drop (#409). `pool.end()` resolves while the pool's connections are still closing: the drop can find one, the server terminates it (`57P01`), and a pool nobody listens to raises that error outside any test, which fails a run whose tests all passed.
+
 ## API tests
 
 Use NestJS testing utilities and real application modules where practical.

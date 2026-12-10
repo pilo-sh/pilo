@@ -161,6 +161,14 @@ export class InMemoryPins implements ProjectPinRepository {
   async unpin(accountId: string, projectId: string) {
     this.pins.delete(`${accountId}:${projectId}`);
   }
+
+  async unpinAll(accountId: string) {
+    for (const pin of this.pins) {
+      if (pin.startsWith(`${accountId}:`)) {
+        this.pins.delete(pin);
+      }
+    }
+  }
 }
 
 export class InMemoryProjects implements ProjectRepository {

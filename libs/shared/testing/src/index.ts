@@ -6,7 +6,7 @@ export {
   startTestMailpit,
   waitForEmails,
 } from './mailpit.js';
-export { clearJobs, startTestPostgres, truncateAllTables } from './postgres.js';
+export { clearJobs, closePool, startTestPostgres, truncateAllTables } from './postgres.js';
 export type {
   ReceivedEmail,
   StartedTestMailpit,

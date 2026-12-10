@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Pool } from 'pg';
-import { testDatabaseUrl } from '@pilo/testing';
+import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, describe, expect, it } from 'vitest';
 import { MIGRATIONS_FOLDER } from './database.constants.js';
 
@@ -42,7 +42,7 @@ describe('migration 0006 (OAuth provider types)', () => {
     const { rows } = await pool.query(
       'select provider, type, display_name, options from oauth_providers',
     );
-    await pool.end();
+    await closePool(pool);
     expect(rows).toEqual([
       { provider: 'github', type: 'github', display_name: 'github', options: {} },
     ]);
