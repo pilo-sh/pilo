@@ -20,6 +20,10 @@ export const PLATFORM_ROUTES = {
   accountEmailCode: '/account/email/code',
   accountEmailVerify: '/account/email/verify',
   accountDeletion: '/account/deletion',
+  identities: '/account/identities',
+  // `:provider` is one of PLATFORM_OAUTH_PROVIDERS.
+  identityLink: '/account/identities/:provider',
+  identityUnlink: '/account/identities/:provider/unlink',
   // `:slug` is the application's (applicationPath).
   applicationDeletion: '/applications/:slug/deletion',
 } as const;
@@ -45,6 +49,10 @@ export const PLATFORM_FAILURE_REASONS = [
   'not_found',
   'not_owner',
   'deletion_blocked',
+  'password_required',
+  'already_linked',
+  'not_linked',
+  'last_sign_in_method',
   'unavailable',
 ] as const;
 

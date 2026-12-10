@@ -9,9 +9,11 @@ import { PlatformFailureAlert } from '../PlatformFailureAlert';
 import { EmailCard } from './EmailCard';
 import { ExpiredSession } from './ExpiredSession';
 import { PasswordCard } from './PasswordCard';
+import { SignInMethodsCard } from './SignInMethodsCard';
 
-// How the developer signs in, in cloud mode (#416), Polar's Security: their email, their password.
-// Connected accounts and two-factor come here once the platform has them. A self-hosted admin's
+// How the developer signs in, in cloud mode (#416, #430), Polar's Security: their sign-in methods
+// (GitHub, Google, the password), their email, their password. Two-factor comes here once the
+// platform has it. A self-hosted admin's
 // is their password.
 export function SecurityPage() {
   const { t } = useI18n();
@@ -33,8 +35,9 @@ export function SecurityPage() {
         <ExpiredSession />
       ) : (
         <div className="flex flex-col gap-6">
+          <SignInMethodsCard account={account.data} />
           <EmailCard account={account.data} />
-          <PasswordCard account={account.data} />
+          <PasswordCard />
         </div>
       )}
     </Page>

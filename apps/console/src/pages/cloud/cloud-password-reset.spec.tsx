@@ -105,7 +105,7 @@ describe('a forgotten password in cloud mode', () => {
     expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeTruthy();
   });
 
-  it('emails a link to set a password to an account without one', async () => {
+  it('says an account without a password where to set one', async () => {
     const backends = createBackends({
       developers: [{ ...developer, password: '' }],
       applications: [acme],
@@ -116,12 +116,6 @@ describe('a forgotten password in cloud mode', () => {
     await view.user.type(await screen.findByLabelText('Current password'), 'anything');
     await view.user.type(screen.getByLabelText('New password'), 'a brand new secret');
     await view.user.click(screen.getByRole('button', { name: 'Change password' }));
-    await view.user.click(await screen.findByRole('button', { name: 'Email me a link' }));
-    expect(
-      await screen.findByText(
-        `Link sent to ${developer.email}. It is valid for a short time only.`,
-      ),
-    ).toBeTruthy();
-    expect(backends.resetLinks.size).toBe(1);
+    expect((await screen.findByRole('alert')).textContent).toContain('Email me a link');
   });
 });

@@ -1,5 +1,21 @@
-import { CODE_LENGTH, OAUTH_ERRORS, SLUG_MAX_LENGTH, SLUG_PATTERN } from './cloud.constants';
-import type { OAuthError, OAuthSignInState, VerifyState, Wait } from './cloud.types';
+import { PLATFORM_OAUTH_PROVIDERS } from '@/platform/platform.constants';
+import {
+  CODE_LENGTH,
+  LINK_ERRORS,
+  OAUTH_ERRORS,
+  RETURN_TO_FORBIDDEN,
+  RETURN_TO_MAX_LENGTH,
+  SLUG_MAX_LENGTH,
+  SLUG_PATTERN,
+} from './cloud.constants';
+import type {
+  LinkError,
+  LinkReturn,
+  OAuthError,
+  OAuthSignInState,
+  VerifyState,
+  Wait,
+} from './cloud.types';
 
 // The slug a name suggests: its letters without accents and digits, lower case, anything else a
 // dash, none first or last. Empty when the name has no letter or digit.
@@ -61,5 +77,28 @@ export function oauthStateOf(state: unknown): OAuthError | undefined {
   const code = (state as Partial<OAuthSignInState>).oauthError;
   return typeof code === 'string' && (OAUTH_ERRORS as readonly string[]).includes(code)
     ? code
+    : undefined;
+}
+
+// What a provider's link came back with (`?linked=` or `?link_error=`): only the contract's words,
+// any other error `failed`, an unknown provider nothing.
+export function linkReturnFrom(search: string): LinkReturn {
+  const params = new URLSearchParams(search);
+  const error = params.get('link_error');
+  if (error !== null) {
+    return {
+      error: (LINK_ERRORS as readonly string[]).includes(error) ? (error as LinkError) : 'failed',
+    };
+  }
+  const linked = PLATFORM_OAUTH_PROVIDERS.find((one) => one === params.get('linked'));
+  return linked ? { linked } : {};
+}
+
+// The page a link returns to, as the platform accepts it: undefined when it would refuse it.
+export function returnToOf(path: string): string | undefined {
+  return path.startsWith('/') &&
+    path.length <= RETURN_TO_MAX_LENGTH &&
+    !RETURN_TO_FORBIDDEN.test(path)
+    ? path
     : undefined;
 }

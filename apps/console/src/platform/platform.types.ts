@@ -96,3 +96,23 @@ export interface PlatformPasswordResetInput {
 }
 
 export type PlatformOAuthProvider = (typeof PLATFORM_OAUTH_PROVIDERS)[number];
+
+// A provider linked to the developer's account. `email` is the provider's, which may differ from
+// the account's, and null until a provider linked before it was known signs in again.
+export interface PlatformIdentity {
+  provider: PlatformOAuthProvider;
+  email: string | null;
+  linkedAt: string;
+}
+
+// The ways the developer signs in: their providers, and whether a password is one.
+export interface PlatformSignInMethods {
+  identities: PlatformIdentity[];
+  hasPassword: boolean;
+}
+
+// Linking a provider: the password when the account has one, and the console's page to return to.
+export interface PlatformLinkInput {
+  password?: string;
+  returnTo: string;
+}

@@ -20,3 +20,21 @@ export const OAUTH_ERRORS = [
 
 // The providers' names, as their buttons say them.
 export const OAUTH_PROVIDER_NAMES = { github: 'GitHub', google: 'Google' } as const;
+
+// What the platform may say went wrong linking a provider (`?link_error=`): any other word is
+// `failed`.
+export const LINK_ERRORS = [
+  'identity_taken',
+  'already_linked',
+  'email_unverified',
+  'cancelled',
+  'failed',
+] as const;
+
+// The platform's rules for the page a link returns to: one leading slash, a path alone.
+export const RETURN_TO_MAX_LENGTH = 512;
+// oxlint-disable-next-line no-control-regex
+export const RETURN_TO_FORBIDDEN = /[?#\\\u0000-\u001f\u007f]|^\/\//;
+
+// The developer's sign-in methods, read on the Security page.
+export const SIGN_IN_METHODS_QUERY_KEY = ['platform-sign-in-methods'] as const;

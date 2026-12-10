@@ -1,4 +1,5 @@
-import type { OAUTH_ERRORS } from './cloud.constants';
+import type { LINK_ERRORS, OAUTH_ERRORS } from './cloud.constants';
+import type { PlatformOAuthProvider } from '@/platform/platform.types';
 
 // What the verification page needs from the sign-up before it: carried in the history entry, never
 // in the address. No password is ever part of it.
@@ -20,4 +21,12 @@ export type OAuthError = (typeof OAUTH_ERRORS)[number];
 // address already cleaned.
 export interface OAuthSignInState {
   oauthError: OAuthError;
+}
+
+export type LinkError = (typeof LINK_ERRORS)[number];
+
+// What a provider's link came back with, read from the address once.
+export interface LinkReturn {
+  linked?: PlatformOAuthProvider;
+  error?: LinkError;
 }

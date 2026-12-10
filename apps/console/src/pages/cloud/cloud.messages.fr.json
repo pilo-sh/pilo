@@ -95,7 +95,7 @@
       },
       "password_not_set": {
         "title": "Ce compte n’a pas encore de mot de passe.",
-        "hint": "Recevez par email un lien pour en définir un, comme pour un mot de passe oublié."
+        "hint": "Définissez-en un d’abord : « M’envoyer un lien » sur la ligne Mot de passe des méthodes de connexion, dans Sécurité."
       },
       "owns_organizations": {
         "title": "Ce compte possède encore des organisations.",
@@ -120,6 +120,22 @@
       "invalid_token": {
         "title": "Ce lien n’est plus valable.",
         "hint": "Demandez-en un nouveau."
+      },
+      "password_required": {
+        "title": "Votre mot de passe est demandé.",
+        "hint": "Saisissez-le pour confirmer."
+      },
+      "already_linked": {
+        "title": "Ce fournisseur est déjà relié à votre compte.",
+        "hint": "Rechargez la page."
+      },
+      "not_linked": {
+        "title": "Ce fournisseur n’est plus relié.",
+        "hint": "Rechargez la page."
+      },
+      "last_sign_in_method": {
+        "title": "C’est votre seul moyen de connexion.",
+        "hint": "Définissez d’abord un mot de passe (« M’envoyer un lien »), ou reliez un autre fournisseur."
       }
     },
     "account": {
@@ -265,6 +281,48 @@
       "unavailable": {
         "title": "Ce moyen de connexion n’est pas disponible.",
         "hint": "Connectez-vous avec votre email."
+      }
+    },
+    "methods": {
+      "title": "Méthodes de connexion",
+      "lead": "Les façons de vous connecter à votre compte.",
+      "notLinked": "Non relié",
+      "linkedOn": "Relié le {date}",
+      "link": "Relier",
+      "unlink": "Détacher",
+      "continue": "Continuer",
+      "linkNamed": "Relier {provider}",
+      "unlinkNamed": "Détacher {provider}",
+      "linkTitle": "Relier {provider} ?",
+      "linkLead": "Confirmez votre mot de passe : vous passerez ensuite par le fournisseur, puis reviendrez ici.",
+      "unlinkTitle": "Détacher {provider} ?",
+      "unlinkLead": "Vous ne pourrez plus vous connecter avec. Vos autres sessions seront fermées ; celle-ci reste ouverte.",
+      "linked": "{provider} est relié à votre compte.",
+      "unlinked": "{provider} est détaché de votre compte.",
+      "password": "Mot de passe",
+      "passwordSet": "Défini",
+      "passwordUnset": "Pas encore défini",
+      "errors": {
+        "identity_taken": {
+          "title": "Ce compte est déjà utilisé par un autre développeur.",
+          "hint": "Connectez-vous à ce compte-là pour le détacher, ou utilisez-en un autre."
+        },
+        "already_linked": {
+          "title": "Ce fournisseur est déjà relié à votre compte.",
+          "hint": "Rien à faire de plus."
+        },
+        "email_unverified": {
+          "title": "Cette adresse n’est pas vérifiée chez le fournisseur.",
+          "hint": "Vérifiez-la chez GitHub ou Google, puis réessayez."
+        },
+        "cancelled": {
+          "title": "Liaison annulée.",
+          "hint": "Vous pouvez réessayer quand vous voulez."
+        },
+        "failed": {
+          "title": "La liaison n’a pas abouti.",
+          "hint": "Réessayez dans un instant."
+        }
       }
     }
   }
