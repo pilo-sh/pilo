@@ -1,7 +1,17 @@
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
-import { planApplicationPurge } from './application-purge.js';
-import { ApplicationPurgeUnsupportedError } from './database.errors.js';
-import type { ApplicationCatalog, CatalogPolicy, CatalogTable } from './database.types.js';
+import { planApplicationPurge, purgeApplicationRows } from './application-purge.js';
+import {
+  ApplicationPurgeBlockedError,
+  ApplicationPurgeUnsupportedError,
+} from './database.errors.js';
+import type {
+  ApplicationCatalog,
+  CatalogPolicy,
+  CatalogTable,
+  DatabaseTransaction,
+} from './database.types.js';
 
 // Conditions as PostgreSQL prints them (pg_get_expr).
 const APPLICATION = '(application_id = current_application_id())';
@@ -226,5 +236,86 @@ describe('planApplicationPurge', () => {
         foreignKeys: [reference(a, b), reference(b, a)],
       }),
     ).toThrow(/Table "a, b" cannot be emptied.*circle/);
+  });
+});
+
+// A transaction answering the purge's statements from a catalog, and each `delete` as told.
+function transaction(
+  catalog: ApplicationCatalog,
+  deleting: (table: string) => number = () => 0,
+): { tx: DatabaseTransaction; deleted: string[] } {
+  const dialect = new PgDialect();
+  const deleted: string[] = [];
+  const execute = async (query: SQL) => {
+    const { sql: text } = dialect.sqlToQuery(query);
+    const [, emptied] = /^delete from (\S+)/.exec(text.trim()) ?? [];
+    if (emptied !== undefined) {
+      const rowCount = deleting(emptied);
+      deleted.push(emptied);
+      return { rows: [], rowCount };
+    }
+    const rows =
+      [
+        [/from pg_class/, catalog.tables],
+        [/from pg_policy/, catalog.policies],
+        [/from pg_constraint/, catalog.foreignKeys],
+      ].find(([pattern]) => (pattern as RegExp).test(text))?.[1] ?? [];
+    return { rows, rowCount: null };
+  };
+  return { tx: { execute } as unknown as DatabaseTransaction, deleted };
+}
+
+// What PostgreSQL answers when a row still references a deleted one, as the driver wraps it.
+function stillReferenced(constraint: string): Error {
+  return new Error('Failed query', {
+    cause: Object.assign(new Error('violates foreign key constraint'), {
+      code: '23503',
+      constraint,
+    }),
+  });
+}
+
+describe('purgeApplicationRows', () => {
+  const pins = table('pins', ['account_id', 'project_id']);
+  const projects = table('projects', ['id', 'organization_id']);
+  const settings = table('settings', ['id']);
+  const catalog: ApplicationCatalog = {
+    tables: [pins, projects, settings],
+    policies: [
+      ...tenantOwned(pins, setting('account_id', 'account_id')),
+      ...tenantOwned(projects, CROSS_TENANT),
+      policy(settings, APPLICATION),
+    ],
+    foreignKeys: [reference(pins, projects)],
+  };
+
+  it('empties the referencing tables first, and counts the rows of each table', async () => {
+    const { tx, deleted } = transaction(catalog, (name) => (name === 'public.pins' ? 0 : 2));
+    await expect(purgeApplicationRows(tx, 'app_1')).resolves.toEqual({ projects: 2, settings: 2 });
+    expect(deleted).toEqual(['public.pins', 'public.settings', 'public.projects']);
+  });
+
+  // The purge's safety net: a row its policies show to nobody (a pin of an account no row names,
+  // before pins followed their project, #408) is not deleted, and still references a deleted row.
+  it('reports the table and the foreign key when a row it cannot see still references a deleted one', async () => {
+    const { tx, deleted } = transaction(catalog, (name) => {
+      if (name === 'public.projects') {
+        throw stillReferenced('pins_projects_fk');
+      }
+      return 0;
+    });
+    const refused = await purgeApplicationRows(tx, 'app_1').catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ApplicationPurgeBlockedError);
+    expect(refused).toMatchObject({ table: 'projects', constraint: 'pins_projects_fk' });
+    // Nothing after it: the caller's transaction is rolled back whole.
+    expect(deleted).toEqual(['public.pins', 'public.settings']);
+  });
+
+  it('leaves any other failure as it is', async () => {
+    const lost = new Error('Connection terminated unexpectedly');
+    const { tx } = transaction(catalog, () => {
+      throw lost;
+    });
+    await expect(purgeApplicationRows(tx, 'app_1')).rejects.toBe(lost);
   });
 });
