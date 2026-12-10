@@ -44,6 +44,7 @@ export const BILLING_ERROR_CODES = {
   taxBehaviorConflict: 'TAX_BEHAVIOR_CONFLICT',
   productTaxCodeInvalid: 'PRODUCT_TAX_CODE_INVALID',
   productTaxCodeRequired: 'PRODUCT_TAX_CODE_REQUIRED',
+  catalogEntryRefused: 'CATALOG_ENTRY_REFUSED',
 } as const;
 
 export const PROVIDER_EXAMPLE = 'stripe';
@@ -55,6 +56,7 @@ export const SUBSCRIPTION_ID_EXAMPLE = 'bsb_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const ORGANIZATION_ID_PREFIX = 'org';
 export const CATALOG_PRICE_ID_EXAMPLE = 'prc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const EXTERNAL_PRICE_ID_EXAMPLE = 'price_1Q2w3E4r5T6y7U8i';
+export const EXTERNAL_PRODUCT_ID_EXAMPLE = 'prod_NZKdYqrwEYx6iK';
 export const PRODUCT_TAX_CODE_EXAMPLE = 'txcd_10103001';
 export const DISCOUNT_ID_EXAMPLE = 'dsc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const PROMOTION_CODE_ID_EXAMPLE = 'pco_01jbz3k6w0q8m2v4t6y8a0c2e4';

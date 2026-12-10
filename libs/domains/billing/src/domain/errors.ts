@@ -1,4 +1,5 @@
 import type {
+  CatalogEntryRefusal,
   CheckoutLinkRefusal,
   PriceDifference,
   PriceNotPublishableReason,
@@ -368,5 +369,13 @@ export class CatalogProductNotFoundError extends Error {
   constructor() {
     super('Catalog product not found');
     this.name = 'CatalogProductNotFoundError';
+  }
+}
+
+// The catalog refused the product or the price an import proposed; `reason` says what.
+export class CatalogEntryRefusedError extends Error {
+  constructor(readonly reason: CatalogEntryRefusal) {
+    super(`The catalog refused this entry: ${reason}`);
+    this.name = 'CatalogEntryRefusedError';
   }
 }

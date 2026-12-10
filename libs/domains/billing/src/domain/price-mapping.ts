@@ -26,6 +26,25 @@ export class PriceMapping {
     requiredTaxBehavior: ProviderPriceTaxBehavior | null;
     now: Date;
   }): PriceMapping {
+    PriceMapping.assertSame(input);
+    return new PriceMapping({
+      catalogPriceId: input.catalogPriceId,
+      providerConfigurationId: input.providerConfigurationId,
+      externalPriceId: input.externalPriceId,
+      origin: input.origin,
+      taxBehavior: input.providerPrice.taxBehavior,
+      createdAt: input.now,
+    });
+  }
+
+  // The comparison every mapping goes through, whoever made the provider's price: the six
+  // commercial fields say the same thing, and the provider's price carries the tax behaviour
+  // the configuration requires. An import runs it before it writes anything in the catalog.
+  static assertSame(input: {
+    catalogPrice: ComparablePrice;
+    providerPrice: ProviderPrice;
+    requiredTaxBehavior: ProviderPriceTaxBehavior | null;
+  }): void {
     const differing: PriceDifference[] = COMPARED_PRICE_FIELDS.filter(
       (field) => input.catalogPrice[field] !== input.providerPrice[field],
     ).map((field) => ({
@@ -45,14 +64,6 @@ export class PriceMapping {
         input.providerPrice.taxBehavior,
       );
     }
-    return new PriceMapping({
-      catalogPriceId: input.catalogPriceId,
-      providerConfigurationId: input.providerConfigurationId,
-      externalPriceId: input.externalPriceId,
-      origin: input.origin,
-      taxBehavior: input.providerPrice.taxBehavior,
-      createdAt: input.now,
-    });
   }
 
   static restore(state: PriceMappingState): PriceMapping {

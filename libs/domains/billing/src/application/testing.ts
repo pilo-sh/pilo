@@ -26,7 +26,9 @@ import type {
   WebhookEventState,
   WebhookEventStatus,
   CatalogPlan,
+  ImportedProductState,
   ProductTaxCodeState,
+  ProviderCatalogProduct,
   ProviderPrice,
   ProviderPriceTaxBehavior,
   ProviderProductState,
@@ -53,8 +55,12 @@ import type {
   RedemptionState,
 } from '../domain/billing.types.js';
 import type {
+  CatalogDrafts,
   CatalogProducts,
   CouponMappingState,
+  ImportedProductRepository,
+  ProviderCatalogEntry,
+  ProviderCatalogPage,
   DiscountRepository,
   RedemptionCounts,
 } from './billing.types.js';
@@ -342,7 +348,60 @@ export class FakeProvider implements BillingProvider {
   async retrievePrice(externalPriceId: string): Promise<ProviderPrice | null> {
     this.world.priceReads.push(externalPriceId);
     const price = this.world.prices.get(externalPriceId);
-    return price ? { taxBehavior: 'unspecified', ...price } : null;
+    if (price) {
+      return { taxBehavior: 'unspecified', ...price };
+    }
+    // A price the account already held, read like the real adapter reads any price: what is
+    // not an amount per month or year is flattened, and never matches a catalog price.
+    const held = this.world.catalog
+      .flatMap((product) => product.prices)
+      .find((candidate) => candidate.externalPriceId === externalPriceId);
+    return held
+      ? {
+          type: held.type,
+          amount: held.amount ?? 0,
+          currency: held.currency,
+          interval: held.interval === 'month' || held.interval === 'year' ? held.interval : null,
+          intervalCount: held.intervalCount,
+          active: held.active,
+          taxBehavior: held.taxBehavior,
+        }
+      : null;
+  }
+
+  async listCatalog(page: { limit: number; after: string | null }): Promise<ProviderCatalogPage> {
+    this.world.catalogPages.push(page);
+    this.assertPermission('products');
+    if (this.world.unavailable) {
+      throw new ProviderUnavailableError('api_connection_error');
+    }
+    const start =
+      page.after === null
+        ? 0
+        : this.world.catalog.findIndex((product) => product.externalProductId === page.after) + 1;
+    const products = this.world.catalog.slice(start, start + page.limit);
+    return {
+      products: structuredClone(products),
+      next:
+        start + page.limit < this.world.catalog.length
+          ? (products.at(-1)?.externalProductId ?? null)
+          : null,
+    };
+  }
+
+  async retrieveCatalogPrice(externalPriceId: string): Promise<ProviderCatalogEntry | null> {
+    this.world.catalogPriceReads.push(externalPriceId);
+    this.assertPermission('products');
+    if (this.world.unavailable) {
+      throw new ProviderUnavailableError('api_connection_error');
+    }
+    for (const { prices, ...product } of this.world.catalog) {
+      const price = prices.find((candidate) => candidate.externalPriceId === externalPriceId);
+      if (price) {
+        return structuredClone({ product, price });
+      }
+    }
+    return null;
   }
 
   async taxStatus(): Promise<ProviderTaxStatus> {
@@ -584,6 +643,12 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   readonly prices = new Map<string, ComparablePrice & { taxBehavior?: ProviderPriceTaxBehavior }>();
   // Every price read at the provider, in order.
   readonly priceReads: string[] = [];
+  // What the account already sold before Pilo (#437): its own products and prices, in the
+  // provider's order. A price of `prices` under the same id is what `retrievePrice` answers
+  // instead (a price that changed since it was described).
+  readonly catalog: ProviderCatalogProduct[] = [];
+  readonly catalogPages: { limit: number; after: string | null }[] = [];
+  readonly catalogPriceReads: string[] = [];
   // The products Pilo published, by provider id, and the prices it created for them.
   readonly products = new Map<
     string,
@@ -1033,6 +1098,11 @@ export class InMemorySales implements SalesStore {
   }
 }
 
+// A price's period, which one product holds one active price of per market.
+function cadence(price: { interval: string | null; intervalCount: number }): string {
+  return `${price.interval}:${price.intervalCount}`;
+}
+
 function inCheckoutScope(checkout: CheckoutState, scope: CheckoutSalesScope): boolean {
   return (
     (scope.organizationIds === undefined ||
@@ -1410,5 +1480,157 @@ export class InMemoryCatalogPublications implements CatalogPublications {
 
   async products() {
     return this.rows;
+  }
+}
+
+export class InMemoryImportedProducts implements ImportedProductRepository {
+  readonly rows: ImportedProductState[] = [];
+
+  async find(providerConfigurationId: string, externalProductId: string) {
+    return (
+      this.rows.find(
+        (row) =>
+          row.providerConfigurationId === providerConfigurationId &&
+          row.externalProductId === externalProductId,
+      ) ?? null
+    );
+  }
+
+  async list(providerConfigurationId: string) {
+    return this.rows.filter((row) => row.providerConfigurationId === providerConfigurationId);
+  }
+
+  async claim(product: ImportedProductState) {
+    const stored = await this.find(product.providerConfigurationId, product.externalProductId);
+    if (stored) {
+      return stored;
+    }
+    this.rows.push(product);
+    return product;
+  }
+
+  async delete(providerConfigurationId: string, externalProductId: string) {
+    const index = this.rows.findIndex(
+      (row) =>
+        row.providerConfigurationId === providerConfigurationId &&
+        row.externalProductId === externalProductId,
+    );
+    if (index !== -1) {
+      this.rows.splice(index, 1);
+    }
+  }
+}
+
+// The catalog as an import writes it, with the rules of the real one that an import meets: a
+// key is unique, a product holds one active price per market and cadence, a period counts 12
+// at most, a market must exist. What it creates is read back through the publications and the
+// prices the other fakes answer with.
+export class InMemoryCatalogDrafts implements CatalogDrafts {
+  readonly keys = new Map<string, string>();
+  readonly kinds = new Map<string, string>();
+  readonly markets = new Set<string>();
+  // priceId → market key (null: the default price).
+  readonly priceMarkets = new Map<string, string | null>();
+  readonly discarded: string[] = [];
+  readonly withdrawn: string[] = [];
+  private created = 0;
+
+  constructor(
+    private readonly publications: { rows: PublishableProduct[] },
+    private readonly prices: { prices: Map<string, ComparablePrice> },
+  ) {}
+
+  priceRefusal(price: ComparablePrice) {
+    if (!Number.isInteger(price.amount) || price.amount < 0 || price.amount > 100_000_000_00) {
+      return 'amount' as const;
+    }
+    if (!/^[A-Z]{3}$/.test(price.currency)) {
+      return 'currency' as const;
+    }
+    if (price.intervalCount < 1 || price.intervalCount > 12) {
+      return 'intervalCount' as const;
+    }
+    return null;
+  }
+
+  async product(productId: string) {
+    const key = this.keys.get(productId);
+    return key === undefined ? null : { productId, key };
+  }
+
+  async createProduct(input: { key: string; name: string; kind: string }) {
+    if (!['plan', 'add_on', 'service'].includes(input.kind) || !/^[\w.-]{1,50}$/.test(input.key)) {
+      return { created: false as const, reason: 'INVALID' as const };
+    }
+    if ([...this.keys.values()].includes(input.key)) {
+      return { created: false as const, reason: 'KEY_TAKEN' as const };
+    }
+    this.created += 1;
+    const productId = `prd_imported_${this.created}`;
+    this.keys.set(productId, input.key);
+    this.kinds.set(productId, input.kind);
+    this.publications.rows.push({
+      productId,
+      name: input.name,
+      description: null,
+      // Not offered until the admin activates it.
+      active: false,
+      prices: [],
+    });
+    return { created: true as const, productId, key: input.key };
+  }
+
+  async addPrice(input: { productId: string; marketKey: string | null; price: ComparablePrice }) {
+    const product = this.publications.rows.find((row) => row.productId === input.productId);
+    if (!product || !this.keys.has(input.productId)) {
+      return { added: false as const, reason: 'PRODUCT_NOT_FOUND' as const };
+    }
+    if (input.marketKey !== null && !this.markets.has(input.marketKey)) {
+      return { added: false as const, reason: 'MARKET_NOT_FOUND' as const };
+    }
+    if (
+      product.prices.some(
+        (price) =>
+          price.active &&
+          this.priceMarkets.get(price.priceId) === input.marketKey &&
+          cadence(price) === cadence(input.price),
+      )
+    ) {
+      return { added: false as const, reason: 'CADENCE_TAKEN' as const };
+    }
+    this.created += 1;
+    const priceId = `prc_imported_${this.created}`;
+    // The catalog creates a price active, whatever it is asked.
+    const price = { ...input.price, active: true };
+    product.prices.push({ priceId, ...price });
+    this.prices.prices.set(priceId, price);
+    this.priceMarkets.set(priceId, input.marketKey);
+    return { added: true as const, priceId };
+  }
+
+  async discardProduct(productId: string) {
+    this.discarded.push(productId);
+    const index = this.publications.rows.findIndex((row) => row.productId === productId);
+    if (index !== -1) {
+      for (const price of this.publications.rows[index]!.prices) {
+        this.prices.prices.delete(price.priceId);
+      }
+      this.publications.rows.splice(index, 1);
+    }
+    this.keys.delete(productId);
+  }
+
+  async withdrawPrice(priceId: string) {
+    this.withdrawn.push(priceId);
+    for (const product of this.publications.rows) {
+      const price = product.prices.find((candidate) => candidate.priceId === priceId);
+      if (price) {
+        price.active = false;
+      }
+    }
+    const held = this.prices.prices.get(priceId);
+    if (held) {
+      held.active = false;
+    }
   }
 }

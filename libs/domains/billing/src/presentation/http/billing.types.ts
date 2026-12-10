@@ -38,6 +38,11 @@ import type {
   taxHandlingResponseSchema,
   setProductTaxCodeSchema,
   productTaxCodesResponseSchema,
+  providerCatalogQuerySchema,
+  providerCatalogProductResponseSchema,
+  importProviderCatalogSchema,
+  importReportResponseSchema,
+  priceImportResponseSchema,
 } from './billing.schemas.js';
 
 export type ConfigureProviderBody = z.output<typeof configureProviderSchema>;
@@ -81,3 +86,8 @@ export type SetTaxHandlingBody = z.output<typeof setTaxHandlingSchema>;
 export type TaxHandlingResponse = z.infer<typeof taxHandlingResponseSchema>;
 export type SetProductTaxCodeBody = z.output<typeof setProductTaxCodeSchema>;
 export type ProductTaxCodesResponse = z.infer<typeof productTaxCodesResponseSchema>;
+export type ProviderCatalogQuery = z.output<typeof providerCatalogQuerySchema>;
+export type ProviderCatalogProductResponse = z.infer<typeof providerCatalogProductResponseSchema>;
+export type ImportProviderCatalogBody = z.output<typeof importProviderCatalogSchema>;
+export type PriceImportResponse = z.infer<typeof priceImportResponseSchema>;
+export type ImportReportResponse = z.infer<typeof importReportResponseSchema>;

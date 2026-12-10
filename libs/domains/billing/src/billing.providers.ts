@@ -10,6 +10,7 @@ import {
   DISCOUNT_REPOSITORY,
   PRICE_MAPPING_REPOSITORY,
   PRODUCT_TAX_CODE_REPOSITORY,
+  IMPORTED_PRODUCT_REPOSITORY,
   PROVIDER_PRODUCT_REPOSITORY,
   PROVIDER_CONFIGURATION_REPOSITORY,
   SALES_STORE,
@@ -24,6 +25,7 @@ import { InProcessBillingProviders } from './infrastructure/billing-providers.js
 import { PostgresBillingSettingsRepository } from './infrastructure/postgres-billing-settings.repository.js';
 import { PostgresCheckoutLinkRepository } from './infrastructure/postgres-checkout-link.repository.js';
 import { PostgresDiscountRepository } from './infrastructure/postgres-discount.repository.js';
+import { PostgresImportedProductRepository } from './infrastructure/postgres-imported-product.repository.js';
 import { PostgresPriceMappingRepository } from './infrastructure/postgres-price-mapping.repository.js';
 import { PostgresProductTaxCodeRepository } from './infrastructure/postgres-product-tax-code.repository.js';
 import { PostgresProviderProductRepository } from './infrastructure/postgres-provider-product.repository.js';
@@ -52,6 +54,11 @@ export function billingInfrastructureProviders(): Provider[] {
     {
       provide: PROVIDER_PRODUCT_REPOSITORY,
       useFactory: (db: Database) => new PostgresProviderProductRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: IMPORTED_PRODUCT_REPOSITORY,
+      useFactory: (db: Database) => new PostgresImportedProductRepository(db),
       inject: [DATABASE],
     },
     {

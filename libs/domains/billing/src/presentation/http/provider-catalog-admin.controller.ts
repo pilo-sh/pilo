@@ -1,18 +1,38 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
+import {
+  AdminAlsoRequires,
+  AdminRoute,
+  ApiErrorResponses,
+  ApiQueryParams,
+  ZodValidationPipe,
+  ADMIN_AREAS,
+  invalidCursor,
+  pageRequest,
+  pageResponse,
+  type Page,
+} from '@pilo/http';
+import { ImportProviderCatalog } from '../../application/import-provider-catalog.js';
+import { ListProviderCatalog } from '../../application/list-provider-catalog.js';
 import { ProductTaxCodes } from '../../application/product-tax-codes.js';
 import { PublishCatalogPrices } from '../../application/publish-catalog-prices.js';
 import { TaxHandlingSettings } from '../../application/tax-handling.js';
 import { CATALOG_PRICE_ID_EXAMPLE, PRODUCT_ID_EXAMPLE } from './billing.constants.js';
 import {
   toBillingHttpError,
+  toImportReportResponse,
   toPriceMappingResponse,
+  toProviderCatalogProductResponse,
   toProductTaxCodesResponse,
   toPublicationReportResponse,
   toTaxHandlingResponse,
 } from './billing.mapper.js';
 import {
+  IMPORT_PROVIDER_CATALOG_OPENAPI,
+  IMPORT_REPORT_OPENAPI,
+  importProviderCatalogSchema,
+  PROVIDER_CATALOG_OPENAPI,
+  providerCatalogQuerySchema,
   PRICE_MAPPING_RESPONSE_OPENAPI,
   PRODUCT_TAX_CODES_OPENAPI,
   PUBLICATION_REPORT_OPENAPI,
@@ -25,6 +45,10 @@ import {
   TAX_HANDLING_RESPONSE_OPENAPI,
 } from './billing.schemas.js';
 import type {
+  ImportProviderCatalogBody,
+  ImportReportResponse,
+  ProviderCatalogProductResponse,
+  ProviderCatalogQuery,
   PriceMappingResponse,
   ProductTaxCodesResponse,
   PublicationReportResponse,
@@ -43,6 +67,8 @@ export class ProviderCatalogAdminController {
     @Inject(PublishCatalogPrices) private readonly publish: PublishCatalogPrices,
     @Inject(TaxHandlingSettings) private readonly tax: TaxHandlingSettings,
     @Inject(ProductTaxCodes) private readonly taxCodes: ProductTaxCodes,
+    @Inject(ListProviderCatalog) private readonly listCatalog: ListProviderCatalog,
+    @Inject(ImportProviderCatalog) private readonly importCatalog: ImportProviderCatalog,
   ) {}
 
   @Post('prices/publish')
@@ -80,6 +106,59 @@ export class ProviderCatalogAdminController {
   ): Promise<PriceMappingResponse> {
     try {
       return toPriceMappingResponse(await this.publish.price({ catalogPriceId }));
+    } catch (error) {
+      throw toBillingHttpError(error);
+    }
+  }
+
+  @Get('provider-catalog')
+  @ApiOperation({
+    summary: 'What the provider of the active configuration already sells',
+    description:
+      'For an account that sold with the provider before Pilo: its products with their prices, read from the provider now, newest first, whoever made them. Read only. Each price says what the catalog knows of it (`status`, `linkedTo`) and whether it can be imported, with the `reason` when it cannot: a price is importable only when a catalog price can say exactly the same thing. Each product of a page costs one call to the provider, made one after the other. Errors: `400 INVALID_REQUEST` (a `limit` out of range, a `cursor` that is not a place of this list), `409 BILLING_NOT_CONFIGURED` (no provider connected), `422 PROVIDER_CREDENTIALS_INSUFFICIENT` (the key may not read products or prices, `details.permissions`), `422 PROVIDER_CREDENTIALS_REJECTED` (a revoked key), `502 PROVIDER_UNAVAILABLE`.',
+  })
+  @ApiQueryParams(providerCatalogQuerySchema)
+  @ApiResponse({ status: 200, schema: PROVIDER_CATALOG_OPENAPI })
+  @ApiErrorResponses(400, 401, 409, 422, 502)
+  async providerCatalog(
+    @Query(new ZodValidationPipe(providerCatalogQuerySchema)) query: ProviderCatalogQuery,
+  ): Promise<Page<ProviderCatalogProductResponse>> {
+    const { limit, after } = pageRequest(query);
+    // The place in the provider's own list: the last product of the previous page.
+    if (after !== undefined && (!('key' in after) || after.key.length !== 1)) {
+      throw invalidCursor();
+    }
+    try {
+      const page = await this.listCatalog.execute({
+        limit: query.limit === undefined ? undefined : limit,
+        after: after?.key[0] ?? null,
+      });
+      return pageResponse(
+        { items: page.items, next: page.next === null ? null : [page.next] },
+        toProviderCatalogProductResponse,
+      );
+    } catch (error) {
+      throw toBillingHttpError(error);
+    }
+  }
+
+  @Post('provider-catalog/import')
+  @HttpCode(200)
+  // It creates catalog products and prices: the catalog's write scope is required too.
+  @AdminAlsoRequires(ADMIN_AREAS.catalog.write)
+  @ApiOperation({
+    summary: 'Import provider prices into the catalog, already mapped',
+    description:
+      'For each selected price of the provider (50 at most): the catalog product of its provider product is found or created, a catalog price that says the same thing is added to it, and the mapping is recorded after the comparison every mapping goes through. No id is copied by hand. Requires `admin.catalog.write` beside `admin.billing.configure`. A created product is **not offered** and has no entitlement, group nor translation: the admin completes and activates it; its key (from `productKey`, else from the provider’s name) and its `kind` never change afterwards. The provider’s objects stay the admin’s: the mapping is `MANUAL`, and Pilo never renames, withdraws nor replaces them. Each price answers its own outcome: `IMPORTED`, `UNCHANGED` (mapped already: nothing is created twice), `SKIPPED` (not importable, `reason`) or `FAILED` with an `error` (`PROVIDER_PRICE_NOT_FOUND`, `PRICE_MISMATCH` when the price changed at the provider meanwhile, `PRICE_TAX_BEHAVIOR_MISMATCH` under a tax handling, `CATALOG_ENTRY_REFUSED` with `details.reason`: `PRODUCT_KEY_TAKEN`, `PRODUCT_INVALID`, `MARKET_NOT_FOUND`, `PRICE_CADENCE_TAKEN`, `PRICE_INVALID`, `PRODUCT_NOT_FOUND`); nothing of a failed price is left in the catalog, and the others go on. A key lacking rights (`PROVIDER_CREDENTIALS_INSUFFICIENT`) or a provider out of reach (`PROVIDER_UNAVAILABLE`) stops the request; what was imported stays, and repeating it completes it. A valid tax code of the provider product becomes the catalog product’s own product tax code when it has none. Errors of the request: `400 INVALID_REQUEST` (not a selection, or more than 50 prices), `403 INSUFFICIENT_SCOPE` (either scope missing), `409 BILLING_NOT_CONFIGURED`, `422 PROVIDER_CREDENTIALS_INSUFFICIENT` (`details.permissions`), `422 PROVIDER_CREDENTIALS_REJECTED`, `502 PROVIDER_UNAVAILABLE`.',
+  })
+  @ApiBody({ schema: IMPORT_PROVIDER_CATALOG_OPENAPI })
+  @ApiResponse({ status: 200, schema: IMPORT_REPORT_OPENAPI })
+  @ApiErrorResponses(400, 401, 409, 422, 502)
+  async importProviderCatalog(
+    @Body(new ZodValidationPipe(importProviderCatalogSchema)) body: ImportProviderCatalogBody,
+  ): Promise<ImportReportResponse> {
+    try {
+      return toImportReportResponse(await this.importCatalog.execute(body));
     } catch (error) {
       throw toBillingHttpError(error);
     }

@@ -13,6 +13,7 @@ import { ScheduledAction } from '../domain/scheduled-action.js';
 import { WebhookEvent } from '../domain/webhook-event.js';
 import { PriceMapping } from '../domain/price-mapping.js';
 import { PostgresDiscountRepository } from './postgres-discount.repository.js';
+import { PostgresImportedProductRepository } from './postgres-imported-product.repository.js';
 import { PostgresPriceMappingRepository } from './postgres-price-mapping.repository.js';
 import { PostgresProductTaxCodeRepository } from './postgres-product-tax-code.repository.js';
 import { PostgresProviderProductRepository } from './postgres-provider-product.repository.js';
@@ -1021,6 +1022,111 @@ describe('billing persistence', () => {
         .toSorted()
         .map((relname) => ({ relname, relrowsecurity: true, relforcerowsecurity: true })),
     );
+  });
+
+  it('keeps the catalog product a provider product was imported into, first import wins (#437)', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    await configurations.activate(configuration('bpc_b'), now);
+    const imported = new PostgresImportedProductRepository(db);
+    const row = (
+      providerConfigurationId: string,
+      externalProductId: string,
+      catalogProductId: string,
+    ) => ({ providerConfigurationId, externalProductId, catalogProductId, createdAt: now });
+    expect(await imported.claim(row('bpc_a', 'prod_pro', 'prd_1'))).toEqual(
+      row('bpc_a', 'prod_pro', 'prd_1'),
+    );
+    // A second import of the same provider product reads the product the first one recorded.
+    expect(
+      await imported.claim({
+        ...row('bpc_a', 'prod_pro', 'prd_2'),
+        createdAt: new Date(now.getTime() + 60_000),
+      }),
+    ).toEqual(row('bpc_a', 'prod_pro', 'prd_1'));
+    // The same provider id in another account is another product.
+    await imported.claim(row('bpc_b', 'prod_pro', 'prd_3'));
+    await imported.claim(row('bpc_a', 'prod_pack', 'prd_4'));
+    expect(await imported.find('bpc_a', 'prod_pro')).toEqual(row('bpc_a', 'prod_pro', 'prd_1'));
+    expect(await imported.find('bpc_b', 'prod_pro')).toEqual(row('bpc_b', 'prod_pro', 'prd_3'));
+    expect(await imported.find('bpc_a', 'prod_none')).toBeNull();
+    expect((await imported.list('bpc_a')).map((found) => found.externalProductId)).toEqual([
+      'prod_pack',
+      'prod_pro',
+    ]);
+    await imported.delete('bpc_a', 'prod_pro');
+    expect(await imported.find('bpc_a', 'prod_pro')).toBeNull();
+    expect(await imported.list('bpc_b')).toHaveLength(1);
+    expect(await imported.claim(row('bpc_a', 'prod_pro', 'prd_5'))).toEqual(
+      row('bpc_a', 'prod_pro', 'prd_5'),
+    );
+    await expect(
+      admin.pool.query(
+        `insert into billing_imported_products (provider_configuration_id, external_product_id,
+           catalog_product_id, created_at) values ('bpc_none', 'prod_x', 'prd_x', now())`,
+      ),
+    ).rejects.toThrow(/foreign key/);
+  });
+
+  it('shows another application none of the provider products it imported (#437)', async () => {
+    await configurations.activate(configuration('bpc_a'), now);
+    const other = 'app_other_tenant';
+    await admin.pool.query(
+      `insert into applications (id, slug, name) values ($1, 'other', 'Other')`,
+      [other],
+    );
+    const insert = (applicationId: string, tag: string) =>
+      admin.pool.query(
+        `insert into billing_imported_products (application_id, provider_configuration_id,
+           external_product_id, catalog_product_id, created_at)
+         values ($1, 'bpc_a', $2, $3, now())`,
+        [applicationId, `prod_${tag}`, `prd_${tag}`],
+      );
+    await insert(DEFAULT_APPLICATION_ID, 'mine');
+    await insert(other, 'theirs');
+    // Through the repository, as the application's role: its own rows only.
+    const imported = new PostgresImportedProductRepository(db);
+    expect((await imported.list('bpc_a')).map((row) => row.externalProductId)).toEqual([
+      'prod_mine',
+    ]);
+    expect(await imported.find('bpc_a', 'prod_theirs')).toBeNull();
+    await imported.delete('bpc_a', 'prod_theirs');
+    const client = await restrictedPool.connect();
+    try {
+      const updated = await client.query(
+        `update billing_imported_products set catalog_product_id = 'prd_stolen'
+         where application_id = $1 returning 1`,
+        [other],
+      );
+      expect(updated.rowCount).toBe(0);
+      await expect(
+        client.query(
+          `insert into billing_imported_products (application_id, provider_configuration_id,
+             external_product_id, catalog_product_id, created_at)
+           values ($1, 'bpc_a', 'prod_forged', 'prd_forged', now())`,
+          [other],
+        ),
+      ).rejects.toThrow(/row-level security/);
+      // Without an application, nothing is visible at all: the table fails closed.
+      await client.query(`select set_config('app.application_id', '', false)`);
+      expect((await client.query('select 1 from billing_imported_products')).rows).toEqual([]);
+    } finally {
+      await client.query(`select set_config('app.application_id', $1, false)`, [
+        DEFAULT_APPLICATION_ID,
+      ]);
+      client.release();
+    }
+    // The other application's row is still there, untouched.
+    const theirs = await admin.pool.query(
+      `select catalog_product_id from billing_imported_products
+       where external_product_id = 'prod_theirs'`,
+    );
+    expect(theirs.rows).toEqual([{ catalog_product_id: 'prd_theirs' }]);
+    // Row level security is forced: the table's owner obeys it too.
+    const forced = await admin.pool.query(
+      `select relrowsecurity, relforcerowsecurity from pg_class
+       where relname = 'billing_imported_products'`,
+    );
+    expect(forced.rows).toEqual([{ relrowsecurity: true, relforcerowsecurity: true }]);
   });
 
   it('isolates billing customers per organization', async () => {

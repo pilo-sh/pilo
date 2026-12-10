@@ -13,6 +13,8 @@ import {
   BILLING_CATALOG_OFFERS,
   BILLING_CATALOG_PRODUCTS,
   BILLING_CATALOG_PUBLICATIONS,
+  BILLING_CATALOG_DRAFTS,
+  IMPORTED_PRODUCT_REPOSITORY,
   PRODUCT_TAX_CODE_REPOSITORY,
   PROVIDER_PRODUCT_REPOSITORY,
   CHECKOUT_LINK_REPOSITORY,
@@ -47,9 +49,13 @@ import type {
   CheckoutLinkRepository,
   DiscountRepository,
   CatalogPublications,
+  CatalogDrafts,
+  ImportedProductRepository,
   ProductTaxCodeRepository,
   ProviderProductRepository,
 } from './application/billing.types.js';
+import { ImportProviderCatalog } from './application/import-provider-catalog.js';
+import { ListProviderCatalog } from './application/list-provider-catalog.js';
 import { ProductTaxCodes } from './application/product-tax-codes.js';
 import { PublishCatalogPrices } from './application/publish-catalog-prices.js';
 import { RequestProviderProductSync } from './application/sync-provider-product.js';
@@ -314,6 +320,58 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
         PRICE_MAPPING_REPOSITORY,
         PROVIDER_PRODUCT_REPOSITORY,
         PRODUCT_TAX_CODE_REPOSITORY,
+        BILLING_CATALOG_PUBLICATIONS,
+      ],
+    },
+    {
+      provide: ListProviderCatalog,
+      useFactory: (
+        access: ProviderAccess,
+        mappings: PriceMappingRepository,
+        imported: ImportedProductRepository,
+        products: ProviderProductRepository,
+        catalog: CatalogDrafts,
+        publications: CatalogPublications,
+      ) => new ListProviderCatalog({ access, mappings, imported, products, catalog, publications }),
+      inject: [
+        ProviderAccess,
+        PRICE_MAPPING_REPOSITORY,
+        IMPORTED_PRODUCT_REPOSITORY,
+        PROVIDER_PRODUCT_REPOSITORY,
+        BILLING_CATALOG_DRAFTS,
+        BILLING_CATALOG_PUBLICATIONS,
+      ],
+    },
+    {
+      provide: ImportProviderCatalog,
+      useFactory: (
+        access: ProviderAccess,
+        mappings: PriceMappingRepository,
+        imported: ImportedProductRepository,
+        products: ProviderProductRepository,
+        taxCodes: ProductTaxCodeRepository,
+        catalog: CatalogDrafts,
+        catalogPrices: CatalogPrices,
+        publications: CatalogPublications,
+      ) =>
+        new ImportProviderCatalog({
+          access,
+          mappings,
+          imported,
+          products,
+          taxCodes,
+          catalog,
+          catalogPrices,
+          publications,
+        }),
+      inject: [
+        ProviderAccess,
+        PRICE_MAPPING_REPOSITORY,
+        IMPORTED_PRODUCT_REPOSITORY,
+        PROVIDER_PRODUCT_REPOSITORY,
+        PRODUCT_TAX_CODE_REPOSITORY,
+        BILLING_CATALOG_DRAFTS,
+        BILLING_CATALOG_PRICES,
         BILLING_CATALOG_PUBLICATIONS,
       ],
     },

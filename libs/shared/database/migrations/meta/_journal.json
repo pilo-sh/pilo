@@ -603,6 +603,13 @@
       "when": 1796946551807,
       "tag": "0085_application_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796947973819,
+      "tag": "0086_import_provider_catalog",
+      "breakpoints": true
     }
   ]
 }
