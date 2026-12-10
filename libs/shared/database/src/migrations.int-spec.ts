@@ -1,5 +1,5 @@
 import { Pool } from 'pg';
-import { testDatabaseUrl } from '@pilo/testing';
+import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, describe, expect, it } from 'vitest';
 import { runMigrations } from './migrations.js';
 
@@ -37,7 +37,7 @@ describe('runMigrations', () => {
         );
         expect(rows).toEqual([]);
       } finally {
-        await pool.end();
+        await closePool(pool);
       }
     } finally {
       await admin.query('drop database if exists migrations_owned with (force)');
@@ -51,10 +51,11 @@ describe('runMigrations', () => {
     await runMigrations({ url: url.toString(), poolMax: 1 });
 
     const pool = new Pool({ connectionString: url.toString(), max: 1 });
-    const { rows } = await pool.query<{ tablename: string }>(
-      `select tablename from pg_tables where schemaname = 'public' order by tablename`,
-    );
-    await pool.end();
+    const { rows } = await pool
+      .query<{ tablename: string }>(
+        `select tablename from pg_tables where schemaname = 'public' order by tablename`,
+      )
+      .finally(() => closePool(pool));
     expect(rows.map((row) => row.tablename)).toEqual([
       'admin_memberships',
       'admin_sessions',

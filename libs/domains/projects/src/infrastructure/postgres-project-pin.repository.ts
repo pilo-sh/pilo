@@ -19,4 +19,10 @@ export class PostgresProjectPinRepository implements ProjectPinRepository {
         .where(and(eq(projectPins.accountId, accountId), eq(projectPins.projectId, projectId))),
     );
   }
+
+  async unpinAll(accountId: string): Promise<void> {
+    await withTenantContext(this.db, { accountId }, (tx) =>
+      tx.delete(projectPins).where(eq(projectPins.accountId, accountId)),
+    );
+  }
 }

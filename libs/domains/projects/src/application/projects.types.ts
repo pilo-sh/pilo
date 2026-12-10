@@ -58,6 +58,8 @@ export interface RoleMemberCount {
 export interface ProjectPinRepository {
   pin(accountId: string, projectId: string, now: Date): Promise<void>;
   unpin(accountId: string, projectId: string): Promise<void>;
+  // Every pin of the account, whatever the project.
+  unpinAll(accountId: string): Promise<void>;
 }
 
 export interface ProjectSettingsRepository {

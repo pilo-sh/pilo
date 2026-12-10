@@ -148,11 +148,13 @@ export const projectPins = pgTable(
       name: PROJECTS_CONSTRAINTS.pinPrimaryKey,
       columns: [table.accountId, table.projectId],
     }),
+    // A pin has no meaning without its project: it goes with it (#408). The account is another
+    // domain's, so no foreign key names it: its pins are removed when it is released.
     foreignKey({
       name: PROJECTS_CONSTRAINTS.pinProjectForeignKey,
       columns: [table.projectId],
       foreignColumns: [projects.id],
-    }),
+    }).onDelete('cascade'),
     pgPolicy(PROJECTS_POLICIES.pins, {
       for: 'all',
       using: sql`${table.accountId} = ${currentAccount}`,

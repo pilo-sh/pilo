@@ -1,5 +1,5 @@
 import { Pool } from 'pg';
-import { testDatabaseUrl } from '@pilo/testing';
+import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InstanceModeMismatchError } from './database.errors.js';
 import { recordInstanceIdentity } from './instance-identity.js';
@@ -21,7 +21,7 @@ async function recorded(name: string): Promise<unknown[]> {
   try {
     return (await pool.query('select mode from instance_mode')).rows;
   } finally {
-    await pool.end();
+    await closePool(pool);
   }
 }
 
@@ -118,7 +118,7 @@ describe('instance mode', () => {
     const before = await pool.query('select recorded_at from instance_mode');
     expect(await recordInstanceMode(instance, 'operated')).toBe('operated');
     const after = await pool.query('select recorded_at from instance_mode');
-    await pool.end();
+    await closePool(pool);
     expect(after.rows).toEqual(before.rows);
   });
 
@@ -155,6 +155,6 @@ describe('instance mode', () => {
     await expect(pool.query(`insert into instance_mode (mode) values ('cloud')`)).rejects.toThrow(
       /instance_mode_known/,
     );
-    await pool.end();
+    await closePool(pool);
   });
 });

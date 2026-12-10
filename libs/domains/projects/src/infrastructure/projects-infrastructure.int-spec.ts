@@ -75,6 +75,13 @@ describe('projects persistence', () => {
   const pins = new PostgresProjectPinRepository(db);
   const invitations = new PostgresProjectInvitationRepository(db);
   const accessRequests = new PostgresProjectAccessRequestRepository(db);
+  // Every pin, whoever it belongs to.
+  const stored = async () =>
+    (
+      await admin.pool.query(
+        'select account_id, project_id from project_pins order by account_id, project_id',
+      )
+    ).rows;
 
   beforeAll(async () => {
     await admin.pool.query(`
@@ -136,6 +143,25 @@ describe('projects persistence', () => {
       return result.rows;
     });
     expect(visible).toEqual([{ id: 'prj_secret' }]);
+  });
+
+  it("removes every pin of an account, and nobody else's (#408)", async () => {
+    const [app, site] = [
+      projectOf('app', 'org_a', 'organization'),
+      projectOf('site', 'org_b', 'restricted'),
+    ];
+    await projects.create(app.project, app.creator);
+    await projects.create(site.project, site.creator);
+    await pins.pin('usr_bob', app.project.id, now);
+    await pins.pin('usr_bob', site.project.id, now);
+    await pins.pin('usr_ada', app.project.id, now);
+
+    await pins.unpinAll('usr_bob');
+    expect(await stored()).toEqual([{ account_id: 'usr_ada', project_id: app.project.id }]);
+    // Again, as when the account's deletion is retried; and an account without any pin.
+    await pins.unpinAll('usr_bob');
+    await pins.unpinAll('usr_nobody');
+    expect(await stored()).toEqual([{ account_id: 'usr_ada', project_id: app.project.id }]);
   });
 
   it('keeps pins personal and hides deleted projects', async () => {
