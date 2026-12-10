@@ -5,11 +5,13 @@ import { PostgresWebhookOutbox } from '@pilo/webhooks';
 import {
   BILLING_CATALOG_FULFILMENT,
   BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_PUBLICATIONS,
   BILLING_EVENT_WRITER,
 } from '@pilo/billing';
 import {
   AdvanceBillingSubscription,
   ChangeBillingSubscription,
+  DescribePublication,
   EndBillingSubscription,
   FindPrice,
   RecordBillingPurchase,
@@ -17,6 +19,7 @@ import {
 } from '@pilo/catalog';
 import { CatalogBillingFulfilment } from './catalog-billing-fulfilment.js';
 import { CatalogBillingPrices } from './catalog-billing-prices.js';
+import { CatalogBillingPublications } from './catalog-billing-publications.js';
 import { WebhooksDomainEvents } from './webhooks-domain-events.js';
 
 // Cross-domain ports of the worker's domains (docs/ARCHITECTURE.md → Dependency rules), like the
@@ -56,12 +59,18 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       useFactory: (findPrice: FindPrice) => new CatalogBillingPrices(findPrice),
       inject: [FindPrice],
     },
+    {
+      provide: BILLING_CATALOG_PUBLICATIONS,
+      useFactory: (describe: DescribePublication) => new CatalogBillingPublications(describe),
+      inject: [DescribePublication],
+    },
   ],
   exports: [
     CATALOG_EVENT_WRITER,
     BILLING_EVENT_WRITER,
     BILLING_CATALOG_FULFILMENT,
     BILLING_CATALOG_PRICES,
+    BILLING_CATALOG_PUBLICATIONS,
   ],
 })
 export class WorkerBridgesModule {}

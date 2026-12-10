@@ -12,6 +12,7 @@ import {
   BILLING_EVENT_WRITER,
   BILLING_CATALOG_FULFILMENT,
   BILLING_CATALOG_PRICES,
+  BILLING_CATALOG_PUBLICATIONS,
   type BillingCatalogFulfilment,
   BillingWorkerModule,
 } from '@pilo/billing';
@@ -20,6 +21,7 @@ import {
   CATALOG_EVENT_WRITER,
   CatalogWorkerModule,
   ChangeBillingSubscription,
+  DescribePublication,
   EndBillingSubscription,
   FindPrice,
   RecordBillingPurchase,
@@ -48,6 +50,7 @@ import { createApp } from './app.js';
 import { operationsOf } from './openapi-runtime.js';
 import { createOpenApiDocument } from './openapi.js';
 import { CatalogBillingPrices } from './bridges/catalog-billing-prices.js';
+import { CatalogBillingPublications } from './bridges/catalog-billing-publications.js';
 import { WebhooksDomainEvents } from './bridges/webhooks-domain-events.js';
 
 // What any route answers before it is reached (an unsupported media type, a body too large…):
@@ -120,6 +123,14 @@ const stripeError = (status: number, message: string) =>
     status,
     headers: { 'content-type': 'application/json' },
   });
+// The metadata of a Stripe object, from the form that creates it.
+const metadataOf = (params: URLSearchParams) =>
+  Object.fromEntries(
+    [...params.entries()].flatMap(([key, value]) => {
+      const name = /^metadata\[(\w+)\]$/.exec(key)?.[1];
+      return name ? [[name, value]] : [];
+    }),
+  );
 // An invoice event names its subscription, which the worker re-reads.
 const invoiceOf = (subscriptionId: string) => ({
   id: `in_${Math.random().toString(36).slice(2)}`,
@@ -579,6 +590,85 @@ describe('Pilo API', () => {
       .send(payload)
       .expect(200);
   };
+  // Billing connected to the fake Stripe account, with its return addresses (#437).
+  const connectStripe = async () => {
+    await http()
+      .put('/v1/admin/billing/provider')
+      .set(admin)
+      .send({
+        key: 'stripe-main',
+        provider: 'stripe',
+        apiSecret: 'sk_test_acme',
+        webhookSecret: 'whsec_acme',
+      })
+      .expect(200);
+    await http()
+      .put('/v1/admin/billing/settings')
+      .set(admin)
+      .send({
+        successUrlTemplate: 'https://app.example.com/billing/done?checkout={checkoutId}',
+        cancelUrlTemplate: 'https://app.example.com/billing',
+      })
+      .expect(200);
+  };
+  // Pro, with a monthly and a yearly price, and a credit pack.
+  const publishableCatalog = async () => {
+    const created = await createProduct({
+      key: 'PRO',
+      kind: 'plan',
+      name: 'Pro',
+      entitlements: [],
+      allocations: [],
+    }).expect(201);
+    const monthly = await addPrice('PRO', {
+      type: 'recurring',
+      amount: 3900,
+      currency: 'EUR',
+      interval: 'month',
+    });
+    const yearly = await addPrice('PRO', {
+      type: 'recurring',
+      amount: 39_000,
+      currency: 'EUR',
+      interval: 'year',
+    });
+    await createProduct({
+      key: 'credits-5000',
+      kind: 'add_on',
+      name: '5 000 credits',
+      entitlements: [],
+      allocations: [{ unit: 'credits', amount: 5000, cadence: 'once', expiration: 'never' }],
+    }).expect(201);
+    const pack = await addPrice('credits-5000', {
+      type: 'one_time',
+      amount: 2000,
+      currency: 'EUR',
+    });
+    return { productId: created.body.id as string, monthly, yearly, pack };
+  };
+  const publishPrice = (priceId: string) =>
+    http().post(`/v1/admin/billing/prices/${priceId}/publish`).set(admin);
+  const setTaxHandling = (body: object) =>
+    http().put('/v1/admin/billing/tax').set(admin).send(body);
+  const taxJournalOf = async (organizationId: string) =>
+    (
+      await pool.query(
+        `select kind, collected, tax from billing_revenue_entries where organization_id = $1`,
+        [organizationId],
+      )
+    ).rows.map((row: { kind: string; collected: number; tax: number }) => [
+      row.kind,
+      row.collected,
+      row.tax,
+    ]);
+  const pendingProductSyncs = async () =>
+    (
+      await pool.query(
+        `select count(*)::int as pending from pgboss.job
+         where name = 'billing.sync-provider-product' and state in ('created', 'retry', 'active')`,
+      )
+    ).rows[0].pending as number;
+
   const organizationOf = async (firstName: string, ip: string) => {
     const owner = await signUpAs(firstName, ip);
     const created = await http()
@@ -7454,6 +7544,8 @@ describe('Pilo API', () => {
         accountName: null,
         livemode: null,
         webhookSource: null,
+        taxHandling: null,
+        priceTaxBehavior: null,
       });
       const rejected = await http()
         .put('/v1/admin/billing/provider')
@@ -7551,6 +7643,9 @@ describe('Pilo API', () => {
         catalogPriceId: monthly.id,
         providerConfigurationId: configured.body.id,
         externalPriceId: 'price_pro_monthly',
+        // Linked by hand, as every mapping was before Pilo could publish (#437).
+        origin: 'MANUAL',
+        taxBehavior: 'unspecified',
       });
       const listed = await http().get('/v1/admin/billing/prices').set(admin).expect(200);
       expect(listed.body.items).toHaveLength(1);
@@ -7915,6 +8010,17 @@ describe('Pilo API', () => {
     // Customer portal configurations created in the account, and the sessions opened.
     const portalConfigurations: Record<string, unknown>[] = [];
     const portalSessions: Record<string, string | null>[] = [];
+    // What Pilo published in the account (#437): products by id, prices by id, and every write.
+    const stripeProducts = new Map<string, Record<string, unknown>>();
+    const stripePrices = new Map<string, Record<string, unknown>>();
+    const stripeWrites: string[] = [];
+    // The parameters of each Checkout Session Pilo asked for, in the order sent.
+    const sessionForms: [string, string][][] = [];
+    // Stripe Tax's settings of the account, and the rate it computes when asked to.
+    let taxSettings: Record<string, unknown> = { object: 'tax.settings', status: 'active' };
+    const TAX_RATE = 0.2;
+    // The key may not write products (a restricted key).
+    let productsForbidden = false;
     let worker: INestApplicationContext;
 
     beforeAll(async () => {
@@ -7967,8 +8073,94 @@ describe('Pilo API', () => {
         if (path === '/v1/customers') {
           return json({ id: 'cus_acme', object: 'customer' });
         }
+        if (path === '/v1/tax/settings') {
+          return json(taxSettings);
+        }
+        // Products and prices Pilo publishes (#437).
+        const sent = () => new URLSearchParams(String(init?.body ?? ''));
+        if (path === '/v1/products' && init?.method === 'POST') {
+          if (productsForbidden) {
+            return stripeError(403, 'The provided key does not have the required permissions');
+          }
+          const params = sent();
+          const id = params.get('id')!;
+          if (stripeProducts.has(id)) {
+            return new Response(
+              JSON.stringify({
+                error: {
+                  type: 'invalid_request_error',
+                  code: 'resource_already_exists',
+                  message: 'Product already exists.',
+                },
+              }),
+              { status: 400, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          stripeWrites.push(`product ${id}`);
+          stripeProducts.set(id, {
+            id,
+            object: 'product',
+            active: true,
+            name: params.get('name'),
+            description: params.get('description'),
+            tax_code: params.get('tax_code'),
+            metadata: metadataOf(params),
+          });
+          return json(stripeProducts.get(id));
+        }
+        const productId = /^\/v1\/products\/(\w+)$/.exec(path)?.[1];
+        const product = productId ? stripeProducts.get(productId) : undefined;
+        if (product) {
+          if (init?.method === 'POST') {
+            for (const [key, value] of sent()) {
+              product[key] = key === 'active' ? value === 'true' : value === '' ? null : value;
+            }
+            stripeWrites.push(`product ${productId} updated`);
+          }
+          return json(product);
+        }
+        if (path === '/v1/prices' && init?.method === 'POST') {
+          const params = sent();
+          const id = `price_published_${stripePrices.size + 1}`;
+          stripeWrites.push(`price ${id}`);
+          stripePrices.set(id, {
+            id,
+            object: 'price',
+            active: true,
+            product: params.get('product'),
+            currency: params.get('currency'),
+            unit_amount: Number(params.get('unit_amount')),
+            type: params.has('recurring[interval]') ? 'recurring' : 'one_time',
+            recurring: params.has('recurring[interval]')
+              ? {
+                  interval: params.get('recurring[interval]'),
+                  interval_count: Number(params.get('recurring[interval_count]')),
+                }
+              : null,
+            tax_behavior: params.get('tax_behavior') ?? 'unspecified',
+            metadata: metadataOf(params),
+          });
+          return json(stripePrices.get(id));
+        }
+        if (path === '/v1/prices' && new URL(url).searchParams.has('product')) {
+          const of = new URL(url).searchParams.get('product');
+          return json({
+            object: 'list',
+            data: [...stripePrices.values()].filter((price) => price.product === of),
+            has_more: false,
+          });
+        }
+        const publishedPrice = stripePrices.get(/^\/v1\/prices\/(\w+)$/.exec(path)?.[1] ?? '');
+        if (publishedPrice) {
+          if (init?.method === 'POST') {
+            publishedPrice.active = sent().get('active') === 'true';
+            stripeWrites.push(`price ${String(publishedPrice.id)} updated`);
+          }
+          return json(publishedPrice);
+        }
         if (path === '/v1/checkout/sessions' && init?.method === 'POST') {
           const form = new URLSearchParams(String(init.body));
+          sessionForms.push([...form.entries()]);
           const id = `cs_test_${sessions.size + 1}`;
           const session = {
             id,
@@ -7988,6 +8180,26 @@ describe('Pilo API', () => {
             currency: 'eur',
             client_reference_id: form.get('client_reference_id'),
           };
+          // A published price, sold with Stripe Tax or Managed Payments: tax on top of a
+          // tax-exclusive price, inside a tax-inclusive one.
+          const published = stripePrices.get(form.get('line_items[0][price]') ?? '');
+          if (published) {
+            const charged =
+              Number(published.unit_amount) * Number(form.get('line_items[0][quantity]'));
+            const taxed =
+              form.get('automatic_tax[enabled]') === 'true' ||
+              form.get('managed_payments[enabled]') === 'true';
+            const inclusive = published.tax_behavior === 'inclusive';
+            const tax = !taxed
+              ? 0
+              : inclusive
+                ? charged - Math.round(charged / (1 + TAX_RATE))
+                : Math.round(charged * TAX_RATE);
+            Object.assign(session, {
+              amount_total: inclusive ? charged : charged + tax,
+              total_details: { amount_discount: 0, amount_shipping: 0, amount_tax: tax },
+            });
+          }
           sessions.set(id, session);
           return json(session);
         }
@@ -8137,6 +8349,12 @@ describe('Pilo API', () => {
             inject: [FindPrice],
           },
           {
+            provide: BILLING_CATALOG_PUBLICATIONS,
+            useFactory: (publication: DescribePublication) =>
+              new CatalogBillingPublications(publication),
+            inject: [DescribePublication],
+          },
+          {
             provide: WebhooksDomainEvents,
             useFactory: () =>
               new WebhooksDomainEvents(
@@ -8150,6 +8368,7 @@ describe('Pilo API', () => {
         exports: [
           BILLING_CATALOG_FULFILMENT,
           BILLING_CATALOG_PRICES,
+          BILLING_CATALOG_PUBLICATIONS,
           CATALOG_EVENT_WRITER,
           BILLING_EVENT_WRITER,
         ],
@@ -8188,6 +8407,459 @@ describe('Pilo API', () => {
       declineProrations = false;
       portalConfigurations.length = 0;
       portalSessions.length = 0;
+      stripeProducts.clear();
+      stripePrices.clear();
+      stripeWrites.length = 0;
+      sessionForms.length = 0;
+      taxSettings = { object: 'tax.settings', status: 'active' };
+      productsForbidden = false;
+    });
+
+    const payPublished = async (sessionId: string, event: string) => {
+      Object.assign(sessions.get(sessionId)!, {
+        status: 'complete',
+        payment_status: 'paid',
+        payment_intent: `pi_${sessionId}`,
+      });
+      await deliverEvent(event, 'checkout.session.completed', {
+        id: sessionId,
+        object: 'checkout.session',
+      });
+      await processed();
+    };
+
+    describe('catalog publication and tax handling (#437)', () => {
+      it('publishes a catalog price: Pilo creates the product and the price, once', async () => {
+        await connectStripe();
+        const { productId, monthly, yearly, pack } = await publishableCatalog();
+        const published = await publishPrice(monthly.id).expect(200);
+        expect(published.body).toEqual({
+          catalogPriceId: monthly.id,
+          providerConfigurationId: expect.stringMatching(/^bpc_/),
+          externalPriceId: 'price_published_1',
+          origin: 'CREATED',
+          taxBehavior: 'unspecified',
+          createdAt: expect.any(String),
+        });
+        // One product per catalog product, marked as Pilo's with the catalog ids.
+        expect(stripeProducts.get(`pilo_${productId}`)).toMatchObject({
+          name: 'Pro',
+          metadata: { pilo_product: productId },
+        });
+        expect(stripePrices.get('price_published_1')).toMatchObject({
+          product: `pilo_${productId}`,
+          currency: 'eur',
+          unit_amount: 3900,
+          recurring: { interval: 'month', interval_count: 1 },
+          tax_behavior: 'unspecified',
+          metadata: { pilo_price: monthly.id, pilo_product: productId },
+        });
+        // Repeated: nothing more at the provider.
+        const again = await publishPrice(monthly.id).expect(200);
+        expect(again.body).toEqual(published.body);
+        expect(stripeWrites).toEqual([`product pilo_${productId}`, 'price price_published_1']);
+
+        // Half-done: the provider holds the product and the price, Pilo lost the mapping.
+        await pool.query('delete from billing_price_mappings');
+        await pool.query('delete from billing_provider_products');
+        const found = await publishPrice(monthly.id).expect(200);
+        expect(found.body.externalPriceId).toBe('price_published_1');
+        expect(stripeWrites).toHaveLength(2);
+
+        // The pack is linked by hand, as before; then everything else in one action.
+        const linked = await http()
+          .put(`/v1/admin/billing/prices/${pack.id}`)
+          .set(admin)
+          .send({ externalPriceId: 'price_pack' })
+          .expect(200);
+        expect(linked.body).toMatchObject({ origin: 'MANUAL', externalPriceId: 'price_pack' });
+        const all = await http()
+          .post('/v1/admin/billing/prices/publish')
+          .set(admin)
+          .send({})
+          .expect(200);
+        expect(all.body.counts).toEqual({ published: 1, unchanged: 1, skipped: 1, failed: 0 });
+        expect(
+          all.body.items.map(
+            (item: { catalogPriceId: string; outcome: string; reason: string | null }) => [
+              item.catalogPriceId,
+              item.outcome,
+              item.reason,
+            ],
+          ),
+        ).toEqual([
+          [monthly.id, 'UNCHANGED', null],
+          [yearly.id, 'PUBLISHED', null],
+          [pack.id, 'SKIPPED', 'LINKED_MANUALLY'],
+        ]);
+        // The second price of Pro joined its product: still one product for it.
+        expect(stripePrices.get('price_published_2')).toMatchObject({
+          product: `pilo_${productId}`,
+        });
+        expect([...stripeProducts.keys()]).toEqual([`pilo_${productId}`]);
+        const one = await http()
+          .post('/v1/admin/billing/prices/publish')
+          .set(admin)
+          .send({ productId })
+          .expect(200);
+        expect(one.body.counts).toEqual({ published: 0, unchanged: 2, skipped: 0, failed: 0 });
+        const listed = await http().get('/v1/admin/billing/prices').set(admin).expect(200);
+        expect(listed.body.items.map((item: { origin: string }) => item.origin).toSorted()).toEqual(
+          ['CREATED', 'CREATED', 'MANUAL'],
+        );
+        // Nothing of the provider reaches the catalog.
+        const { rows } = await pool.query('select to_jsonb(p) as row from catalog_prices p');
+        expect(JSON.stringify(rows)).not.toContain('price_published');
+
+        // What cannot be published says why.
+        const linkedOne = await publishPrice(pack.id).expect(422);
+        expect(linkedOne.body).toMatchObject({
+          code: 'PRICE_NOT_PUBLISHABLE',
+          details: { reason: 'LINKED_MANUALLY' },
+        });
+        await publishPrice('prc_00000000000000000000000000').expect(404);
+        await http()
+          .post('/v1/admin/billing/prices/publish')
+          .set(admin)
+          .send({ productId: 'prd_00000000000000000000000000' })
+          .expect(404);
+        await http()
+          .post('/v1/admin/billing/prices/publish')
+          .set(admin)
+          .send({ product: productId })
+          .expect(400);
+      });
+
+      it('names the right a restricted key lacks, and needs a connected provider', async () => {
+        const { monthly } = await publishableCatalog();
+        const notConfigured = await publishPrice(monthly.id).expect(409);
+        expect(notConfigured.body.code).toBe('BILLING_NOT_CONFIGURED');
+        await http().get('/v1/admin/billing/tax').set(admin).expect(409);
+        await http().get('/v1/admin/billing/product-tax-codes').set(admin).expect(409);
+        await connectStripe();
+        productsForbidden = true;
+        const forbidden = await publishPrice(monthly.id).expect(422);
+        expect(forbidden.body).toMatchObject({
+          code: 'PROVIDER_CREDENTIALS_INSUFFICIENT',
+          details: { permissions: ['products'] },
+        });
+        // Stripe's own message never leaves the adapter.
+        expect(JSON.stringify(forbidden.body)).not.toContain('required permissions');
+        const batch = await http()
+          .post('/v1/admin/billing/prices/publish')
+          .set(admin)
+          .send({})
+          .expect(422);
+        expect(batch.body.code).toBe('PROVIDER_CREDENTIALS_INSUFFICIENT');
+        expect((await pool.query('select 1 from billing_price_mappings')).rows).toEqual([]);
+      });
+
+      it('follows the catalog at the provider: name, availability, withdrawn prices', async () => {
+        await connectStripe();
+        const { productId, monthly, pack } = await publishableCatalog();
+        await publishPrice(monthly.id).expect(200);
+        await http()
+          .put(`/v1/admin/billing/prices/${pack.id}`)
+          .set(admin)
+          .send({ externalPriceId: 'price_pack' })
+          .expect(200);
+        const product = () => stripeProducts.get(`pilo_${productId}`)!;
+        await http()
+          .patch('/v1/admin/catalog/products/PRO')
+          .set(admin)
+          .send({ name: 'Pro 2027' })
+          .expect(200);
+        await eventually(
+          async () => product().name,
+          (name) => name === 'Pro 2027',
+        );
+        // The price is no longer offered: withdrawn at the provider, its mapping kept.
+        await http()
+          .patch(`/v1/admin/catalog/prices/${monthly.id}`)
+          .set(admin)
+          .send({ active: false })
+          .expect(200);
+        await eventually(
+          async () => stripePrices.get('price_published_1')!.active,
+          (active) => active === false,
+        );
+        expect((await pool.query('select 1 from billing_price_mappings')).rows).toHaveLength(2);
+        await http()
+          .patch('/v1/admin/catalog/products/PRO')
+          .set(admin)
+          .send({ active: false })
+          .expect(200);
+        await eventually(
+          async () => product().active,
+          (active) => active === false,
+        );
+        // A product Pilo never published (its price is linked by hand) asks nothing.
+        await eventually(pendingProductSyncs, (pending) => pending === 0);
+        const before = stripeWrites.length;
+        await http()
+          .patch('/v1/admin/catalog/products/credits-5000')
+          .set(admin)
+          .send({ name: 'Credits' })
+          .expect(200);
+        expect(await pendingProductSyncs()).toBe(0);
+        expect(stripeWrites).toHaveLength(before);
+      });
+
+      it('handles tax per configuration: asked of the provider, then of each checkout', async () => {
+        const z = await organizationOf('Tessa', '203.0.113.171');
+        await connectStripe();
+        const { monthly, pack } = await publishableCatalog();
+        await publishPrice(pack.id).expect(200);
+        const initial = await http().get('/v1/admin/billing/tax').set(admin).expect(200);
+        expect(initial.body).toEqual({
+          providerConfigurationId: expect.stringMatching(/^bpc_/),
+          taxHandling: 'none',
+          priceTaxBehavior: null,
+          provider: { state: 'READY', missing: [] },
+          conflictingPriceIds: [],
+        });
+
+        // The provider says tax is not set up: refused now, not at the buyer's checkout.
+        taxSettings = {
+          object: 'tax.settings',
+          status: 'pending',
+          status_details: { pending: { missing_fields: ['head_office'] } },
+        };
+        const providerTax = { taxHandling: 'provider_tax', priceTaxBehavior: 'exclusive' };
+        const notReady = await setTaxHandling(providerTax).expect(422);
+        expect(notReady.body).toMatchObject({
+          code: 'TAX_NOT_CONFIGURED_AT_PROVIDER',
+          details: { missing: ['head_office'] },
+        });
+        taxSettings = { object: 'tax.settings', status: 'active' };
+        await setTaxHandling({ taxHandling: 'provider_tax' }).expect(400);
+        await setTaxHandling({ taxHandling: 'vat', priceTaxBehavior: 'exclusive' }).expect(400);
+        // The pack was published without tax: the change says so, and changes nothing.
+        const conflict = await setTaxHandling(providerTax).expect(409);
+        expect(conflict.body).toMatchObject({
+          code: 'TAX_BEHAVIOR_CONFLICT',
+          details: { catalogPriceIds: [pack.id] },
+        });
+        const still = await http().get('/v1/admin/billing/provider').set(admin).expect(200);
+        expect(still.body).toMatchObject({ taxHandling: 'none', mode: 'PAYMENT_PROCESSOR' });
+
+        const accepted = await setTaxHandling({ ...providerTax, republish: true }).expect(200);
+        expect(accepted.body).toMatchObject({ ...providerTax, conflictingPriceIds: [] });
+        // A new price with the tax behaviour; the one it replaces is withdrawn, never changed.
+        expect(stripePrices.get('price_published_2')).toMatchObject({
+          tax_behavior: 'exclusive',
+          active: true,
+        });
+        expect(stripePrices.get('price_published_1')).toMatchObject({
+          tax_behavior: 'unspecified',
+          active: false,
+        });
+        await publishPrice(monthly.id).expect(200);
+        expect(stripePrices.get('price_published_3')).toMatchObject({ tax_behavior: 'exclusive' });
+
+        const created = await http()
+          .post(`/v1/organizations/${z.organizationId}/checkouts`)
+          .set(z.owner.as())
+          .send({ priceId: pack.id })
+          .expect(201);
+        // The runtime answer is the catalog's amount: tax is the provider's to show.
+        expect(created.body).toMatchObject({ amount: 2000, currency: 'EUR' });
+        expect(created.body).not.toHaveProperty('taxAmount');
+        expect(sessionForms[0]).toEqual([
+          ['mode', 'payment'],
+          ['customer', 'cus_acme'],
+          ['line_items[0][price]', 'price_published_2'],
+          ['line_items[0][quantity]', '1'],
+          ['client_reference_id', created.body.id],
+          ['metadata[checkoutId]', created.body.id],
+          ['success_url', `https://app.example.com/billing/done?checkout=${created.body.id}`],
+          ['cancel_url', 'https://app.example.com/billing'],
+          ['automatic_tax[enabled]', 'true'],
+          ['tax_id_collection[enabled]', 'true'],
+          ['billing_address_collection', 'required'],
+          ['customer_update[address]', 'auto'],
+          ['customer_update[name]', 'auto'],
+        ]);
+        // 20 % on top of 20.00: the sale is still the catalog's, and tax is not revenue.
+        expect(sessions.get('cs_test_1')).toMatchObject({ amount_total: 2400 });
+        await payPublished('cs_test_1', 'evt_tax_1');
+        const sales = await http()
+          .get('/v1/admin/sales/checkouts')
+          .query({ q: z.organizationId })
+          .set(admin)
+          .expect(200);
+        expect(sales.body.items).toEqual([
+          expect.objectContaining({
+            status: 'PAID',
+            amount: 2000,
+            taxHandling: 'provider_tax',
+            priceTaxBehavior: 'exclusive',
+            taxAmount: 400,
+          }),
+        ]);
+        expect(await taxJournalOf(z.organizationId)).toEqual([['PURCHASE_PAID', 2000, 400]]);
+
+        // Tax inside the price: the buyer pays the catalog amount, revenue is what is left.
+        await setTaxHandling({
+          taxHandling: 'provider_tax',
+          priceTaxBehavior: 'inclusive',
+          republish: true,
+        }).expect(200);
+        await http()
+          .post(`/v1/organizations/${z.organizationId}/checkouts`)
+          .set(z.owner.as())
+          .send({ priceId: pack.id })
+          .expect(201);
+        expect(sessions.get('cs_test_2')).toMatchObject({ amount_total: 2000 });
+        await payPublished('cs_test_2', 'evt_tax_2');
+        expect(await taxJournalOf(z.organizationId)).toEqual([
+          ['PURCHASE_PAID', 2000, 400],
+          ['PURCHASE_PAID', 1667, 333],
+        ]);
+      });
+
+      it('sells with the provider as merchant of record: tax codes, and nothing it forbids', async () => {
+        const z = await organizationOf('Uma', '203.0.113.172');
+        await connectStripe();
+        const { productId, monthly, pack } = await publishableCatalog();
+        const merchant = { taxHandling: 'merchant_of_record', priceTaxBehavior: 'exclusive' };
+        expect((await setTaxHandling(merchant).expect(200)).body).toMatchObject(merchant);
+        const provider = await http().get('/v1/admin/billing/provider').set(admin).expect(200);
+        expect(provider.body).toMatchObject({ ...merchant, mode: 'MERCHANT_OF_RECORD' });
+
+        // No product is published without a tax code the provider accepts for it.
+        const required = await publishPrice(monthly.id).expect(422);
+        expect(required.body).toMatchObject({
+          code: 'PRODUCT_TAX_CODE_REQUIRED',
+          details: { productId, taxCode: null },
+        });
+        const codes = '/v1/admin/billing/product-tax-codes';
+        const invalid = await http()
+          .put(`${codes}/default`)
+          .set(admin)
+          .send({ taxCode: 'software' })
+          .expect(422);
+        expect(invalid.body).toMatchObject({
+          code: 'PRODUCT_TAX_CODE_INVALID',
+          details: { taxCode: 'software' },
+        });
+        await http().put(`${codes}/default`).set(admin).send({}).expect(400);
+        await http()
+          .put(`${codes}/products/prd_00000000000000000000000000`)
+          .set(admin)
+          .send({ taxCode: 'txcd_10103001' })
+          .expect(404);
+        await http()
+          .put(`${codes}/default`)
+          .set(admin)
+          .send({ taxCode: 'txcd_10000000' })
+          .expect(200);
+        const set = await http()
+          .put(`${codes}/products/${productId}`)
+          .set(admin)
+          .send({ taxCode: 'txcd_10103001' })
+          .expect(200);
+        expect(set.body).toMatchObject({
+          provider: 'stripe',
+          defaultTaxCode: 'txcd_10000000',
+          products: [{ productId, taxCode: 'txcd_10103001' }],
+        });
+        expect(set.body.known).toContainEqual({
+          code: 'txcd_10103001',
+          name: 'Software as a service (SaaS) - business use',
+          merchantOfRecordEligible: true,
+        });
+        const all = await http()
+          .post('/v1/admin/billing/prices/publish')
+          .set(admin)
+          .send({})
+          .expect(200);
+        expect(all.body.counts).toMatchObject({ published: 3, failed: 0 });
+        expect(stripeProducts.get(`pilo_${productId}`)).toMatchObject({
+          tax_code: 'txcd_10103001',
+        });
+        expect([...stripeProducts.values()].map((product) => product.tax_code).toSorted()).toEqual([
+          'txcd_10000000',
+          'txcd_10103001',
+        ]);
+        // A published product never loses its eligible code.
+        const kept = await http()
+          .put(`${codes}/products/${productId}`)
+          .set(admin)
+          .send({ taxCode: 'txcd_99999999' })
+          .expect(422);
+        expect(kept.body.code).toBe('PRODUCT_TAX_CODE_REQUIRED');
+        // A code that changes reaches the published product.
+        await http()
+          .put(`${codes}/products/${productId}`)
+          .set(admin)
+          .send({ taxCode: null })
+          .expect(200);
+        await eventually(
+          async () => stripeProducts.get(`pilo_${productId}`)!.tax_code,
+          (code) => code === 'txcd_10000000',
+        );
+
+        for (const priceId of [monthly.id, pack.id]) {
+          // oxlint-disable-next-line no-await-in-loop
+          await http()
+            .post(`/v1/organizations/${z.organizationId}/checkouts`)
+            .set(z.owner.as())
+            .send({ priceId })
+            .expect(201);
+        }
+        const [subscription, payment] = sessionForms.map((form) => form.map(([name]) => name));
+        expect(subscription).toEqual([
+          'mode',
+          'customer',
+          'line_items[0][price]',
+          'line_items[0][quantity]',
+          'client_reference_id',
+          'metadata[checkoutId]',
+          'subscription_data[metadata][checkoutId]',
+          'success_url',
+          'cancel_url',
+          'managed_payments[enabled]',
+        ]);
+        expect(payment).toEqual([
+          'mode',
+          'customer',
+          'line_items[0][price]',
+          'line_items[0][quantity]',
+          'client_reference_id',
+          'metadata[checkoutId]',
+          'success_url',
+          'cancel_url',
+          'managed_payments[enabled]',
+        ]);
+        expect(sessionForms.map((form) => new Map(form).get('managed_payments[enabled]'))).toEqual([
+          'true',
+          'true',
+        ]);
+        await payPublished('cs_test_2', 'evt_mor_1');
+        expect(await taxJournalOf(z.organizationId)).toEqual([['PURCHASE_PAID', 2000, 400]]);
+      });
+
+      it('keeps the new admin routes to the admin', async () => {
+        const routes: ['get' | 'post' | 'put', string][] = [
+          ['post', '/v1/admin/billing/prices/publish'],
+          ['post', '/v1/admin/billing/prices/prc_00000000000000000000000000/publish'],
+          ['get', '/v1/admin/billing/tax'],
+          ['put', '/v1/admin/billing/tax'],
+          ['get', '/v1/admin/billing/product-tax-codes'],
+          ['put', '/v1/admin/billing/product-tax-codes/default'],
+          ['put', '/v1/admin/billing/product-tax-codes/products/prd_00000000000000000000000000'],
+        ];
+        const z = await organizationOf('Vera', '203.0.113.173');
+        for (const [method, path] of routes) {
+          // No credential, a wrong one, a runtime API key and a person's session open none.
+          for (const headers of [{}, { authorization: 'Bearer wrong' }, runtime(), z.owner.as()]) {
+            // oxlint-disable-next-line no-await-in-loop
+            await http()[method](path).set(headers).send({}).expect(401);
+          }
+        }
+        expect((await pool.query('select 1 from billing_product_tax_codes')).rows).toEqual([]);
+      });
     });
 
     it('turns a paid credit pack into one purchase and its credits, from the provider only', async () => {
