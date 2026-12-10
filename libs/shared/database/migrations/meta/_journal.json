@@ -561,6 +561,13 @@
       "when": 1796841177523,
       "tag": "0079_account_pending_email",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796898839852,
+      "tag": "0080_project_pins_follow_their_project",
+      "breakpoints": true
     }
   ]
 }
