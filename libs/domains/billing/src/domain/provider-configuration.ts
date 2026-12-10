@@ -1,9 +1,18 @@
-import { CONFIGURATION_KEY_PATTERN, WEBHOOK_PATH_PREFIX } from './billing.constants.js';
+import {
+  CONFIGURATION_KEY_PATTERN,
+  PRICE_TAX_BEHAVIORS,
+  TAX_HANDLINGS,
+  WEBHOOK_PATH_PREFIX,
+} from './billing.constants.js';
 import type {
   BillingProviderName,
+  PriceTaxBehavior,
   ProviderConfigurationState,
   ProviderConfigurationStatus,
   ProviderMode,
+  ProviderPriceTaxBehavior,
+  SaleTax,
+  TaxHandling,
   WebhookSource,
 } from './billing.types.js';
 import {
@@ -35,6 +44,9 @@ export class ProviderConfiguration {
       createdAt: input.now,
       deactivatedAt: null,
       retiredAt: null,
+      // A new account starts without tax handling: what it has set up is its own (ADR-023).
+      taxHandling: 'none',
+      priceTaxBehavior: null,
     });
   }
 
@@ -77,10 +89,60 @@ export class ProviderConfiguration {
     return this.state.provider;
   }
 
-  // The model follows from the provider: Stripe processes payments for the SaaS, which stays
-  // the seller.
+  // Who sells: the SaaS, whose payments the provider processes, unless the configuration makes
+  // the provider the merchant of record of its new checkouts (ADR-023).
   get mode(): ProviderMode {
-    return 'PAYMENT_PROCESSOR';
+    return this.state.taxHandling === 'merchant_of_record'
+      ? 'MERCHANT_OF_RECORD'
+      : 'PAYMENT_PROCESSOR';
+  }
+
+  // What its new checkouts ask of the provider about tax.
+  get tax(): SaleTax {
+    return {
+      taxHandling: this.state.taxHandling,
+      priceTaxBehavior: this.state.priceTaxBehavior,
+    };
+  }
+
+  // What a provider price must say about tax to be sold by this configuration; null: anything
+  // (no tax is asked of the provider, so the price's own tax behaviour has no effect).
+  get requiredTaxBehavior(): ProviderPriceTaxBehavior | null {
+    return this.state.priceTaxBehavior;
+  }
+
+  // New checkouts only: a subscription keeps what its checkout asked of the provider.
+  setTaxHandling(input: {
+    taxHandling: TaxHandling;
+    priceTaxBehavior: PriceTaxBehavior | null;
+  }): void {
+    if (this.state.retiredAt) {
+      throw new ConfigurationRetiredError();
+    }
+    this.state = { ...this.state, ...ProviderConfiguration.assertTax(input) };
+  }
+
+  // `none` asks nothing of the provider and says nothing of prices; the other two say whether
+  // tax is added to the catalog's prices or included in them.
+  static assertTax(input: {
+    taxHandling: TaxHandling;
+    priceTaxBehavior: PriceTaxBehavior | null;
+  }): SaleTax {
+    if (!TAX_HANDLINGS.includes(input.taxHandling)) {
+      throw new BillingInvalidError(`taxHandling must be one of ${TAX_HANDLINGS.join(', ')}`);
+    }
+    if (input.taxHandling === 'none') {
+      if (input.priceTaxBehavior !== null) {
+        throw new BillingInvalidError('priceTaxBehavior is given only with a tax handling');
+      }
+      return { taxHandling: 'none', priceTaxBehavior: null };
+    }
+    if (input.priceTaxBehavior === null || !PRICE_TAX_BEHAVIORS.includes(input.priceTaxBehavior)) {
+      throw new BillingInvalidError(
+        `priceTaxBehavior must be one of ${PRICE_TAX_BEHAVIORS.join(', ')} with ${input.taxHandling}`,
+      );
+    }
+    return { taxHandling: input.taxHandling, priceTaxBehavior: input.priceTaxBehavior };
   }
 
   get status(): ProviderConfigurationStatus {

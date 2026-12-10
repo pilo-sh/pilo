@@ -10,11 +10,27 @@ import { DATABASE, type Database, forEachApplication } from '@pilo/database';
 import { safeErrorMessage } from '@pilo/redaction';
 import { CommerceEngine } from './application/commerce-engine.js';
 import {
+  CATALOG_SETTINGS_REPOSITORY,
   COMMERCE_STORE,
   PRICE_REPOSITORY,
+  PRODUCT_REPOSITORY,
+  PRODUCT_REVISION_REPOSITORY,
+  PRODUCT_TRANSLATION_REPOSITORY,
   SUBSCRIPTION_SWEEP_INTERVAL_MS,
 } from './application/catalog.constants.js';
-import type { CommerceStore, PriceRepository } from './application/catalog.types.js';
+import type {
+  CatalogSettingsRepository,
+  CommerceStore,
+  PriceRepository,
+  ProductRepository,
+  ProductRevisionRepository,
+  ProductTranslationRepository,
+} from './application/catalog.types.js';
+import { DescribePublication } from './application/describe-publication.js';
+import { PostgresCatalogSettingsRepository } from './infrastructure/postgres-catalog-settings.repository.js';
+import { PostgresProductRepository } from './infrastructure/postgres-product.repository.js';
+import { PostgresProductRevisionRepository } from './infrastructure/postgres-product-revision.repository.js';
+import { PostgresProductTranslationRepository } from './infrastructure/postgres-product-translation.repository.js';
 import { FindPrice } from './application/find-price.js';
 import { AdvanceBillingSubscription } from './application/advance-billing-subscription.js';
 import { ChangeBillingSubscription } from './application/change-billing-subscription.js';
@@ -29,7 +45,8 @@ import { PostgresPriceRepository } from './infrastructure/postgres-price.reposit
 
 // What the worker needs from the catalog: recording the purchases and subscriptions billing
 // confirmed paid, moving billing-managed subscriptions, and the prices billing's revenue journal
-// measures; and the sweep that renews or ends due autonomous subscriptions on time.
+// measures; the products and prices billing mirrors at its provider (#437); and the sweep that
+// renews or ends due autonomous subscriptions on time.
 // Global, so that the apps/worker bridges can use it.
 @Global()
 @Module({
@@ -49,6 +66,43 @@ import { PostgresPriceRepository } from './infrastructure/postgres-price.reposit
       provide: FindPrice,
       useFactory: (prices: PriceRepository) => new FindPrice(prices),
       inject: [PRICE_REPOSITORY],
+    },
+    {
+      provide: PRODUCT_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProductRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: PRODUCT_REVISION_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProductRevisionRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: PRODUCT_TRANSLATION_REPOSITORY,
+      useFactory: (db: Database) => new PostgresProductTranslationRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: CATALOG_SETTINGS_REPOSITORY,
+      useFactory: (db: Database) => new PostgresCatalogSettingsRepository(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: DescribePublication,
+      useFactory: (
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
+        translations: ProductTranslationRepository,
+        prices: PriceRepository,
+        settings: CatalogSettingsRepository,
+      ) => new DescribePublication({ products, revisions, translations, prices, settings }),
+      inject: [
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
+        PRODUCT_TRANSLATION_REPOSITORY,
+        PRICE_REPOSITORY,
+        CATALOG_SETTINGS_REPOSITORY,
+      ],
     },
     { provide: CommerceEngine, useFactory: () => new CommerceEngine() },
     {
@@ -90,6 +144,7 @@ import { PostgresPriceRepository } from './infrastructure/postgres-price.reposit
   ],
   exports: [
     FindPrice,
+    DescribePublication,
     RecordBillingPurchase,
     StartBillingSubscription,
     AdvanceBillingSubscription,

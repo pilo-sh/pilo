@@ -30,6 +30,14 @@ import {
   CHECKOUT_MODES,
   CHECKOUT_STATUSES,
   MAX_CHECKOUT_QUANTITY,
+  PRICE_MAPPING_ORIGINS,
+  PRICE_NOT_PUBLISHABLE_REASONS,
+  PRICE_TAX_BEHAVIORS,
+  PRODUCT_TAX_CODE_MAX_LENGTH,
+  PROVIDER_PRICE_TAX_BEHAVIORS,
+  PROVIDER_TAX_STATES,
+  PUBLICATION_OUTCOMES,
+  TAX_HANDLINGS,
 } from '../../domain/billing.constants.js';
 import {
   SUBSCRIPTION_ID_EXAMPLE,
@@ -44,6 +52,7 @@ import {
   CHECKOUT_LINK_TOKEN_EXAMPLE,
   CHECKOUT_LINK_TOKEN_MAX_LENGTH,
   PROMOTION_CODE_ID_EXAMPLE,
+  PRODUCT_TAX_CODE_EXAMPLE,
 } from './billing.constants.js';
 import {
   ANALYTICS_PERIODS,
@@ -133,6 +142,14 @@ export const providerResponseSchema = z.object({
     description:
       'CREATED: Pilo registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret.',
   }),
+  taxHandling: z.enum(TAX_HANDLINGS).nullable().meta({
+    description:
+      'How its new checkouts handle tax: `none`, `provider_tax` (the provider computes tax, the SaaS stays the seller) or `merchant_of_record` (the provider is the seller). Changed with `PUT /v1/admin/billing/tax`.',
+  }),
+  priceTaxBehavior: z.enum(PRICE_TAX_BEHAVIORS).nullable().meta({
+    description:
+      'Whether tax is added to the catalog prices (`exclusive`) or included in them (`inclusive`); null with `none`.',
+  }),
 });
 
 export const providerConfigurationResponseSchema = z.object({
@@ -149,6 +166,8 @@ export const providerConfigurationResponseSchema = z.object({
   accountName: z.string().nullable(),
   livemode: z.boolean(),
   webhookSource: z.enum(WEBHOOK_SOURCES),
+  taxHandling: z.enum(TAX_HANDLINGS),
+  priceTaxBehavior: z.enum(PRICE_TAX_BEHAVIORS).nullable(),
   usage: z
     .object({
       subscriptions: z.number().int().meta({ description: 'Subscriptions not ended.' }),
@@ -182,7 +201,123 @@ export const priceMappingResponseSchema = z.object({
   catalogPriceId: z.string(),
   providerConfigurationId: z.string(),
   externalPriceId: z.string(),
+  origin: z.enum(PRICE_MAPPING_ORIGINS).meta({
+    description:
+      "CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it.",
+  }),
+  taxBehavior: z.enum(PROVIDER_PRICE_TAX_BEHAVIORS).nullable().meta({
+    description:
+      "What the provider's price says about tax; null for a mapping made before Pilo read it.",
+  }),
   createdAt: z.iso.datetime(),
+});
+
+export const publishPricesSchema = z.strictObject({
+  productId: z.string().regex(ID_PATTERN).optional().meta({
+    description: "Publish this catalog product's prices only; every product's when absent.",
+    example: PRODUCT_ID_EXAMPLE,
+  }),
+});
+
+export const pricePublicationResponseSchema = z.object({
+  catalogPriceId: z.string().meta({ example: CATALOG_PRICE_ID_EXAMPLE }),
+  productId: z.string().meta({ example: PRODUCT_ID_EXAMPLE }),
+  outcome: z.enum(PUBLICATION_OUTCOMES).meta({
+    description:
+      'PUBLISHED: the provider objects were created or found again and the mapping recorded. UNCHANGED: Pilo had published it already. SKIPPED: left as it is (`reason`). FAILED: `error` says why; the other prices went on.',
+  }),
+  reason: z.enum(PRICE_NOT_PUBLISHABLE_REASONS).nullable(),
+  mapping: priceMappingResponseSchema.nullable(),
+  error: z
+    .object({
+      code: z.string().meta({ example: 'PRODUCT_TAX_CODE_REQUIRED' }),
+      message: z.string(),
+      details: z.record(z.string(), z.unknown()).optional(),
+    })
+    .nullable()
+    .meta({ description: 'The error publishing this price alone would have answered.' }),
+});
+
+export const publicationReportResponseSchema = z.object({
+  items: z.array(pricePublicationResponseSchema),
+  counts: z.object({
+    published: z.number().int(),
+    unchanged: z.number().int(),
+    skipped: z.number().int(),
+    failed: z.number().int(),
+  }),
+});
+
+export const setTaxHandlingSchema = z.strictObject({
+  taxHandling: z.enum(TAX_HANDLINGS).meta({
+    description:
+      '`none`: nothing is asked of the provider. `provider_tax`: the provider computes tax from the buyer address and collects a business tax id; the SaaS stays the seller. `merchant_of_record`: the provider is the seller and handles tax itself.',
+  }),
+  priceTaxBehavior: z.enum(PRICE_TAX_BEHAVIORS).nullable().optional().meta({
+    description:
+      'Required with `provider_tax` and `merchant_of_record`, absent with `none`: tax is added to the catalog prices (`exclusive`) or included in them (`inclusive`).',
+  }),
+  republish: z.boolean().optional().meta({
+    description:
+      'Publish again the mapped prices that carry another tax behaviour: each gets a provider price Pilo creates, a hand-linked one included (it is left untouched at the provider). Without it, such prices refuse the change (`TAX_BEHAVIOR_CONFLICT`).',
+  }),
+});
+
+export const taxHandlingResponseSchema = z.object({
+  providerConfigurationId: z.string(),
+  taxHandling: z.enum(TAX_HANDLINGS),
+  priceTaxBehavior: z.enum(PRICE_TAX_BEHAVIORS).nullable(),
+  provider: z
+    .object({
+      state: z.enum(PROVIDER_TAX_STATES).meta({
+        description:
+          'READY: the account can compute tax. NOT_CONFIGURED: it lacks `missing`. UNKNOWN: the provider cannot tell, is out of reach, or the key may not read it.',
+      }),
+      missing: z.array(z.string()).meta({
+        description: "What the account lacks, in the provider's terms.",
+        example: ['head_office'],
+      }),
+    })
+    .meta({ description: 'What the provider says about tax on the account, asked now.' }),
+  conflictingPriceIds: z.array(z.string()).meta({
+    description:
+      'Mapped catalog prices that say something else about tax than the setting requires: they are refused at checkout (`PRICE_TAX_BEHAVIOR_MISMATCH`) until published again.',
+  }),
+});
+
+const taxCode = z.string().min(1).max(PRODUCT_TAX_CODE_MAX_LENGTH);
+
+export const setProductTaxCodeSchema = z.strictObject({
+  taxCode: taxCode.nullable().meta({
+    description: "The provider's product tax code; null removes it.",
+    example: PRODUCT_TAX_CODE_EXAMPLE,
+  }),
+});
+
+export const productTaxCodesResponseSchema = z.object({
+  provider: z.enum(BILLING_PROVIDERS),
+  defaultTaxCode: z.string().nullable().meta({
+    description: 'Given to every published product without a code of its own.',
+    example: PRODUCT_TAX_CODE_EXAMPLE,
+  }),
+  products: z.array(
+    z.object({
+      productId: z.string().meta({ example: PRODUCT_ID_EXAMPLE }),
+      taxCode: z.string().meta({ example: PRODUCT_TAX_CODE_EXAMPLE }),
+    }),
+  ),
+  known: z
+    .array(
+      z.object({
+        code: z.string().meta({ example: PRODUCT_TAX_CODE_EXAMPLE }),
+        name: z.string(),
+        merchantOfRecordEligible: z.boolean(),
+      }),
+    )
+    .meta({
+      description:
+        'The codes Pilo knows for this provider, to choose from. Another code of the provider is accepted without a merchant of record.',
+    }),
 });
 
 export const webhookEventResponseSchema = z.object({
@@ -407,6 +542,14 @@ export const salesCheckoutResponseSchema = checkoutResponseSchema
       .string()
       .nullable()
       .meta({ description: "The provider's payment, once a one-time price is paid." }),
+    taxHandling: z.enum(TAX_HANDLINGS).meta({
+      description: "The configuration's tax handling when the checkout was created.",
+    }),
+    priceTaxBehavior: z.enum(PRICE_TAX_BEHAVIORS).nullable(),
+    taxAmount: z.number().int().meta({
+      description:
+        'The tax the provider computed, known once paid. With `exclusive` prices it was charged on top of `amount`; with `inclusive` ones it is inside `amount`.',
+    }),
   });
 
 export const salesCheckoutListResponseSchema = z.object({
@@ -535,6 +678,12 @@ export const PRICE_MAPPING_RESPONSE_OPENAPI = toOpenApiSchema(priceMappingRespon
 export const PRICE_MAPPING_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(priceMappingResponseSchema) }),
 );
+export const PUBLISH_PRICES_OPENAPI = toOpenApiSchema(publishPricesSchema, 'input');
+export const PUBLICATION_REPORT_OPENAPI = toOpenApiSchema(publicationReportResponseSchema);
+export const SET_TAX_HANDLING_OPENAPI = toOpenApiSchema(setTaxHandlingSchema, 'input');
+export const TAX_HANDLING_RESPONSE_OPENAPI = toOpenApiSchema(taxHandlingResponseSchema);
+export const SET_PRODUCT_TAX_CODE_OPENAPI = toOpenApiSchema(setProductTaxCodeSchema, 'input');
+export const PRODUCT_TAX_CODES_OPENAPI = toOpenApiSchema(productTaxCodesResponseSchema);
 export const WEBHOOK_EVENT_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(webhookEventResponseSchema) }),
 );

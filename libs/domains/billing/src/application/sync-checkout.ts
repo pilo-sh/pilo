@@ -124,8 +124,9 @@ export class SyncCheckout {
               billingSubscriptionId: subscription.id,
               billingPurchaseId: null,
               currency: sale.currency,
-              // The first period, paid through the checkout.
-              collected: sale.amount,
+              // The first period, paid through the checkout, net of its tax (#437).
+              collected: checkout.netAmount,
+              tax: sale.taxAmount,
               mrrChange:
                 price && price.currency === sale.currency
                   ? subscriptionMrr(price, subscription.toState())
@@ -163,7 +164,8 @@ export class SyncCheckout {
             billingSubscriptionId: null,
             billingPurchaseId: purchase.id,
             currency: state.currency,
-            collected: state.amount,
+            collected: checkout.netAmount,
+            tax: state.taxAmount,
             mrrChange: 0,
             externalInvoiceId: null,
             deduplicationKey: `purchase:${purchase.id}`,

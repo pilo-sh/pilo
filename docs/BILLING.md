@@ -1,6 +1,6 @@
 # Pilo — Billing : paiement des produits
 
-> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation ; **D4 implémentée** (Issue #55) : changements de produit, de prix ou de quantité ; **D5 implémentée** (Issue #57) : portail client du prestataire. Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
+> Statut : **conception validée** (Issue #44, ADR-009) ; **D1 implémentée** (Issue #46) : configuration du prestataire, réglages, correspondances de prix vérifiées, inbox de webhooks ; **D2 implémentée** (Issue #48) : checkout unique jusqu'à l'achat et aux crédits ; **D3 implémentée** (Issue #51) : abonnements payés, renouvellements confirmés, échecs et grâce, annulation ; **D4 implémentée** (Issue #55) : changements de produit, de prix ou de quantité ; **D5 implémentée** (Issue #57) : portail client du prestataire ; **publication du catalogue et gestion de la taxe** (Issue #437, ADR-023). Ce que l'organisation possède est décrit dans `docs/CATALOG.md`, ce qu'elle consomme dans `docs/USAGE.md`. Ce document décrit comment elle paie.
 
 **Billing est une capacité de chaque instance Pilo. L'instance choisit et configure son propre prestataire de paiement. Pilo, ni comme logiciel ni comme offre hébergée, n'est jamais intermédiaire financier entre le SaaS et ses clients (ADR-009, ADR-016).**
 
@@ -48,8 +48,8 @@ MERCHANT_OF_RECORD    le prestataire est le vendeur légal ; il porte taxes, fac
                       (Paddle, Lemon Squeezy…)
 ```
 
-- **Le prestataire est un choix de l'instance** (`provider = stripe`, `paddle`…) parmi les adapters que Pilo fournit ; le mode découle du prestataire choisi. « TVA et factures chez Stripe » ne fait pas de Stripe un merchant of record.
-- Premier adapter : **Stripe** (`PAYMENT_PROCESSOR`), choisi par Pilo. Un adapter merchant of record (Paddle…) viendra quand un client le choisira ; le modèle ne prétend pas que les deux sont équivalents.
+- **Le prestataire est un choix de l'instance** (`provider = stripe`, `paddle`…) parmi les adapters que Pilo fournit. Le mode découle de la configuration : `MERCHANT_OF_RECORD` quand sa gestion de la taxe fait du prestataire le vendeur (§ 5.13, ADR-023), `PAYMENT_PROCESSOR` sinon. « TVA calculée par Stripe » (`provider_tax`) ne fait pas de Stripe un merchant of record.
+- Premier adapter : **Stripe**, choisi par Pilo : `PAYMENT_PROCESSOR` par défaut, `MERCHANT_OF_RECORD` avec Stripe Managed Payments. Le modèle ne prétend pas que les deux sont équivalents.
 
 ## 3. Objets du domaine
 
@@ -58,7 +58,9 @@ ProviderConfiguration      (le compte du SaaS chez son prestataire)
 - id (bpc_), key           clé choisie par le SaaS : adresse la configuration dans l'URL de ses webhooks
 - provider                 stripe | … (adapters fournis par Pilo)
 - active                   pour les nouveaux paiements ; une seule à la fois
-- mode                     découle du prestataire : PAYMENT_PROCESSOR (Stripe)
+- mode                     PAYMENT_PROCESSOR, ou MERCHANT_OF_RECORD selon taxHandling
+- taxHandling              none | provider_tax | merchant_of_record (none par défaut, § 5.13)
+- priceTaxBehavior         exclusive | inclusive ; null avec none
 - credentials              secret API, secret de signature des webhooks : jamais renvoyés ; chiffrés dans Pilo
                            avec ENCRYPTION_KEY (ADR-016)
 
@@ -74,7 +76,13 @@ BillingCustomer            (un client final du SaaS : une par organisation qui a
 - unique (organization_id, provider_configuration_id)
 
 PriceMapping               catalog_price_id, provider_configuration_id, external_price_id
+                           origin (CREATED par Pilo | MANUAL par l'admin), tax_behavior du prix du prestataire
                            unique (catalog_price_id, provider_configuration_id)
+
+ProviderProduct            catalog_product_id, provider_configuration_id, external_product_id
+                           les produits que Pilo a créés chez le prestataire, et eux seuls (§ 5.12)
+
+ProductTaxCode             provider, catalog_product_id | null (le défaut de l'application), tax_code
 
 Checkout                   id (chk_), organization_id, catalog_price_id, quantity, mode (payment | subscription),
                            external_session_id, status (OPEN | COMPLETED | EXPIRED), created_by (account)
@@ -111,7 +119,8 @@ GET    /v1/admin/billing/prices
 
 - L'admin associe un prix du catalogue à un prix déjà créé chez le prestataire, pour la configuration active. L'adapter **vérifie** chez le prestataire : type (récurrent / unique), devise, montant, intervalle, nombre d'intervalles, prix actif. Au moindre écart (catalogue 29 EUR/mois, prestataire 39 USD/an), refus. Le catalogue reste la déclaration commerciale du SaaS : la correspondance ne crée jamais une seconde réalité.
 - Un prix sans correspondance ne peut pas être payé (`PRICE_NOT_PAYABLE`) ; il reste attribuable par l'admin.
-- Création automatique des produits et prix chez le prestataire : plus tard, si le besoin se confirme.
+- Ou bien Pilo **publie** le prix du catalogue : il crée lui-même le produit et le prix chez le prestataire, puis enregistre la correspondance par la même vérification (§ 5.12). Chaque correspondance dit qui a fait le prix du prestataire (`origin` : `CREATED` par Pilo, `MANUAL` par l'admin) et ce que ce prix dit de la taxe (`taxBehavior`).
+- Avec une gestion de la taxe (§ 5.13), le prix du prestataire doit aussi porter le comportement de taxe de la configuration, sinon `422 PRICE_TAX_BEHAVIOR_MISMATCH` (`details.expected`, `details.actual`).
 
 ## 5. Parcours
 
@@ -272,6 +281,8 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 
 - **MRR d'un plan** : le prix du catalogue × la quantité, ramené au mois : un prix mensuel compte tel quel, un prix annuel est divisé par 12, un prix tous les N mois par N. Le résultat est en unités mineures par mois, arrondi. Un abonnement en retard de paiement garde son MRR pendant sa grâce, jusqu'à sa fin.
 - **MRR après remise** (ADR-017) : tant que la remise d'un abonnement s'applique à sa période en cours, son MRR est celui du plan moins la remise. Un pourcentage s'applique au MRR du plan ; un montant fixe est ramené au mois comme le prix, sans descendre sous zéro. Au premier renouvellement que la remise ne couvre plus, une ligne `SUBSCRIPTION_CHANGED` remonte le MRR une seule fois, comptée en expansion. Une remise `FOREVER` le baisse tant que l'abonnement dure.
+- **Hors taxe** (#437) : `collected` est toujours net de la taxe que le prestataire a calculée ; la taxe est gardée à part sur la ligne (`tax`), jamais comptée comme un revenu. Pour un checkout, c'est la taxe de la session ; pour une facture de renouvellement, ce que son total contient au-delà de son total hors taxe. Sans gestion de la taxe (`none`), rien n'est retiré d'un checkout.
+- **Limite** : le MRR vient du prix du catalogue. Avec des prix `inclusive`, il contient la part de taxe, qui dépend du pays de chaque acheteur ; l'encaissé, lui, reste hors taxe.
 - **Devises** : chaque ligne porte sa devise ISO 4217 et aucun montant n'est converti.
 - **Hors journal** : les achats et abonnements attribués par l'admin sans paiement. Les remboursements chez le prestataire n'y sont pas encore, puisque billing ne les observe pas encore (§ 5.6) ; ils y entreront avec cette observation.
 - **Lecture** : `GET /v1/admin/analytics?period=today|7d|30d|3m|12m` (domaine `billing`, `30d` par défaut) calcule les métriques de #181 à partir du journal et des checkouts.
@@ -316,6 +327,84 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 - **Revenus** (§ 5.8) : `TRIAL_STARTED` au début de l'essai (rien d'encaissé, MRR 0). Le premier paiement inscrit `TRIAL_CONVERTED`, `SUBSCRIPTION_STARTED` avec le MRR du plan payé (le nouveau MRR) et `SUBSCRIPTION_PAID` pour la facture. Un essai qui se termine sans paiement inscrit `TRIAL_ENDED`, sans churn ni MRR perdu. Changements de plan et annulations pendant l'essai ne bougent pas le MRR.
 - **Remises** : un code `ONCE` est refusé avec un essai (`PROMOTION_CODE_INVALID`, raison `TRIAL_CONFLICT`), car la première facture, gratuite, l'emporterait. Les autres durées comptent depuis le début de la souscription, essai compris. Un lien de paiement vers un prix avec essai refuse aussi un code `ONCE`.
 - **Hors périmètre** : prolonger un essai, ou un essai sans carte.
+
+### 5.12 Publier le catalogue chez le prestataire (#437, ADR-023)
+
+```text
+POST /v1/admin/billing/prices/{catalogPriceId}/publish      → 200 la correspondance (origin CREATED)
+POST /v1/admin/billing/prices/publish   { productId? }      → 200 { items: [{ catalogPriceId, productId, outcome,
+                                                                  reason, mapping, error }], counts }
+```
+
+- **Aucun identifiant n'est recopié.** Pour un prix du catalogue, Pilo crée chez le prestataire de la configuration active le produit et le prix, les marque comme les siens avec les identifiants du catalogue, relit le prix (`retrievePrice`) et enregistre la correspondance par la vérification du lien manuel (§ 4) : les deux chemins ne peuvent pas diverger.
+- **Un produit du prestataire par produit du catalogue, un prix par prix.** Les révisions (droits, allocations) ne regardent pas le prestataire.
+- **Idempotent.** Répéter la publication ne change rien et ne demande plus rien au prestataire. Après une tentative arrêtée à mi-chemin (produit créé, prix non ; ou les deux créés, correspondance non enregistrée), elle retrouve les objets au lieu d'en créer d'autres. Chez Stripe : le produit porte l'id `pilo_<id du produit>` et la métadonnée `pilo_product` ; le prix, qui ne choisit pas son id, porte `pilo_price` et est cherché parmi les prix du produit avant d'être créé sous une clé d'idempotence. Un produit qui occupe cet id sans être celui de Pilo n'est jamais utilisé (`409 PROVIDER_OBJECT_CONFLICT`).
+- **En une action** : tous les prix actifs des produits actifs que Pilo n'a pas encore publiés, pour un produit (`productId`) ou tout le catalogue. Chaque prix répond `PUBLISHED`, `UNCHANGED`, `SKIPPED` (`LINKED_MANUALLY` : lié à la main, laissé tel quel) ou `FAILED` avec l'erreur que sa publication seule aurait rendue ; les autres continuent. Une clé sans les droits ou un prestataire injoignable arrêtent le lot, que l'on relance.
+- **Refus** : prix ou produit inactif (`422 PRICE_NOT_PUBLISHABLE`, `INACTIVE`), prix lié à la main (`LINKED_MANUALLY` : retirer le lien d'abord), prix que le prestataire ne sait pas représenter (`422 PRICE_NOT_REPRESENTABLE`, `details.field` ; Stripe facture au plus tous les trois ans), code de taxe absent ou non éligible quand le prestataire est le vendeur (`422 PRODUCT_TAX_CODE_REQUIRED`), code inconnu du prestataire (`422 PRODUCT_TAX_CODE_INVALID`), droits manquants (`422 PROVIDER_CREDENTIALS_INSUFFICIENT`, `products` ou `prices`).
+- **Le prestataire suit le catalogue**, par le worker (`billing.sync-provider-product`) :
+  - le nom et la description du produit (la traduction de la révision courante dans la langue par défaut de l'instance, sinon le nom du produit), son code de taxe et sa disponibilité ;
+  - un prix que le catalogue n'offre plus est retiré chez le prestataire, et remis s'il est offert de nouveau ;
+  - seulement pour ce que Pilo a créé : un prix lié à la main n'est jamais modifié, et les abonnements déjà facturés avec un prix le gardent.
+- **Un prix du catalogue ne change pas** (montant, devise, période sont immuables, docs/CATALOG.md) : un nouveau montant est un nouveau prix, publié à son tour ; l'ancien est désactivé dans le catalogue, donc retiré chez le prestataire.
+
+### 5.13 Gestion de la taxe (#437, ADR-023)
+
+```text
+GET /v1/admin/billing/tax     → { providerConfigurationId, taxHandling, priceTaxBehavior,
+                                  provider: { state: READY | NOT_CONFIGURED | UNKNOWN, missing },
+                                  conflictingPriceIds }
+PUT /v1/admin/billing/tax     { taxHandling, priceTaxBehavior?, republish? }
+GET /v1/admin/billing/product-tax-codes                       → { provider, defaultTaxCode, products, known }
+PUT /v1/admin/billing/product-tax-codes/default               { taxCode | null }
+PUT /v1/admin/billing/product-tax-codes/products/{productId}  { taxCode | null }
+```
+
+Un réglage de **chaque configuration** (le compte du SaaS chez son prestataire), pas de l'instance : ce qui est configuré pour la taxe est un fait du compte, et une application peut garder plusieurs configurations.
+
+| `taxHandling` | Qui vend | Ce que le checkout demande au prestataire |
+| --- | --- | --- |
+| `none` (défaut) | le SaaS | rien : la session d'avant, à l'identique |
+| `provider_tax` | le SaaS | calculer la taxe d'après l'adresse de l'acheteur, et recueillir un numéro de TVA d'entreprise |
+| `merchant_of_record` | le prestataire | l'activer, et rien de ce qu'il contrôle alors (taxe, adresses, moyens de paiement, factures) |
+
+- `priceTaxBehavior` (`exclusive` : la taxe s'ajoute aux prix du catalogue ; `inclusive` : elle y est comprise) est obligatoire avec `provider_tax` et `merchant_of_record`, absent avec `none`.
+- **Une nouvelle configuration commence à `none`** : un autre compte a sa propre configuration de taxe, et ses prix sont de toute façon à associer de nouveau.
+- **Le prestataire est interrogé d'abord.** Avant d'accepter `provider_tax`, Pilo lit ce que le prestataire dit de la taxe sur le compte : non configurée, le réglage est refusé (`422 TAX_NOT_CONFIGURED_AT_PROVIDER`, `details.missing`) plutôt que d'échouer au checkout de l'acheteur. Chez Stripe : les réglages de Stripe Tax (`GET /v1/tax/settings`), `active` ou `pending` avec les champs manquants (`head_office`). Les immatriculations ne sont pas lues : elles décident où la taxe est collectée, ce que seul le vendeur sait ; sans immatriculation dans le pays de l'acheteur, Stripe calcule une taxe nulle. Rien ne permet d'interroger l'activation de Managed Payments : un compte qui ne l'a pas répond au premier checkout.
+- **Nouveaux checkouts seulement.** Un changement de réglage ne modifie jamais un abonnement existant : chacun garde ce que son propre checkout a demandé au prestataire, sur le prix avec lequel il a été vendu. Le checkout fige la gestion de la taxe avec la vente (`taxHandling`, `priceTaxBehavior`).
+- **Les prix portent le comportement de taxe.** Un prix publié est créé avec celui de la configuration, et la correspondance retient ce que dit le prix du prestataire. Avec une gestion de la taxe, un prix qui dit autre chose est refusé au lien manuel, au checkout (`PRICE_NOT_PAYABLE`, raison `PRICE_TAX_BEHAVIOR_MISMATCH`) et au changement de plan (`CHANGE_NOT_ALLOWED`, même raison) : l'acheteur paierait un autre montant que celui du réglage. Avec `none`, il n'est pas regardé.
+- **Changer de comportement de taxe** quand des prix associés en portent un autre : refusé (`409 TAX_BEHAVIOR_CONFLICT`, `details.catalogPriceIds`), sauf avec `republish: true`. Chaque prix concerné, lié à la main compris, reçoit alors un prix que Pilo crée avec le nouveau comportement (chez le prestataire, le comportement de taxe d'un prix ne change plus une fois fixé). Le prix que Pilo avait créé est retiré ; celui de l'admin n'est pas touché. Un prix que le catalogue n'offre plus reste tel quel, et ne peut plus être vendu.
+- **Les prix remplacés sont gardés** (`billing_retired_price_mappings`) : un abonnement encore facturé avec l'un d'eux retrouve son prix du catalogue à son renouvellement.
+- **Codes de taxe des produits** : comment le prestataire classe ce qui est vendu. Donnée de billing, pas du catalogue, gardée par prestataire : un défaut pour l'application, et le code propre d'un produit. `known` liste les codes que Pilo connaît pour le prestataire (chez Stripe : ceux qui sont éligibles à Managed Payments) ; un autre code du prestataire est accepté sans merchant of record. Un code qui change rejoint les produits publiés.
+- **Merchant of record** : un produit n'est publié qu'avec un code éligible (`PRODUCT_TAX_CODE_REQUIRED`), le réglage est refusé tant qu'un produit publié n'en a pas, et un produit publié ne peut plus le perdre. Pour un prix lié à la main, le produit est celui de l'admin : Pilo ne peut pas en répondre.
+- **Montants.** Le total du prestataire contient la taxe ajoutée à des prix `exclusive` : la vente est comparée au montant figé **sans cette taxe**. Le checkout garde la taxe calculée (`taxAmount`, visible dans Ventes › Checkouts), et le journal des revenus l'écarte (§ 5.8). La réponse du checkout à l'application reste le montant du catalogue : la taxe est affichée par le prestataire.
+
+Paramètres envoyés à Stripe, en plus de la session de `none` (qui ne change pas) :
+
+```text
+provider_tax          automatic_tax[enabled]=true · tax_id_collection[enabled]=true
+                      billing_address_collection=required · customer_update[address]=auto · customer_update[name]=auto
+merchant_of_record    managed_payments[enabled]=true          (version d'API ≥ 2025-03-31.basil ; l'adapter épingle 2026-09-30)
+```
+
+Ce que Pilo envoie déjà, et ce que la documentation de Managed Payments en dit (lue le 2026-12-10) :
+
+| Ce que Pilo envoie ou fait | Managed Payments |
+| --- | --- |
+| `mode`, `line_items[price, quantity]`, `success_url` | permis (exemples de la documentation) |
+| `customer` (le client existant) | permis : il est mis à jour avec le nom et l'adresse saisis |
+| `customer_update[address]`, `customer_update[name]`, `automatic_tax`, `tax_id_collection` | **interdits** : jamais envoyés dans ce mode |
+| `billing_address_collection` | non dit : pas envoyé (le prestataire recueille l'adresse lui-même) |
+| `cancel_url`, `client_reference_id`, `metadata`, `subscription_data[metadata]` | non dit : envoyés comme avant |
+| `discounts[coupon]` (remises, ADR-017) | non dit : envoyé comme avant |
+| `subscription_data[trial_period_days]`, `payment_method_collection=always` (essais, § 5.11) | non dit ; la documentation décrit les e-mails d'essai, donc les essais existent |
+| Changement de plan par l'API des abonnements (`IMMEDIATE`) | permis (« update subscriptions in the Dashboard or with the API ») |
+| Changement de plan au renouvellement (subscription schedule) | non dit |
+| Annulation par l'API | non dit ; l'acheteur peut annuler depuis Link, ce qui arrive par webhook |
+| Portail client | permis (« Customer Portal or your own solution ») |
+| `subscription.default_payment_method` | interdit par l'API : Pilo ne le pose pas |
+| Abonnements créés hors Checkout | impossible dans ce mode : Pilo ne crée d'abonnement que par Checkout |
+
+Ce qui est « non dit » est gardé tel quel et **à vérifier en mode test** avant un usage réel.
 
 ## 6. Webhooks
 
@@ -371,6 +460,11 @@ GET /v1/admin/billing/settings
   | `customer_portal` | Customer portal | Écriture |
   | `coupons` | Coupons | Écriture |
   | `webhook_endpoints` | Webhook Endpoints | Écriture |
+  | `products` | Products | Écriture, pour publier le catalogue (§ 5.12) |
+  | `prices` | Prices | Écriture, pour publier le catalogue (lecture sinon) |
+  | `tax_settings` | Tax settings | Lecture, pour `provider_tax` (§ 5.13) |
+
+  Les trois dernières lignes ne sont pas vérifiées à la connexion : elles ne servent qu'à qui publie ou active `provider_tax`, et un droit qui manque est nommé à ce moment-là (`details.permissions`).
 
 - **Déconnecter** (`DELETE /v1/admin/billing/provider`) arrête les nouveaux paiements : les checkouts répondent `BILLING_NOT_CONFIGURED`. La configuration reste opérationnelle pour ses relations (renouvellements, changements, annulations, portail, webhooks), avec sa clé et son endpoint. Rien à déconnecter n'est pas une erreur.
 - **Retirer** une configuration déconnectée supprime chez le prestataire l'endpoint que Pilo a créé, et lui seul, puis efface les secrets ; son adresse de webhook répond `404`. Refusé si elle est active (`409 CONFIGURATION_ACTIVE`) ou tant qu'un abonnement non terminé ou un checkout payable l'utilise (`409 CONFIGURATION_IN_USE`, comptes dans `details.subscriptions` et `details.checkouts`), comme l'exige l'ADR-009. Si la clé a été révoquée chez le prestataire, le retrait se fait quand même et `webhookEndpointLeft: true` signale l'endpoint à supprimer dans le tableau de bord du prestataire. La base refuse aussi, par contrainte, des secrets sur une configuration retirée ou le retrait d'une configuration active.
@@ -399,6 +493,9 @@ Admin
 PUT|GET|DELETE /v1/admin/billing/provider · PUT|GET /v1/admin/billing/settings
 GET  /v1/admin/billing/provider-configurations · POST …/provider-configurations/{id}/retire
 PUT|DELETE|GET /v1/admin/billing/prices…
+POST /v1/admin/billing/prices/{id}/publish · POST /v1/admin/billing/prices/publish        (§ 5.12)
+GET|PUT /v1/admin/billing/tax · GET /v1/admin/billing/product-tax-codes
+PUT /v1/admin/billing/product-tax-codes/default · PUT …/product-tax-codes/products/{id}  (§ 5.13)
 GET|POST /v1/admin/billing/discounts · GET|PATCH …/discounts/{id} · POST …/discounts/{id}/archive
 POST /v1/admin/billing/discounts/{id}/codes · PATCH …/promotion-codes/{id} · POST …/promotion-codes/{id}/archive
 GET|POST /v1/admin/billing/checkout-links · GET|PATCH …/checkout-links/{id} · POST …/checkout-links/{id}/archive
@@ -411,7 +508,9 @@ POST /v1/admin/billing/payments/{id}/refund   { amount? }
 
 ```text
 billing_provider_configurations (secrets chiffrés), billing_settings,                 
-billing_price_mappings, billing_discounts, billing_promotion_codes,
+billing_price_mappings, billing_retired_price_mappings,
+billing_provider_products, billing_product_tax_codes,
+billing_discounts, billing_promotion_codes,
 billing_coupon_mappings, billing_redemptions                                   données d'instance
 billing_customers, billing_checkouts, billing_purchases,
 billing_subscriptions, billing_scheduled_actions, billing_payments,
@@ -424,6 +523,9 @@ billing_webhook_events                                                         i
 ```ts
 interface BillingProvider {
   ensureCoupon(discount): Promise<{ externalCouponId }>;
+  // Publication du catalogue (§ 5.12) et taxe (§ 5.13).
+  ensureProductAndPrice(publication): Promise<{ externalProductId, externalPriceId }>;
+  updateProduct(update) · setPriceActive(input) · taxStatus() · taxCodes() · taxCodeSupport(code)
   createCheckout(input): Promise<ProviderCheckout>;
   createPortalSession(input): Promise<{ url: string }>;
   cancelSubscription(input): Promise<void>;
@@ -485,7 +587,7 @@ GET  /v1/admin/billing/webhook-events?status=FAILED
 
 ## 12. Hors périmètre
 
-Usage facturé en argent, facturation par siège, devis, factures personnalisées, gestion avancée des litiges, merchant of record, révocation automatique des crédits remboursés, plusieurs prestataires par instance.
+Usage facturé en argent, facturation par siège, devis, factures personnalisées, gestion avancée des litiges, révocation automatique des crédits remboursés, plusieurs prestataires par instance, importer dans le catalogue les produits et prix qui existent chez le prestataire (#437, partie 3).
 
 ## 13. Profil Pilo (exemple)
 

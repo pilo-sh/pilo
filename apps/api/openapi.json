@@ -56554,6 +56554,37 @@
                         }
                       ],
                       "description": "CREATED: Pilo registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret."
+                    },
+                    "taxHandling": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "provider_tax",
+                            "merchant_of_record"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "How its new checkouts handle tax: `none`, `provider_tax` (the provider computes tax, the SaaS stays the seller) or `merchant_of_record` (the provider is the seller). Changed with `PUT /v1/admin/billing/tax`."
+                    },
+                    "priceTaxBehavior": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "exclusive",
+                            "inclusive"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Whether tax is added to the catalog prices (`exclusive`) or included in them (`inclusive`); null with `none`."
                     }
                   },
                   "required": [
@@ -56566,7 +56597,9 @@
                     "externalAccountId",
                     "accountName",
                     "livemode",
-                    "webhookSource"
+                    "webhookSource",
+                    "taxHandling",
+                    "priceTaxBehavior"
                   ],
                   "additionalProperties": false
                 }
@@ -56947,6 +56980,37 @@
                         }
                       ],
                       "description": "CREATED: Pilo registered the webhook endpoint at the provider. MANUAL: the admin gave its signing secret."
+                    },
+                    "taxHandling": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "provider_tax",
+                            "merchant_of_record"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "How its new checkouts handle tax: `none`, `provider_tax` (the provider computes tax, the SaaS stays the seller) or `merchant_of_record` (the provider is the seller). Changed with `PUT /v1/admin/billing/tax`."
+                    },
+                    "priceTaxBehavior": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "exclusive",
+                            "inclusive"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Whether tax is added to the catalog prices (`exclusive`) or included in them (`inclusive`); null with `none`."
                     }
                   },
                   "required": [
@@ -56959,7 +57023,9 @@
                     "externalAccountId",
                     "accountName",
                     "livemode",
-                    "webhookSource"
+                    "webhookSource",
+                    "taxHandling",
+                    "priceTaxBehavior"
                   ],
                   "additionalProperties": false
                 }
@@ -57220,6 +57286,28 @@
                               "MANUAL"
                             ]
                           },
+                          "taxHandling": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "provider_tax",
+                              "merchant_of_record"
+                            ]
+                          },
+                          "priceTaxBehavior": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "exclusive",
+                                  "inclusive"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "usage": {
                             "type": "object",
                             "properties": {
@@ -57284,6 +57372,8 @@
                           "accountName",
                           "livemode",
                           "webhookSource",
+                          "taxHandling",
+                          "priceTaxBehavior",
                           "usage",
                           "createdAt",
                           "deactivatedAt",
@@ -57464,6 +57554,28 @@
                         "MANUAL"
                       ]
                     },
+                    "taxHandling": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "provider_tax",
+                        "merchant_of_record"
+                      ]
+                    },
+                    "priceTaxBehavior": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "exclusive",
+                            "inclusive"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "usage": {
                       "type": "object",
                       "properties": {
@@ -57532,6 +57644,8 @@
                     "accountName",
                     "livemode",
                     "webhookSource",
+                    "taxHandling",
+                    "priceTaxBehavior",
                     "usage",
                     "createdAt",
                     "deactivatedAt",
@@ -58214,6 +58328,7 @@
     },
     "/v1/admin/billing/prices": {
       "get": {
+        "description": "Each says who made the provider price (`origin`: `CREATED` by Pilo when it published the catalog price, `MANUAL` when the admin linked it) and what that price says about tax (`taxBehavior`).",
         "operationId": "BillingAdminController_prices",
         "parameters": [],
         "responses": {
@@ -58238,6 +58353,30 @@
                           "externalPriceId": {
                             "type": "string"
                           },
+                          "origin": {
+                            "type": "string",
+                            "enum": [
+                              "CREATED",
+                              "MANUAL"
+                            ],
+                            "description": "CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it."
+                          },
+                          "taxBehavior": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "unspecified",
+                                  "exclusive",
+                                  "inclusive"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "What the provider's price says about tax; null for a mapping made before Pilo read it."
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -58248,6 +58387,8 @@
                           "catalogPriceId",
                           "providerConfigurationId",
                           "externalPriceId",
+                          "origin",
+                          "taxBehavior",
                           "createdAt"
                         ],
                         "additionalProperties": false
@@ -58354,7 +58495,7 @@
     },
     "/v1/admin/billing/prices/{catalogPriceId}": {
       "put": {
-        "description": "The provider price must say the same as the catalog price (type, currency, amount, interval, interval count, active); otherwise `PRICE_MISMATCH` lists the differing fields (`details.fields`) with the values of the catalog and of the provider (`details.differences`). The catalog never carries provider ids.",
+        "description": "The provider price must say the same as the catalog price (type, currency, amount, interval, interval count, active); otherwise `PRICE_MISMATCH` lists the differing fields (`details.fields`) with the values of the catalog and of the provider (`details.differences`). With a tax handling, the provider price must also carry the tax behaviour the configuration sells with (`PRICE_TAX_BEHAVIOR_MISMATCH`, `details.expected` and `details.actual`). The mapping answers `origin: MANUAL`: Pilo never changes a price linked here. To have Pilo create the provider price itself, publish the catalog price instead. The catalog never carries provider ids.",
         "operationId": "BillingAdminController_putPrice",
         "parameters": [
           {
@@ -58407,6 +58548,30 @@
                     "externalPriceId": {
                       "type": "string"
                     },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "CREATED",
+                        "MANUAL"
+                      ],
+                      "description": "CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it."
+                    },
+                    "taxBehavior": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "unspecified",
+                            "exclusive",
+                            "inclusive"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What the provider's price says about tax; null for a mapping made before Pilo read it."
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -58417,6 +58582,8 @@
                     "catalogPriceId",
                     "providerConfigurationId",
                     "externalPriceId",
+                    "origin",
+                    "taxBehavior",
                     "createdAt"
                   ],
                   "additionalProperties": false
@@ -60032,6 +60199,35 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "taxHandling": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "provider_tax",
+                              "merchant_of_record"
+                            ],
+                            "description": "The configuration's tax handling when the checkout was created."
+                          },
+                          "priceTaxBehavior": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "exclusive",
+                                  "inclusive"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "taxAmount": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "The tax the provider computed, known once paid. With `exclusive` prices it was charged on top of `amount`; with `inclusive` ones it is inside `amount`."
                           }
                         },
                         "required": [
@@ -60052,7 +60248,10 @@
                           "updatedAt",
                           "organization",
                           "externalSessionId",
-                          "externalPaymentId"
+                          "externalPaymentId",
+                          "taxHandling",
+                          "priceTaxBehavior",
+                          "taxAmount"
                         ],
                         "additionalProperties": false
                       }
@@ -67861,6 +68060,2304 @@
         "summary": "What a checkout link sells, and whether a checkout may start from it",
         "tags": [
           "Checkout links"
+        ]
+      }
+    },
+    "/v1/admin/billing/prices/publish": {
+      "post": {
+        "description": "In one action: each active price of an active product that Pilo has not published yet gets its product and price at the provider of the active configuration, and its mapping. Each price answers its own outcome: `PUBLISHED`, `UNCHANGED` (already published), `SKIPPED` (`LINKED_MANUALLY`: the admin linked a price by hand, left as it is) or `FAILED` with the error publishing it alone would answer; the others go on. A key lacking rights (`PROVIDER_CREDENTIALS_INSUFFICIENT`) or a provider out of reach (`PROVIDER_UNAVAILABLE`) stops the batch; repeating it completes it.",
+        "operationId": "ProviderCatalogAdminController_publishPrices",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "productId": {
+                    "description": "Publish this catalog product's prices only; every product's when absent.",
+                    "example": "prd_01jbz3k6w0q8m2v4t6y8a0c2e4",
+                    "type": "string",
+                    "pattern": "^[a-z]{2,5}_[0-9a-hjkmnp-tv-z]{26}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "catalogPriceId": {
+                            "type": "string",
+                            "example": "prc_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "example": "prd_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "enum": [
+                              "PUBLISHED",
+                              "UNCHANGED",
+                              "SKIPPED",
+                              "FAILED"
+                            ],
+                            "description": "PUBLISHED: the provider objects were created or found again and the mapping recorded. UNCHANGED: Pilo had published it already. SKIPPED: left as it is (`reason`). FAILED: `error` says why; the other prices went on."
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "INACTIVE",
+                                  "LINKED_MANUALLY"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "mapping": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "catalogPriceId": {
+                                    "type": "string"
+                                  },
+                                  "providerConfigurationId": {
+                                    "type": "string"
+                                  },
+                                  "externalPriceId": {
+                                    "type": "string"
+                                  },
+                                  "origin": {
+                                    "type": "string",
+                                    "enum": [
+                                      "CREATED",
+                                      "MANUAL"
+                                    ],
+                                    "description": "CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it."
+                                  },
+                                  "taxBehavior": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "unspecified",
+                                          "exclusive",
+                                          "inclusive"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "What the provider's price says about tax; null for a mapping made before Pilo read it."
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                  }
+                                },
+                                "required": [
+                                  "catalogPriceId",
+                                  "providerConfigurationId",
+                                  "externalPriceId",
+                                  "origin",
+                                  "taxBehavior",
+                                  "createdAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "code": {
+                                    "type": "string",
+                                    "example": "PRODUCT_TAX_CODE_REQUIRED"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  },
+                                  "details": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                      "type": "string"
+                                    },
+                                    "additionalProperties": {}
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "message"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The error publishing this price alone would have answered."
+                          }
+                        },
+                        "required": [
+                          "catalogPriceId",
+                          "productId",
+                          "outcome",
+                          "reason",
+                          "mapping",
+                          "error"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "published": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "unchanged": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "skipped": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "failed": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "published",
+                        "unchanged",
+                        "skipped",
+                        "failed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "counts"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A provider of the instance failed (for example the SMTP server).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.configure"
+            ]
+          }
+        ],
+        "summary": "Publish every active catalog price to the provider, or one product’s",
+        "tags": [
+          "Admin · Billing"
+        ]
+      }
+    },
+    "/v1/admin/billing/prices/{catalogPriceId}/publish": {
+      "post": {
+        "description": "Pilo creates the provider's product (one per catalog product) and price itself, marks them as its own with the catalog ids, and records the mapping after the comparison a manual link goes through (`PRICE_MISMATCH`). No id is copied by hand. Repeating it changes nothing, and after an attempt that stopped halfway it finds the provider objects again instead of creating others. Refused for a price or product that is not active (`PRICE_NOT_PUBLISHABLE`, `INACTIVE`), for a price the admin linked by hand (`LINKED_MANUALLY`: remove the link first), for a price the provider cannot represent (`PRICE_NOT_REPRESENTABLE`, `details.field`), without a product tax code the provider accepts as merchant of record (`PRODUCT_TAX_CODE_REQUIRED`), when the key may not write products or prices (`PROVIDER_CREDENTIALS_INSUFFICIENT`, `details.permissions`), or when the provider holds another object under the id Pilo derives (`PROVIDER_OBJECT_CONFLICT`).",
+        "operationId": "ProviderCatalogAdminController_publishPrice",
+        "parameters": [
+          {
+            "name": "catalogPriceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "prc_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "catalogPriceId": {
+                      "type": "string"
+                    },
+                    "providerConfigurationId": {
+                      "type": "string"
+                    },
+                    "externalPriceId": {
+                      "type": "string"
+                    },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "CREATED",
+                        "MANUAL"
+                      ],
+                      "description": "CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it."
+                    },
+                    "taxBehavior": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "unspecified",
+                            "exclusive",
+                            "inclusive"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "What the provider's price says about tax; null for a mapping made before Pilo read it."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "catalogPriceId",
+                    "providerConfigurationId",
+                    "externalPriceId",
+                    "origin",
+                    "taxBehavior",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A provider of the instance failed (for example the SMTP server).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.configure"
+            ]
+          }
+        ],
+        "summary": "Publish a catalog price to the provider",
+        "tags": [
+          "Admin · Billing"
+        ]
+      }
+    },
+    "/v1/admin/billing/tax": {
+      "get": {
+        "description": "`provider.state` is asked of the provider now; a provider out of reach, or a key that may not read it, answers `UNKNOWN`, never an error. `conflictingPriceIds` lists the mapped prices that carry another tax behaviour than the setting requires.",
+        "operationId": "ProviderCatalogAdminController_taxHandling",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "providerConfigurationId": {
+                      "type": "string"
+                    },
+                    "taxHandling": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "provider_tax",
+                        "merchant_of_record"
+                      ]
+                    },
+                    "priceTaxBehavior": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "exclusive",
+                            "inclusive"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "provider": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "READY",
+                            "NOT_CONFIGURED",
+                            "UNKNOWN"
+                          ],
+                          "description": "READY: the account can compute tax. NOT_CONFIGURED: it lacks `missing`. UNKNOWN: the provider cannot tell, is out of reach, or the key may not read it."
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "What the account lacks, in the provider's terms.",
+                          "example": [
+                            "head_office"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "missing"
+                      ],
+                      "additionalProperties": false,
+                      "description": "What the provider says about tax on the account, asked now."
+                    },
+                    "conflictingPriceIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Mapped catalog prices that say something else about tax than the setting requires: they are refused at checkout (`PRICE_TAX_BEHAVIOR_MISMATCH`) until published again."
+                    }
+                  },
+                  "required": [
+                    "providerConfigurationId",
+                    "taxHandling",
+                    "priceTaxBehavior",
+                    "provider",
+                    "conflictingPriceIds"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.read"
+            ]
+          }
+        ],
+        "summary": "How the active configuration handles tax, and what the provider says of it",
+        "tags": [
+          "Admin · Billing"
+        ]
+      },
+      "put": {
+        "description": "New checkouts only: a subscription keeps what its own checkout asked of the provider. With `provider_tax`, the provider is asked first whether tax is set up on the account, and the setting is refused when it is not (`TAX_NOT_CONFIGURED_AT_PROVIDER`, `details.missing`), or when the key may not read it (`PROVIDER_CREDENTIALS_INSUFFICIENT`). With `merchant_of_record`, every product Pilo published must carry a tax code the provider accepts (`PRODUCT_TAX_CODE_REQUIRED`). Mapped prices that carry another tax behaviour refuse the change (`TAX_BEHAVIOR_CONFLICT`, `details.catalogPriceIds`) unless `republish` is true: each then gets a provider price Pilo creates with the new behaviour, and the price it replaces keeps serving the subscriptions billed with it.",
+        "operationId": "ProviderCatalogAdminController_putTaxHandling",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "taxHandling": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "provider_tax",
+                      "merchant_of_record"
+                    ],
+                    "description": "`none`: nothing is asked of the provider. `provider_tax`: the provider computes tax from the buyer address and collects a business tax id; the SaaS stays the seller. `merchant_of_record`: the provider is the seller and handles tax itself."
+                  },
+                  "priceTaxBehavior": {
+                    "description": "Required with `provider_tax` and `merchant_of_record`, absent with `none`: tax is added to the catalog prices (`exclusive`) or included in them (`inclusive`).",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "exclusive",
+                          "inclusive"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "republish": {
+                    "description": "Publish again the mapped prices that carry another tax behaviour: each gets a provider price Pilo creates, a hand-linked one included (it is left untouched at the provider). Without it, such prices refuse the change (`TAX_BEHAVIOR_CONFLICT`).",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "taxHandling"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "providerConfigurationId": {
+                      "type": "string"
+                    },
+                    "taxHandling": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "provider_tax",
+                        "merchant_of_record"
+                      ]
+                    },
+                    "priceTaxBehavior": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "exclusive",
+                            "inclusive"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "provider": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "READY",
+                            "NOT_CONFIGURED",
+                            "UNKNOWN"
+                          ],
+                          "description": "READY: the account can compute tax. NOT_CONFIGURED: it lacks `missing`. UNKNOWN: the provider cannot tell, is out of reach, or the key may not read it."
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "What the account lacks, in the provider's terms.",
+                          "example": [
+                            "head_office"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "missing"
+                      ],
+                      "additionalProperties": false,
+                      "description": "What the provider says about tax on the account, asked now."
+                    },
+                    "conflictingPriceIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Mapped catalog prices that say something else about tax than the setting requires: they are refused at checkout (`PRICE_TAX_BEHAVIOR_MISMATCH`) until published again."
+                    }
+                  },
+                  "required": [
+                    "providerConfigurationId",
+                    "taxHandling",
+                    "priceTaxBehavior",
+                    "provider",
+                    "conflictingPriceIds"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "A provider of the instance failed (for example the SMTP server).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.configure"
+            ]
+          }
+        ],
+        "summary": "Choose how the active configuration handles tax on new checkouts",
+        "tags": [
+          "Admin · Billing"
+        ]
+      }
+    },
+    "/v1/admin/billing/product-tax-codes": {
+      "get": {
+        "description": "The default of the application, the products that have their own, and the codes Pilo knows for the provider.",
+        "operationId": "ProviderCatalogAdminController_productTaxCodes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "stripe"
+                      ]
+                    },
+                    "defaultTaxCode": {
+                      "description": "Given to every published product without a code of its own.",
+                      "example": "txcd_10103001",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "productId": {
+                            "type": "string",
+                            "example": "prd_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                          },
+                          "taxCode": {
+                            "type": "string",
+                            "example": "txcd_10103001"
+                          }
+                        },
+                        "required": [
+                          "productId",
+                          "taxCode"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "known": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "example": "txcd_10103001"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "merchantOfRecordEligible": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "merchantOfRecordEligible"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The codes Pilo knows for this provider, to choose from. Another code of the provider is accepted without a merchant of record."
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "defaultTaxCode",
+                    "products",
+                    "known"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.read"
+            ]
+          }
+        ],
+        "summary": "The product tax codes given to the active configuration's provider",
+        "tags": [
+          "Admin · Billing"
+        ]
+      }
+    },
+    "/v1/admin/billing/product-tax-codes/default": {
+      "put": {
+        "description": "A code the provider cannot take is refused (`PRODUCT_TAX_CODE_INVALID`); with the provider as merchant of record, one that would leave a published product without an eligible code too (`PRODUCT_TAX_CODE_REQUIRED`). The products Pilo published follow.",
+        "operationId": "ProviderCatalogAdminController_putDefaultTaxCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "taxCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The provider's product tax code; null removes it.",
+                    "example": "txcd_10103001"
+                  }
+                },
+                "required": [
+                  "taxCode"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "stripe"
+                      ]
+                    },
+                    "defaultTaxCode": {
+                      "description": "Given to every published product without a code of its own.",
+                      "example": "txcd_10103001",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "productId": {
+                            "type": "string",
+                            "example": "prd_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                          },
+                          "taxCode": {
+                            "type": "string",
+                            "example": "txcd_10103001"
+                          }
+                        },
+                        "required": [
+                          "productId",
+                          "taxCode"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "known": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "example": "txcd_10103001"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "merchantOfRecordEligible": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "merchantOfRecordEligible"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The codes Pilo knows for this provider, to choose from. Another code of the provider is accepted without a merchant of record."
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "defaultTaxCode",
+                    "products",
+                    "known"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.configure"
+            ]
+          }
+        ],
+        "summary": "Set the application's default product tax code",
+        "tags": [
+          "Admin · Billing"
+        ]
+      }
+    },
+    "/v1/admin/billing/product-tax-codes/products/{productId}": {
+      "put": {
+        "description": "null removes it: the default applies again. The published product follows.",
+        "operationId": "ProviderCatalogAdminController_putProductTaxCode",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "prd_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "taxCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The provider's product tax code; null removes it.",
+                    "example": "txcd_10103001"
+                  }
+                },
+                "required": [
+                  "taxCode"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "stripe"
+                      ]
+                    },
+                    "defaultTaxCode": {
+                      "description": "Given to every published product without a code of its own.",
+                      "example": "txcd_10103001",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "productId": {
+                            "type": "string",
+                            "example": "prd_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                          },
+                          "taxCode": {
+                            "type": "string",
+                            "example": "txcd_10103001"
+                          }
+                        },
+                        "required": [
+                          "productId",
+                          "taxCode"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "known": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "example": "txcd_10103001"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "merchantOfRecordEligible": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "name",
+                          "merchantOfRecordEligible"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The codes Pilo knows for this provider, to choose from. Another code of the provider is accepted without a merchant of record."
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "defaultTaxCode",
+                    "products",
+                    "known"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.billing.configure"
+            ]
+          }
+        ],
+        "summary": "Set a catalog product's own product tax code",
+        "tags": [
+          "Admin · Billing"
         ]
       }
     },

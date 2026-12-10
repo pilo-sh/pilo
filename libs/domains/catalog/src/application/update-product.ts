@@ -5,7 +5,12 @@ import {
 } from '../domain/errors.js';
 import type { Metadata, ProductVisibility } from '../domain/catalog.types.js';
 import type { Product } from '../domain/product.js';
-import type { Clock, ProductGroupRepository, ProductRepository } from './catalog.types.js';
+import type {
+  Clock,
+  ProductChanges,
+  ProductGroupRepository,
+  ProductRepository,
+} from './catalog.types.js';
 
 // Renames a product, stops offering it (existing customers keep it), replaces its metadata, or
 // moves a product never sold to another group.
@@ -14,6 +19,7 @@ export class UpdateProduct {
     private readonly products: ProductRepository,
     private readonly groups: ProductGroupRepository,
     private readonly clock: Clock = () => new Date(),
+    private readonly changes?: ProductChanges,
   ) {}
 
   async execute(input: {
@@ -43,6 +49,7 @@ export class UpdateProduct {
     }
     product.change(input, now);
     await this.products.save(product);
+    await this.changes?.productChanged(product.id);
     return product;
   }
 }

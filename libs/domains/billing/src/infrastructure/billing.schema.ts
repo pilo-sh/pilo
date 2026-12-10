@@ -30,6 +30,10 @@ import type {
   SubscriptionEndReason,
   RevenueEntryKind,
   DiscountDuration,
+  PriceMappingOrigin,
+  PriceTaxBehavior,
+  ProviderPriceTaxBehavior,
+  TaxHandling,
 } from '../domain/billing.types.js';
 import {
   BILLING_CONSTRAINTS,
@@ -81,6 +85,9 @@ export const billingProviderConfigurations = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     deactivatedAt: timestamp('deactivated_at', { withTimezone: true }),
     retiredAt: timestamp('retired_at', { withTimezone: true }),
+    // How its new checkouts handle tax (#437); existing rows ask nothing of the provider.
+    taxHandling: text('tax_handling').$type<TaxHandling>().notNull().default('none'),
+    priceTaxBehavior: text('price_tax_behavior').$type<PriceTaxBehavior>(),
   },
   // One active configuration at most per application, whatever it does (#324).
   (table) => [
@@ -92,6 +99,11 @@ export const billingProviderConfigurations = pgTable(
     check(
       BILLING_CONSTRAINTS.retiredConfigurationCheck,
       sql`(${table.retiredAt} is null and ${table.apiSecret} is not null and ${table.webhookSecret} is not null) or (${table.retiredAt} is not null and ${table.apiSecret} is null and ${table.webhookSecret} is null and not ${table.active})`,
+    ),
+    // Prices say whether tax is added or included exactly when tax is handled.
+    check(
+      BILLING_CONSTRAINTS.configurationTaxCheck,
+      sql`(${table.taxHandling} = 'none') = (${table.priceTaxBehavior} is null)`,
     ),
     // The rows of the current application only (#324).
     pgPolicy('billing_provider_configurations_application', {
@@ -145,6 +157,10 @@ export const billingPriceMappings = pgTable(
       .notNull()
       .references(() => billingProviderConfigurations.id),
     externalPriceId: text('external_price_id').notNull(),
+    // Existing rows were linked by hand (#437).
+    origin: text('origin').$type<PriceMappingOrigin>().notNull().default('MANUAL'),
+    // What the provider's price says about tax; null until Pilo read it.
+    taxBehavior: text('tax_behavior').$type<ProviderPriceTaxBehavior>(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
   },
   (table) => [
@@ -154,6 +170,87 @@ export const billingPriceMappings = pgTable(
     }),
     // The rows of the current application only (#324).
     pgPolicy('billing_price_mappings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+// The provider prices a catalog price was mapped to before its mapping was replaced (#437):
+// subscriptions still billed with one keep resolving to their catalog price.
+export const billingRetiredPriceMappings = pgTable(
+  'billing_retired_price_mappings',
+  {
+    applicationId: applicationId(),
+    providerConfigurationId: text('provider_configuration_id')
+      .notNull()
+      .references(() => billingProviderConfigurations.id),
+    externalPriceId: text('external_price_id').notNull(),
+    catalogPriceId: text('catalog_price_id').notNull(),
+    origin: text('origin').$type<PriceMappingOrigin>().notNull(),
+    retiredAt: timestamp('retired_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: BILLING_CONSTRAINTS.retiredMappingPrimaryKey,
+      columns: [table.providerConfigurationId, table.externalPriceId, table.catalogPriceId],
+    }),
+    pgPolicy('billing_retired_price_mappings_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+// The provider products Pilo created for catalog products (#437), per configuration. Catalog
+// products are referenced by id, without a foreign key across domains.
+export const billingProviderProducts = pgTable(
+  'billing_provider_products',
+  {
+    catalogProductId: text('catalog_product_id').notNull(),
+    applicationId: applicationId(),
+    providerConfigurationId: text('provider_configuration_id')
+      .notNull()
+      .references(() => billingProviderConfigurations.id),
+    externalProductId: text('external_product_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: BILLING_CONSTRAINTS.providerProductPrimaryKey,
+      columns: [table.catalogProductId, table.providerConfigurationId],
+    }),
+    pgPolicy('billing_provider_products_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+// How a provider classifies the application's products for tax (#437): the default of a
+// provider (no product), and a product's own. The catalog never learns about providers.
+export const billingProductTaxCodes = pgTable(
+  'billing_product_tax_codes',
+  {
+    id: text('id').primaryKey(),
+    applicationId: applicationId(),
+    provider: text('provider').$type<BillingProviderName>().notNull(),
+    catalogProductId: text('catalog_product_id'),
+    taxCode: text('tax_code').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex(BILLING_CONSTRAINTS.uniqueDefaultTaxCode)
+      .on(table.applicationId, table.provider)
+      .where(sql`${table.catalogProductId} is null`),
+    uniqueIndex(BILLING_CONSTRAINTS.uniqueProductTaxCode)
+      .on(table.applicationId, table.provider, table.catalogProductId)
+      .where(sql`${table.catalogProductId} is not null`),
+    pgPolicy('billing_product_tax_codes_application', {
       for: 'all',
       using: sameApplication(table.applicationId),
       withCheck: sameApplication(table.applicationId),
@@ -394,6 +491,11 @@ export const billingCheckouts = pgTable(
     discountAmount: integer('discount_amount').notNull().default(0),
     // Days of free trial the subscription starts with (#240); the amount is then 0.
     trialDays: integer('trial_days'),
+    // The configuration's tax handling when the checkout was created, and the tax the provider
+    // computed, known once paid (#437). Existing rows asked nothing of the provider.
+    taxHandling: text('tax_handling').$type<TaxHandling>().notNull().default('none'),
+    priceTaxBehavior: text('price_tax_behavior').$type<PriceTaxBehavior>(),
+    taxAmount: integer('tax_amount').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
@@ -619,7 +721,9 @@ export const billingRevenueEntries = pgTable(
     ),
     billingPurchaseId: text('billing_purchase_id').references(() => billingPurchases.id),
     currency: text('currency').notNull(),
+    // Net of tax; the tax collected with it is kept apart (#437).
     collected: integer('collected').notNull(),
+    tax: integer('tax').notNull().default(0),
     mrrChange: integer('mrr_change').notNull(),
     externalInvoiceId: text('external_invoice_id'),
     deduplicationKey: text('deduplication_key').notNull(),

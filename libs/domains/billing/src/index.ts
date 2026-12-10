@@ -4,6 +4,7 @@ export {
   BILLING_CATALOG_PRICES,
   BILLING_CATALOG_OFFERS,
   BILLING_CATALOG_PRODUCTS,
+  BILLING_CATALOG_PUBLICATIONS,
   BILLING_CATALOG_FULFILMENT,
   BILLING_CATALOG_SALES,
   BILLING_CUSTOMER_DIRECTORY,
@@ -17,11 +18,14 @@ export { ListPastDueSubscriptions } from './application/list-past-due-subscripti
 export { ListOrganizationMrr } from './application/list-organization-mrr.js';
 export { ListSubscriptionProviders } from './application/list-subscription-providers.js';
 export { ListSubscriptionDiscounts } from './application/list-subscription-discounts.js';
+export { RequestProviderProductSync } from './application/sync-provider-product.js';
 export type {
   CatalogPrices as BillingCatalogPrices,
   CatalogOffer as BillingCatalogOffer,
   CatalogOffers as BillingCatalogOffers,
   CatalogProducts as BillingCatalogProducts,
+  CatalogPublications as BillingCatalogPublications,
+  PublishableProduct as BillingPublishableProduct,
   CatalogFulfilment as BillingCatalogFulfilment,
   CatalogChange as BillingCatalogChange,
   CatalogSale as BillingCatalogSale,

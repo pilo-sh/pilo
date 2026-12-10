@@ -29,10 +29,16 @@ import {
   ProviderPriceNotMappedError,
   BillingPortalNotConfiguredError,
   NoBillingCustomerError,
+  PriceNotRepresentableError,
+  ProviderObjectConflictError,
+  ProductTaxCodeInvalidError,
+  PriceTaxBehaviorMismatchError,
+  ProductTaxCodeRequiredError,
 } from '../domain/errors.js';
 import type {
   PaymentGraceJob,
   ProcessWebhookEventJob,
+  SyncProviderProductJob,
   SyncSubscriptionJob,
 } from './billing.types.js';
 
@@ -42,11 +48,15 @@ export const PRICE_MAPPING_REPOSITORY = Symbol('PRICE_MAPPING_REPOSITORY');
 export const DISCOUNT_REPOSITORY = Symbol('DISCOUNT_REPOSITORY');
 export const CHECKOUT_LINK_REPOSITORY = Symbol('CHECKOUT_LINK_REPOSITORY');
 export const WEBHOOK_EVENT_REPOSITORY = Symbol('WEBHOOK_EVENT_REPOSITORY');
+export const PROVIDER_PRODUCT_REPOSITORY = Symbol('PROVIDER_PRODUCT_REPOSITORY');
+export const PRODUCT_TAX_CODE_REPOSITORY = Symbol('PRODUCT_TAX_CODE_REPOSITORY');
 export const BILLING_PROVIDERS_REGISTRY = Symbol('BILLING_PROVIDERS_REGISTRY');
 
 // Ports implemented by apps/api with the catalog, identity and organizations domains.
 export const BILLING_CATALOG_PRICES = Symbol('BILLING_CATALOG_PRICES');
 export const BILLING_CATALOG_PRODUCTS = Symbol('BILLING_CATALOG_PRODUCTS');
+// The catalog's products and prices as a provider is told about them (#437).
+export const BILLING_CATALOG_PUBLICATIONS = Symbol('BILLING_CATALOG_PUBLICATIONS');
 // The catalog's description of a price, for checkout links (ADR-017 § 4).
 export const BILLING_CATALOG_OFFERS = Symbol('BILLING_CATALOG_OFFERS');
 export const BILLING_CATALOG_SALES = Symbol('BILLING_CATALOG_SALES');
@@ -106,6 +116,9 @@ export const BILLING_TRUSTED_ERRORS: readonly TrustedErrorClass[] = [
   ProviderPriceNotMappedError,
   BillingPortalNotConfiguredError,
   NoBillingCustomerError,
+  PriceNotRepresentableError,
+  ProviderObjectConflictError,
+  ProductTaxCodeInvalidError,
 ];
 
 export const PROCESS_WEBHOOK_EVENT_JOB: JobDefinition<ProcessWebhookEventJob> = {
@@ -139,3 +152,28 @@ export const SYNC_SUBSCRIPTION_JOB: JobDefinition<SyncSubscriptionJob> = {
   expireInSeconds: 120,
   trustedErrors: BILLING_TRUSTED_ERRORS,
 };
+
+// Brings what Pilo published at the provider for one catalog product to what the catalog says
+// now (#437): its name, description, tax code and availability, and the availability of its
+// prices. Enqueued when the catalog or a tax code changes; it re-reads the catalog, so a late
+// or repeated job converges to the same provider objects.
+export const SYNC_PROVIDER_PRODUCT_JOB: JobDefinition<SyncProviderProductJob> = {
+  name: 'billing.sync-provider-product',
+  retryLimit: 8,
+  retryDelaySeconds: 30,
+  retryBackoff: true,
+  expireInSeconds: 120,
+  trustedErrors: BILLING_TRUSTED_ERRORS,
+};
+
+// What stops the publication of one price without saying anything of the others: the rest of a
+// batch goes on. Credentials the provider refuses, or a provider out of reach, stop the batch.
+export const PUBLICATION_PRICE_ERRORS: readonly (new (...args: never[]) => Error)[] = [
+  PriceMismatchError,
+  PriceTaxBehaviorMismatchError,
+  PriceNotRepresentableError,
+  ProductTaxCodeRequiredError,
+  ProductTaxCodeInvalidError,
+  ProviderObjectConflictError,
+  ProviderPriceNotFoundError,
+];

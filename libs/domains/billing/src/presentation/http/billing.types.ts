@@ -31,6 +31,13 @@ import type {
   salesCheckoutQuerySchema,
   webhookEventResponseSchema,
   webhookEventsQuerySchema,
+  publishPricesSchema,
+  publicationReportResponseSchema,
+  pricePublicationResponseSchema,
+  setTaxHandlingSchema,
+  taxHandlingResponseSchema,
+  setProductTaxCodeSchema,
+  productTaxCodesResponseSchema,
 } from './billing.schemas.js';
 
 export type ConfigureProviderBody = z.output<typeof configureProviderSchema>;
@@ -66,3 +73,11 @@ export type CreateCheckoutLinkBody = z.output<typeof createCheckoutLinkSchema>;
 export type UpdateCheckoutLinkBody = z.output<typeof updateCheckoutLinkSchema>;
 export type CheckoutLinkResponse = z.infer<typeof checkoutLinkResponseSchema>;
 export type ResolvedCheckoutLinkResponse = z.infer<typeof resolvedCheckoutLinkResponseSchema>;
+
+export type PublishPricesBody = z.output<typeof publishPricesSchema>;
+export type PricePublicationResponse = z.infer<typeof pricePublicationResponseSchema>;
+export type PublicationReportResponse = z.infer<typeof publicationReportResponseSchema>;
+export type SetTaxHandlingBody = z.output<typeof setTaxHandlingSchema>;
+export type TaxHandlingResponse = z.infer<typeof taxHandlingResponseSchema>;
+export type SetProductTaxCodeBody = z.output<typeof setProductTaxCodeSchema>;
+export type ProductTaxCodesResponse = z.infer<typeof productTaxCodesResponseSchema>;

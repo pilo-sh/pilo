@@ -5,6 +5,7 @@ export {
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
   CATALOG_PERSON_RESOLVER,
+  CATALOG_PRODUCT_CHANGES,
   CATALOG_SUBSCRIPTION_DISCOUNTS,
   CATALOG_SUBSCRIPTION_PROVIDERS,
 } from './application/catalog.constants.js';
@@ -18,6 +19,8 @@ export type {
   SubscriptionProviders as CatalogSubscriptionProviders,
   SubscriptionDiscounts as CatalogSubscriptionDiscounts,
   SubscriptionDiscountLine as CatalogSubscriptionDiscountLine,
+  ProductChanges as CatalogProductChanges,
+  PublicationDescription as CatalogPublicationDescription,
 } from './application/catalog.types.js';
 export { CATALOG_EVENT_WRITER } from './infrastructure/catalog.constants.js';
 export type { CatalogEventWriter } from './infrastructure/catalog.types.js';
@@ -26,6 +29,7 @@ export { CatalogModule } from './catalog.module.js';
 export { CatalogWorkerModule } from './catalog-worker.module.js';
 export { FindPrice } from './application/find-price.js';
 export { DescribeOffer } from './application/describe-offer.js';
+export { DescribePublication } from './application/describe-publication.js';
 export { FindProducts } from './application/find-products.js';
 export { DescribeCustomersCommerce } from './application/describe-customers-commerce.js';
 export { PrepareBillingChange } from './application/prepare-billing-change.js';

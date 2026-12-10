@@ -32,6 +32,11 @@ export const BILLING_CONSTRAINTS = {
   checkoutDiscountCheck: 'billing_checkouts_discount_check',
   subscriptionDiscountCheck: 'billing_subscriptions_discount_check',
   uniqueCheckoutLinkToken: 'billing_checkout_links_token_unique',
+  configurationTaxCheck: 'billing_provider_configurations_tax_check',
+  retiredMappingPrimaryKey: 'billing_retired_price_mappings_pk',
+  providerProductPrimaryKey: 'billing_provider_products_pk',
+  uniqueDefaultTaxCode: 'billing_product_tax_codes_default_unique',
+  uniqueProductTaxCode: 'billing_product_tax_codes_product_unique',
 } as const;
 
 export const BILLING_POLICIES = {

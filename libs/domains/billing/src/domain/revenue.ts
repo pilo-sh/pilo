@@ -66,13 +66,14 @@ export function subscriptionRevenue(input: {
       RevenueEntryDraft,
       'kind' | 'currency' | 'collected' | 'mrrChange' | 'deduplicationKey'
     > &
-      Partial<Pick<RevenueEntryDraft, 'externalInvoiceId'>>,
+      Partial<Pick<RevenueEntryDraft, 'externalInvoiceId' | 'tax'>>,
   ): RevenueEntryDraft => ({
     organizationId: after.organizationId,
     providerConfigurationId: after.providerConfigurationId,
     billingSubscriptionId: after.id,
     billingPurchaseId: null,
     externalInvoiceId: null,
+    tax: 0,
     occurredAt: now,
     ...fields,
   });
@@ -153,7 +154,9 @@ export function subscriptionRevenue(input: {
       entry({
         kind: 'SUBSCRIPTION_PAID',
         currency: invoice.currency,
-        collected: invoice.amountPaid,
+        // Net of the tax the provider put on the invoice: tax is never revenue (#437).
+        collected: Math.max(0, invoice.amountPaid - invoice.taxAmount),
+        tax: Math.min(invoice.taxAmount, invoice.amountPaid),
         mrrChange: 0,
         externalInvoiceId: invoice.externalInvoiceId,
         deduplicationKey: `invoice:${invoice.externalInvoiceId}`,
