@@ -15,6 +15,7 @@ import { DeleteProductGroup } from './application/delete-product-group.js';
 import { DeleteProductTranslation } from './application/delete-product-translation.js';
 import { DescribeOrganizationCommerce } from './application/describe-organization-commerce.js';
 import { DescribeOffer } from './application/describe-offer.js';
+import { DescribePublication } from './application/describe-publication.js';
 import { FindPrice } from './application/find-price.js';
 import { FindProducts } from './application/find-products.js';
 import { ListSalesPurchases } from './application/list-sales-purchases.js';
@@ -47,6 +48,7 @@ import {
   CATALOG_CUSTOMER_DIRECTORY,
   CATALOG_ORGANIZATION_DIRECTORY,
   CATALOG_PAYMENT_HEALTH,
+  CATALOG_PRODUCT_CHANGES,
   CUSTOMER_COMMERCE_READER,
   CATALOG_SUBSCRIPTION_DISCOUNTS,
   CATALOG_SUBSCRIPTION_PROVIDERS,
@@ -71,6 +73,7 @@ import type {
   CustomerDirectory,
   OrganizationDirectory,
   PaymentHealth,
+  ProductChanges,
   CustomerCommerceReader,
   SubscriptionDiscounts,
   SubscriptionProviders,
@@ -201,20 +204,27 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     },
     {
       provide: UpdateProduct,
-      useFactory: (products: ProductRepository, groups: ProductGroupRepository) =>
-        new UpdateProduct(products, groups),
-      inject: [PRODUCT_REPOSITORY, PRODUCT_GROUP_REPOSITORY],
+      useFactory: (
+        products: ProductRepository,
+        groups: ProductGroupRepository,
+        changes: ProductChanges,
+      ) => new UpdateProduct(products, groups, undefined, changes),
+      inject: [PRODUCT_REPOSITORY, PRODUCT_GROUP_REPOSITORY, CATALOG_PRODUCT_CHANGES],
     },
     {
       provide: DeleteProduct,
-      useFactory: (products: ProductRepository) => new DeleteProduct(products),
-      inject: [PRODUCT_REPOSITORY],
+      useFactory: (products: ProductRepository, changes: ProductChanges) =>
+        new DeleteProduct(products, changes),
+      inject: [PRODUCT_REPOSITORY, CATALOG_PRODUCT_CHANGES],
     },
     {
       provide: PublishRevision,
-      useFactory: (products: ProductRepository, revisions: ProductRevisionRepository) =>
-        new PublishRevision(products, revisions),
-      inject: [PRODUCT_REPOSITORY, PRODUCT_REVISION_REPOSITORY],
+      useFactory: (
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
+        changes: ProductChanges,
+      ) => new PublishRevision(products, revisions, undefined, changes),
+      inject: [PRODUCT_REPOSITORY, PRODUCT_REVISION_REPOSITORY, CATALOG_PRODUCT_CHANGES],
     },
     {
       provide: PreviewRevisionMigration,
@@ -252,9 +262,9 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     },
     {
       provide: UpdatePrice,
-      useFactory: (prices: PriceRepository, markets: MarketRepository) =>
-        new UpdatePrice(prices, markets),
-      inject: [PRICE_REPOSITORY, MARKET_REPOSITORY],
+      useFactory: (prices: PriceRepository, markets: MarketRepository, changes: ProductChanges) =>
+        new UpdatePrice(prices, markets, undefined, changes),
+      inject: [PRICE_REPOSITORY, MARKET_REPOSITORY, CATALOG_PRODUCT_CHANGES],
     },
     {
       provide: GetCatalogSettings,
@@ -314,12 +324,15 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
         revisions: ProductRevisionRepository,
         translations: ProductTranslationRepository,
         settings: CatalogSettingsRepository,
-      ) => new PutProductTranslation(products, revisions, translations, settings),
+        changes: ProductChanges,
+      ) =>
+        new PutProductTranslation(products, revisions, translations, settings, undefined, changes),
       inject: [
         PRODUCT_REPOSITORY,
         PRODUCT_REVISION_REPOSITORY,
         PRODUCT_TRANSLATION_REPOSITORY,
         CATALOG_SETTINGS_REPOSITORY,
+        CATALOG_PRODUCT_CHANGES,
       ],
     },
     {
@@ -328,8 +341,14 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
         products: ProductRepository,
         revisions: ProductRevisionRepository,
         translations: ProductTranslationRepository,
-      ) => new DeleteProductTranslation(products, revisions, translations),
-      inject: [PRODUCT_REPOSITORY, PRODUCT_REVISION_REPOSITORY, PRODUCT_TRANSLATION_REPOSITORY],
+        changes: ProductChanges,
+      ) => new DeleteProductTranslation(products, revisions, translations, changes),
+      inject: [
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
+        PRODUCT_TRANSLATION_REPOSITORY,
+        CATALOG_PRODUCT_CHANGES,
+      ],
     },
     {
       provide: BrowseCatalog,
@@ -451,6 +470,23 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
         markets: MarketRepository,
       ) => new DescribeOffer({ prices, products, markets }),
       inject: [PRICE_REPOSITORY, PRODUCT_REPOSITORY, MARKET_REPOSITORY],
+    },
+    {
+      provide: DescribePublication,
+      useFactory: (
+        products: ProductRepository,
+        revisions: ProductRevisionRepository,
+        translations: ProductTranslationRepository,
+        prices: PriceRepository,
+        settings: CatalogSettingsRepository,
+      ) => new DescribePublication({ products, revisions, translations, prices, settings }),
+      inject: [
+        PRODUCT_REPOSITORY,
+        PRODUCT_REVISION_REPOSITORY,
+        PRODUCT_TRANSLATION_REPOSITORY,
+        PRICE_REPOSITORY,
+        CATALOG_SETTINGS_REPOSITORY,
+      ],
     },
     {
       provide: FindProducts,
@@ -578,6 +614,7 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     ListOrganizationAllocations,
     FindPrice,
     DescribeOffer,
+    DescribePublication,
     FindProducts,
     PrepareBillingChange,
     PrepareBillingSale,

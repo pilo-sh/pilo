@@ -4,6 +4,7 @@ import { ProductNotFoundError } from '../domain/errors.js';
 import { ProductRevision } from '../domain/product-revision.js';
 import type {
   Clock,
+  ProductChanges,
   ProductInput,
   ProductRepository,
   ProductRevisionRepository,
@@ -15,6 +16,7 @@ export class PublishRevision {
     private readonly products: ProductRepository,
     private readonly revisions: ProductRevisionRepository,
     private readonly clock: Clock = () => new Date(),
+    private readonly changes?: ProductChanges,
   ) {}
 
   async execute(input: ProductInput & { productKey: string }): Promise<ProductRevision> {
@@ -36,6 +38,8 @@ export class PublishRevision {
     });
     product.publishRevision(revision.number, now);
     await this.revisions.publish(product, revision);
+    // The new revision has its own translations: what describes the product may change.
+    await this.changes?.productChanged(product.id);
     return revision;
   }
 }

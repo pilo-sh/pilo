@@ -3,6 +3,7 @@ import { ProductTranslation } from '../domain/product-translation.js';
 import type {
   CatalogSettingsRepository,
   Clock,
+  ProductChanges,
   ProductRepository,
   ProductRevisionRepository,
   ProductTranslationRepository,
@@ -17,6 +18,7 @@ export class PutProductTranslation {
     private readonly translations: ProductTranslationRepository,
     private readonly settings: CatalogSettingsRepository,
     private readonly clock: Clock = () => new Date(),
+    private readonly changes?: ProductChanges,
   ) {}
 
   async execute(input: TranslationWrite): Promise<ProductTranslation> {
@@ -36,6 +38,7 @@ export class PutProductTranslation {
       now: this.clock(),
     });
     await this.translations.put(translation);
+    await this.changes?.productChanged(product.id);
     return translation;
   }
 }

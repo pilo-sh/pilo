@@ -4,6 +4,7 @@ import {
   TranslationNotFoundError,
 } from '../domain/errors.js';
 import type {
+  ProductChanges,
   ProductRepository,
   ProductRevisionRepository,
   ProductTranslationRepository,
@@ -15,6 +16,7 @@ export class DeleteProductTranslation {
     private readonly products: ProductRepository,
     private readonly revisions: ProductRevisionRepository,
     private readonly translations: ProductTranslationRepository,
+    private readonly changes?: ProductChanges,
   ) {}
 
   async execute(input: TranslationInput): Promise<void> {
@@ -29,5 +31,6 @@ export class DeleteProductTranslation {
     if (!(await this.translations.delete(revision.id, input.locale))) {
       throw new TranslationNotFoundError();
     }
+    await this.changes?.productChanged(product.id);
   }
 }

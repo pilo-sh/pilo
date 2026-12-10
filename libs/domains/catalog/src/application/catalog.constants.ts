@@ -15,6 +15,8 @@ export const CATALOG_PAYMENT_HEALTH = Symbol('CATALOG_PAYMENT_HEALTH');
 export const CUSTOMER_COMMERCE_READER = Symbol('CUSTOMER_COMMERCE_READER');
 export const CATALOG_SUBSCRIPTION_PROVIDERS = Symbol('CATALOG_SUBSCRIPTION_PROVIDERS');
 export const CATALOG_SUBSCRIPTION_DISCOUNTS = Symbol('CATALOG_SUBSCRIPTION_DISCOUNTS');
+// Told when a product or one of its prices changed (billing mirrors them at its provider).
+export const CATALOG_PRODUCT_CHANGES = Symbol('CATALOG_PRODUCT_CHANGES');
 
 // The admin's Sales lists.
 export const SALES_LIST_LIMITS = { default: 50, max: 100 } as const;

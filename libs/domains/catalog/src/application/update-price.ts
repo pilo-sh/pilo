@@ -1,7 +1,13 @@
 import { PriceNotFoundError } from '../domain/errors.js';
 import { assertCadenceFree } from './price-cadence.js';
 import type { Metadata } from '../domain/catalog.types.js';
-import type { Clock, MarketRepository, PriceRepository, PriceView } from './catalog.types.js';
+import type {
+  Clock,
+  MarketRepository,
+  PriceRepository,
+  PriceView,
+  ProductChanges,
+} from './catalog.types.js';
 
 // Prices are immutable: only their availability, their metadata and their trial change.
 export class UpdatePrice {
@@ -9,6 +15,7 @@ export class UpdatePrice {
     private readonly prices: PriceRepository,
     private readonly markets: MarketRepository,
     private readonly clock: Clock = () => new Date(),
+    private readonly changes?: ProductChanges,
   ) {}
 
   async execute(input: {
@@ -35,6 +42,7 @@ export class UpdatePrice {
       price.setMetadata(input.metadata, now);
     }
     await this.prices.save(price);
+    await this.changes?.productChanged(price.productId);
     return { price, market: price.marketId ? await this.markets.findById(price.marketId) : null };
   }
 }

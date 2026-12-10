@@ -25,6 +25,7 @@ import type {
   TranslationContent,
   Metadata,
   ProductVisibility,
+  PriceState,
 } from '../domain/catalog.types.js';
 import type { ProductRevision } from '../domain/product-revision.js';
 import type { Product } from '../domain/product.js';
@@ -728,4 +729,21 @@ export interface AdminCommerceView extends Omit<OrganizationCatalogView, 'subscr
 export interface DueSubscriptionsSweep {
   synced: number;
   failed: { organizationId: string; error: unknown }[];
+}
+
+// A product as a payment provider is told about it, with every price of it (billing publishes
+// the catalog to its provider through this, #437): the name and description buyers read, from
+// the current revision's translation in the instance's default locale when it has one.
+export interface PublicationDescription {
+  productId: string;
+  name: string;
+  description: string | null;
+  active: boolean;
+  prices: PriceState[];
+}
+
+// Told when a product, one of its prices or what describes it changed: other domains that
+// mirror the catalog elsewhere (billing, at its provider) follow. apps/api implements it.
+export interface ProductChanges {
+  productChanged(productId: string): Promise<void>;
 }
