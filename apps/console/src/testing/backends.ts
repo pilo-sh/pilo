@@ -40,7 +40,47 @@ function accountOf(developer: StubDeveloper) {
     email: developer.email,
     firstName: developer.firstName,
     pendingEmail: developer.pendingEmail,
+    twoFactor: developer.twoFactor,
   };
+}
+
+const TWO_FACTOR_EXPIRES_AT = '2026-12-10T12:05:00.000Z';
+const TWO_FACTOR_MAX_MISSES = 5;
+
+// A sign-in the second factor protects: the platform keeps it in its cookie, no session yet.
+function twoFactorRequired(backends: Backends, developer: StubDeveloper): StubAnswer {
+  backends.twoFactorPending = developer;
+  backends.twoFactorMisses = 0;
+  return answer(403, {
+    code: 'two_factor_required',
+    message: 'stub: two_factor_required',
+    expiresAt: TWO_FACTOR_EXPIRES_AT,
+  });
+}
+
+function recoveryCodes(round: number): string[] {
+  return Array.from({ length: 10 }, (_, index) => `R${round}AAA-${String(index).padStart(5, '0')}`);
+}
+
+// Whether the second factor sent is the account's: its app code, or a recovery code, used once.
+function factorMatches(developer: StubDeveloper, body: Record<string, unknown>): boolean {
+  if (typeof body['code'] === 'string') return body['code'] === developer.totp;
+  const typed = text(body['recoveryCode']).toUpperCase().replace('-', '');
+  const recovery = `${typed.slice(0, 5)}-${typed.slice(5)}`;
+  const at = developer.recoveryCodes.indexOf(recovery);
+  if (at < 0) return false;
+  developer.recoveryCodes.splice(at, 1);
+  return true;
+}
+
+// Exactly one of `code` (six digits) or `recoveryCode` (XXXXX-XXXXX, the dash optional).
+function oneFactor(body: Record<string, unknown>): boolean {
+  const code = typeof body['code'] === 'string';
+  const recovery = typeof body['recoveryCode'] === 'string';
+  if (code === recovery) return false;
+  return code
+    ? /^\d{6}$/.test(text(body['code']))
+    : /^[A-Z0-9]{5}-?[A-Z0-9]{5}$/i.test(text(body['recoveryCode']));
 }
 
 function text(value: unknown): string {
@@ -98,6 +138,10 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
         code: '123456',
         pendingEmail: null,
         identities: [],
+        twoFactor: false,
+        totp: '246810',
+        recoveryCodes: [],
+        twoFactorSetup: false,
       });
       return answer(202, { email, retryAfter });
     }
@@ -123,8 +167,39 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       );
       if (!known) return refusal(401, 'invalid_credentials');
       if (known.blocked) return refusal(403, 'blocked');
+      if (known.twoFactor) return twoFactorRequired(backends, known);
+      // A sign-in that worked ends any attempt still waiting; a refused one leaves it.
+      backends.twoFactorPending = null;
       backends.platformSession = known;
       return answer(200, { account: accountOf(known) });
+    }
+    case 'GET /sign-in/two-factor':
+      return backends.twoFactorPending
+        ? answer(200, { expiresAt: TWO_FACTOR_EXPIRES_AT })
+        : refusal(401, 'two_factor_expired');
+    case 'POST /sign-in/two-factor': {
+      const waiting = backends.twoFactorPending;
+      if (!waiting) return refusal(401, 'two_factor_expired');
+      if (!oneFactor(body)) return refusal(422, 'invalid');
+      if (waiting.blocked) return refusal(403, 'blocked');
+      const recovery = typeof body['recoveryCode'] === 'string';
+      if (!factorMatches(waiting, body)) {
+        backends.twoFactorMisses += 1;
+        const left = TWO_FACTOR_MAX_MISSES - backends.twoFactorMisses;
+        // The last try ends the attempt: the next read of it answers two_factor_expired.
+        if (left <= 0) backends.twoFactorPending = null;
+        return answer(422, {
+          code: 'invalid_code',
+          message: 'stub',
+          remainingAttempts: Math.max(left, 0),
+        });
+      }
+      backends.twoFactorPending = null;
+      backends.platformSession = waiting;
+      return answer(200, {
+        account: accountOf(waiting),
+        recoveryCodesRemaining: recovery ? waiting.recoveryCodes.length : null,
+      });
     }
     case 'GET /account/identities':
       return developer
@@ -153,6 +228,8 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       if (newPassword.length < 8) return refusal(422, 'invalid');
       known.password = newPassword;
       backends.resetLinks.delete(text(body['token']));
+      // The password is changed; the second factor still opens the session.
+      if (known.twoFactor) return twoFactorRequired(backends, known);
       backends.platformSession = known;
       return answer(200, { account: accountOf(known) });
     }
@@ -264,6 +341,59 @@ function applicationDeletion(
   return answer(204);
 }
 
+// The developer's second factor (docs/CONSOLE_PLATFORM.md → Two-factor).
+function twoFactorAnswer(
+  developer: StubDeveloper,
+  route: string,
+  body: Record<string, unknown>,
+): StubAnswer {
+  const wrongPassword = body['password'] !== developer.password;
+  if (text(body['password']).length > 128) return refusal(422, 'invalid');
+  switch (route) {
+    case 'POST /account/two-factor/setup':
+      if (!developer.password) return refusal(409, 'password_not_set');
+      if (developer.twoFactor) return refusal(409, 'two_factor_enabled');
+      if (wrongPassword) return refusal(422, 'invalid_password');
+      developer.twoFactorSetup = true;
+      return answer(200, {
+        secret: 'JBSWY3DPEHPK3PXP',
+        otpauthUrl: `otpauth://totp/Pilo:${developer.email}?secret=JBSWY3DPEHPK3PXP&issuer=Pilo`,
+        qrSvg:
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>',
+      });
+    case 'POST /account/two-factor/enable':
+      if (!/^\d{6}$/.test(text(body['code']))) return refusal(422, 'invalid');
+      if (developer.twoFactor) return refusal(409, 'two_factor_enabled');
+      if (!developer.twoFactorSetup) return refusal(409, 'two_factor_setup_not_started');
+      if (body['code'] !== developer.totp) {
+        return answer(422, { code: 'invalid_code', message: 'stub', remainingAttempts: 4 });
+      }
+      developer.twoFactor = true;
+      developer.twoFactorSetup = false;
+      developer.recoveryCodes = recoveryCodes(1);
+      return answer(200, { recoveryCodes: developer.recoveryCodes });
+    case 'POST /account/two-factor/recovery-codes':
+      if (!developer.password) return refusal(409, 'password_not_set');
+      if (!developer.twoFactor) return refusal(409, 'two_factor_disabled');
+      if (wrongPassword) return refusal(422, 'invalid_password');
+      developer.recoveryCodes = recoveryCodes(2);
+      return answer(200, { recoveryCodes: developer.recoveryCodes });
+    case 'POST /account/two-factor/disable':
+      if (!developer.password) return refusal(409, 'password_not_set');
+      if (!developer.twoFactor) return refusal(409, 'two_factor_disabled');
+      if (wrongPassword) return refusal(422, 'invalid_password');
+      if (!oneFactor(body)) return refusal(422, 'invalid');
+      if (!factorMatches(developer, body)) {
+        return answer(422, { code: 'invalid_code', message: 'stub', remainingAttempts: 4 });
+      }
+      developer.twoFactor = false;
+      developer.recoveryCodes = [];
+      return answer(204);
+    default:
+      return refusal(404, 'not_found');
+  }
+}
+
 // Whether another account took the address the developer waits for: the change is then dropped.
 function taken(backends: Backends, developer: StubDeveloper): boolean {
   const pending = developer.pendingEmail;
@@ -282,6 +412,7 @@ function accountAnswer(
   body: Record<string, unknown>,
   retryAfter: number,
 ): StubAnswer {
+  if (route.startsWith('POST /account/two-factor/')) return twoFactorAnswer(developer, route, body);
   switch (route) {
     case 'PATCH /account': {
       const firstName = text(body['firstName']).trim();
@@ -472,6 +603,10 @@ export function createBackends(options: BackendsOptions = {}): Backends {
         code: '123456',
         pendingEmail: null,
         identities: [],
+        twoFactor: false,
+        totp: '246810',
+        recoveryCodes: [],
+        twoFactorSetup: false,
       } satisfies StubDeveloper,
       developer,
     ),
@@ -521,6 +656,8 @@ export function createBackends(options: BackendsOptions = {}): Backends {
     tokens: new Map(),
     resetLinks: new Map(),
     oauthProviders: [],
+    twoFactorPending: null,
+    twoFactorMisses: 0,
     fail(route, failure, times = Infinity) {
       failures.set(route, { failure, times });
     },

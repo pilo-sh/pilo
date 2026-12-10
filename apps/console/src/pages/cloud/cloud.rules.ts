@@ -7,12 +7,15 @@ import {
   RETURN_TO_MAX_LENGTH,
   SLUG_MAX_LENGTH,
   SLUG_PATTERN,
+  TWO_FACTOR_ENDS,
 } from './cloud.constants';
 import type {
   LinkError,
   LinkReturn,
   OAuthError,
   OAuthSignInState,
+  TwoFactorEnd,
+  TwoFactorSignInState,
   VerifyState,
   Wait,
 } from './cloud.types';
@@ -101,5 +104,15 @@ export function returnToOf(path: string): string | undefined {
     path.length <= RETURN_TO_MAX_LENGTH &&
     !RETURN_TO_FORBIDDEN.test(path)
     ? path
+    : undefined;
+}
+
+// How a second factor ended without a session, from the sign-in's history state: only the
+// console's own words.
+export function twoFactorStateOf(state: unknown): TwoFactorEnd | undefined {
+  if (typeof state !== 'object' || state === null) return undefined;
+  const end = (state as Partial<TwoFactorSignInState>).twoFactor;
+  return typeof end === 'string' && (TWO_FACTOR_ENDS as readonly string[]).includes(end)
+    ? end
     : undefined;
 }

@@ -9,6 +9,8 @@ export interface PlatformAccount {
   firstName: string;
   // A new address waiting for its code (POST /account/email), or null.
   pendingEmail: string | null;
+  // Whether a second factor protects the sign-in.
+  twoFactor: boolean;
 }
 
 // An application only the developer owns: deleting their account waits for it to go (sole_owner).
@@ -80,6 +82,8 @@ export interface PlatformFailure {
   retryAfter?: number;
   // The applications only the developer owns (sole_owner).
   applications?: PlatformOwnedApplication[];
+  // The codes left before the sign-in or the change is locked (invalid_code).
+  remainingAttempts?: number;
 }
 
 export type PlatformMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -115,4 +119,21 @@ export interface PlatformSignInMethods {
 export interface PlatformLinkInput {
   password?: string;
   returnTo: string;
+}
+
+// A second factor at sign-in: the app's 6-digit code, or one of the recovery codes.
+export type PlatformSecondFactor = { code: string } | { recoveryCode: string };
+
+// A sign-in finished with its second factor. `recoveryCodesRemaining` is null after an app code.
+export interface PlatformTwoFactorSignIn {
+  account: PlatformAccount;
+  recoveryCodesRemaining: number | null;
+}
+
+// Turning the second factor on: the secret for an authenticator app, as a key, an otpauth link
+// and a QR code (a standalone SVG document the platform draws).
+export interface PlatformTwoFactorSetup {
+  secret: string;
+  otpauthUrl: string;
+  qrSvg: string;
 }

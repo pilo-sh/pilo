@@ -10,11 +10,11 @@ import { EmailCard } from './EmailCard';
 import { ExpiredSession } from './ExpiredSession';
 import { PasswordCard } from './PasswordCard';
 import { SignInMethodsCard } from './SignInMethodsCard';
+import { TwoFactorCard } from './TwoFactorCard';
 
 // How the developer signs in, in cloud mode (#416, #430), Polar's Security: their sign-in methods
-// (GitHub, Google, the password), their email, their password. Two-factor comes here once the
-// platform has it. A self-hosted admin's
-// is their password.
+// (GitHub, Google, the password), the second factor, their email, their password. A self-hosted
+// admin's is their password.
 export function SecurityPage() {
   const { t } = useI18n();
   const cloud = useConsoleMode().kind === 'cloud';
@@ -36,6 +36,7 @@ export function SecurityPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <SignInMethodsCard account={account.data} />
+          <TwoFactorCard account={account.data} />
           <EmailCard account={account.data} />
           <PasswordCard />
         </div>

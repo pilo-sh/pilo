@@ -81,6 +81,7 @@ describe('the platform client', () => {
       email: developer.email,
       firstName: 'Ada',
       pendingEmail: null,
+      twoFactor: false,
     });
     expect(await currentAccount(BASE)).toEqual(account);
     expect(await listApplications(BASE)).toEqual([]);

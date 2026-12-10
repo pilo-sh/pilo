@@ -8,6 +8,11 @@ export const PLATFORM_ROUTES = {
   // `:provider` is one of PLATFORM_OAUTH_PROVIDERS.
   oauthStart: '/oauth/:provider/start',
   passwordReset: '/password-reset',
+  twoFactorSignIn: '/sign-in/two-factor',
+  twoFactorSetup: '/account/two-factor/setup',
+  twoFactorEnable: '/account/two-factor/enable',
+  twoFactorRecoveryCodes: '/account/two-factor/recovery-codes',
+  twoFactorDisable: '/account/two-factor/disable',
   passwordResetInspect: '/password-reset/inspect',
   passwordResetComplete: '/password-reset/complete',
   session: '/session',
@@ -53,6 +58,11 @@ export const PLATFORM_FAILURE_REASONS = [
   'already_linked',
   'not_linked',
   'last_sign_in_method',
+  'two_factor_required',
+  'two_factor_expired',
+  'two_factor_enabled',
+  'two_factor_disabled',
+  'two_factor_setup_not_started',
   'unavailable',
 ] as const;
 

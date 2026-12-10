@@ -136,6 +136,26 @@
       "last_sign_in_method": {
         "title": "C’est votre seul moyen de connexion.",
         "hint": "Définissez d’abord un mot de passe (« M’envoyer un lien »), ou reliez un autre fournisseur."
+      },
+      "two_factor_required": {
+        "title": "Un code de double authentification est demandé.",
+        "hint": "Saisissez-le à l’étape suivante."
+      },
+      "two_factor_expired": {
+        "title": "La connexion a expiré.",
+        "hint": "Reconnectez-vous."
+      },
+      "two_factor_enabled": {
+        "title": "La double authentification est déjà activée.",
+        "hint": "Rechargez la page."
+      },
+      "two_factor_disabled": {
+        "title": "La double authentification n’est pas activée.",
+        "hint": "Rechargez la page."
+      },
+      "two_factor_setup_not_started": {
+        "title": "L’activation a expiré.",
+        "hint": "Fermez cette fenêtre et recommencez."
       }
     },
     "account": {
@@ -323,6 +343,80 @@
           "title": "La liaison n’a pas abouti.",
           "hint": "Réessayez dans un instant. Si votre session a expiré entre-temps, reconnectez-vous d’abord."
         }
+      }
+    },
+    "twoFactor": {
+      "appCode": "Code de l’application",
+      "recoveryCode": "Code de secours",
+      "signIn": {
+        "title": "Double authentification",
+        "lead": "Saisissez le code à 6 chiffres de votre application d’authentification.",
+        "recoveryLead": "Saisissez l’un de vos codes de secours. Chacun ne sert qu’une fois.",
+        "submit": "Vérifier",
+        "useRecovery": "Utiliser un code de secours",
+        "useApp": "Utiliser l’application d’authentification",
+        "restart": "Recommencer la connexion",
+        "wrong": "Ce code ne convient pas.",
+        "wrongLeft": "Ce code ne convient pas. Encore un essai. | Ce code ne convient pas. Encore {count} essais.",
+        "lowLead": "Connexion réussie.",
+        "low": "Il vous reste un code de secours. | Il vous reste {count} codes de secours.",
+        "lowHint": "Générez-en de nouveaux dans Compte → Sécurité avant d’en manquer.",
+        "continue": "Continuer"
+      },
+      "ends": {
+        "expired": {
+          "title": "La connexion a expiré.",
+          "hint": "Reconnectez-vous : le code est demandé dans les 5 minutes."
+        },
+        "locked": {
+          "title": "Trop de codes erronés.",
+          "hint": "Cette connexion est fermée. Réessayez dans 15 minutes."
+        }
+      },
+      "card": {
+        "title": "Double authentification",
+        "lead": "Un code demandé à chaque connexion, en plus de votre mot de passe ou de GitHub et Google.",
+        "app": "Application d’authentification",
+        "on": "Activée",
+        "off": "Désactivée",
+        "onHint": "Un code de l’application, ou un code de secours, est demandé à chaque connexion.",
+        "offHint": "Google Authenticator, 1Password, Authy… ou toute application TOTP.",
+        "needPassword": "Définissez d’abord un mot de passe (« M’envoyer un lien » ci-dessus) : il est demandé pour activer la double authentification.",
+        "enable": "Activer",
+        "renew": "Nouveaux codes de secours",
+        "disable": "Désactiver",
+        "turnedOff": "Double authentification désactivée. Vos autres sessions ont été fermées."
+      },
+      "enable": {
+        "title": "Activer la double authentification",
+        "passwordLead": "Confirmez votre mot de passe pour commencer.",
+        "next": "Continuer",
+        "scanLead": "Scannez ce QR code avec votre application d’authentification, ou saisissez la clé, puis entrez le code qu’elle affiche.",
+        "qrAlt": "QR code à scanner avec votre application d’authentification",
+        "secret": "Clé à saisir",
+        "openApp": "Ouvrir dans l’application d’authentification",
+        "verify": "Activer",
+        "codesTitle": "Double authentification activée",
+        "codesLead": "Gardez ces codes de secours en lieu sûr : ils remplacent l’application si vous la perdez, une fois chacun, et ne seront plus affichés. Vos autres sessions ont été fermées."
+      },
+      "renew": {
+        "title": "Nouveaux codes de secours",
+        "lead": "Confirmez votre mot de passe. Vos codes actuels ne fonctionneront plus.",
+        "submit": "Générer",
+        "codesTitle": "Vos nouveaux codes de secours",
+        "codesLead": "Les anciens ne fonctionnent plus. Gardez ceux-ci en lieu sûr : ils ne seront plus affichés."
+      },
+      "disable": {
+        "title": "Désactiver la double authentification ?",
+        "lead": "Votre mot de passe et un code suffisent. Seul votre mot de passe, ou GitHub et Google, protégera ensuite votre compte. Vos autres sessions seront fermées.",
+        "submit": "Désactiver"
+      },
+      "codes": {
+        "label": "Codes de secours",
+        "copy": "Copier les codes",
+        "download": "Télécharger (.txt)",
+        "done": "J’ai mis mes codes de côté",
+        "fileHeader": "Codes de secours Pilo de {email}. Chacun ne sert qu’une fois."
       }
     }
   }

@@ -6,6 +6,9 @@ import {
   PLATFORM_OAUTH_PROVIDERS,
 } from './platform.constants';
 import type {
+  PlatformSecondFactor,
+  PlatformTwoFactorSetup,
+  PlatformTwoFactorSignIn,
   PlatformIdentity,
   PlatformLinkInput,
   PlatformSignInMethods,
@@ -37,12 +40,14 @@ export class PlatformError extends Error implements PlatformFailure {
   readonly reason: PlatformFailureReason;
   readonly retryAfter?: number;
   readonly applications?: PlatformOwnedApplication[];
+  readonly remainingAttempts?: number;
 
   constructor(failure: PlatformFailure) {
     super(failure.reason);
     this.reason = failure.reason;
     if (failure.retryAfter !== undefined) this.retryAfter = failure.retryAfter;
     if (failure.applications !== undefined) this.applications = failure.applications;
+    if (failure.remainingAttempts !== undefined) this.remainingAttempts = failure.remainingAttempts;
   }
 }
 
@@ -76,6 +81,10 @@ function failureOf(response: Response, body: unknown): PlatformFailure {
   // `unavailable` is the console's own word: a platform answering it means nothing more.
   const reason = isReason(code) ? code : isReason(byStatus) ? byStatus : 'unavailable';
   if (reason === 'sole_owner') return { reason, applications: ownedOf(body) };
+  const left = isRecord(body) ? body['remainingAttempts'] : undefined;
+  if (reason === 'invalid_code' && typeof left === 'number' && left >= 0) {
+    return { reason, remainingAttempts: left };
+  }
   const seconds = Number(response.headers.get(PLATFORM_RETRY_AFTER_HEADER));
   return reason === 'too_many_requests' && Number.isFinite(seconds) && seconds > 0
     ? { reason, retryAfter: Math.ceil(seconds) }
@@ -136,6 +145,7 @@ function accountOf(data: unknown): PlatformAccount {
     email: account['email'],
     firstName: account['firstName'],
     pendingEmail: typeof pending === 'string' && pending !== '' ? pending : null,
+    twoFactor: account['twoFactor'] === true,
   };
 }
 
@@ -368,4 +378,70 @@ export async function unlinkIdentity(
   input: { password?: string },
 ): Promise<void> {
   await call(base, 'POST', PLATFORM_ROUTES.identityUnlink.replace(':provider', provider), input);
+}
+
+// Two-factor (docs/CONSOLE_PLATFORM.md → Two-factor). The platform keeps a sign-in waiting for
+// its second factor in its own cookie; the browser never sees its token.
+
+// Until when a sign-in waits for its second factor: two_factor_expired when none does.
+export async function pendingTwoFactor(base: string): Promise<string> {
+  const data = await call(base, 'GET', PLATFORM_ROUTES.twoFactorSignIn);
+  const expiresAt = isRecord(data) ? data['expiresAt'] : undefined;
+  if (typeof expiresAt !== 'string') throw unexpected();
+  return expiresAt;
+}
+
+// Finishes the sign-in with the second factor: the platform opens its session.
+export async function signInWithSecondFactor(
+  base: string,
+  factor: PlatformSecondFactor,
+): Promise<PlatformTwoFactorSignIn> {
+  const data = await call(base, 'POST', PLATFORM_ROUTES.twoFactorSignIn, factor);
+  const left = isRecord(data) ? data['recoveryCodesRemaining'] : undefined;
+  return {
+    account: accountOf(data),
+    recoveryCodesRemaining: typeof left === 'number' ? left : null,
+  };
+}
+
+function recoveryCodesOf(data: unknown): string[] {
+  const codes = isRecord(data) ? data['recoveryCodes'] : undefined;
+  if (!Array.isArray(codes) || !codes.every((one) => typeof one === 'string')) throw unexpected();
+  return codes;
+}
+
+export async function setUpTwoFactor(
+  base: string,
+  password: string,
+): Promise<PlatformTwoFactorSetup> {
+  const data = await call(base, 'POST', PLATFORM_ROUTES.twoFactorSetup, { password });
+  if (
+    !isRecord(data) ||
+    typeof data['secret'] !== 'string' ||
+    typeof data['otpauthUrl'] !== 'string' ||
+    !data['otpauthUrl'].startsWith('otpauth://') ||
+    typeof data['qrSvg'] !== 'string'
+  ) {
+    throw unexpected();
+  }
+  return { secret: data['secret'], otpauthUrl: data['otpauthUrl'], qrSvg: data['qrSvg'] };
+}
+
+// Turns the second factor on with the app's first code: answers the recovery codes, shown once.
+export async function enableTwoFactor(base: string, code: string): Promise<string[]> {
+  return recoveryCodesOf(await call(base, 'POST', PLATFORM_ROUTES.twoFactorEnable, { code }));
+}
+
+// New recovery codes: the old ones stop working.
+export async function renewRecoveryCodes(base: string, password: string): Promise<string[]> {
+  return recoveryCodesOf(
+    await call(base, 'POST', PLATFORM_ROUTES.twoFactorRecoveryCodes, { password }),
+  );
+}
+
+export async function disableTwoFactor(
+  base: string,
+  input: { password: string } & PlatformSecondFactor,
+): Promise<void> {
+  await call(base, 'POST', PLATFORM_ROUTES.twoFactorDisable, input);
 }

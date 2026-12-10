@@ -14,6 +14,7 @@ export const OUTSIDE_APPLICATION: Readonly<Record<ConsoleMode['kind'], readonly 
     ROUTES.passwordForgot,
     ROUTES.passwordReset,
     ROUTES.oauthCallback,
+    ROUTES.twoFactorSignIn,
   ],
 };
 export const NEXT_PARAM = 'next';
@@ -27,6 +28,7 @@ export const ENTRY_ROUTES: readonly RouteName[] = [
   'passwordForgot',
   'passwordReset',
   'oauthCallback',
+  'twoFactorSignIn',
   'newApplication',
   'setup',
 ];

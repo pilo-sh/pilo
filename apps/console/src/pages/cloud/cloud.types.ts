@@ -1,4 +1,4 @@
-import type { LINK_ERRORS, OAUTH_ERRORS } from './cloud.constants';
+import type { LINK_ERRORS, OAUTH_ERRORS, TWO_FACTOR_ENDS } from './cloud.constants';
 import type { PlatformOAuthProvider } from '@/platform/platform.types';
 
 // What the verification page needs from the sign-up before it: carried in the history entry, never
@@ -21,6 +21,13 @@ export type OAuthError = (typeof OAUTH_ERRORS)[number];
 // address already cleaned.
 export interface OAuthSignInState {
   oauthError: OAuthError;
+}
+
+export type TwoFactorEnd = (typeof TWO_FACTOR_ENDS)[number];
+
+// The sign-in's state after a second factor that did not open a session.
+export interface TwoFactorSignInState {
+  twoFactor: TwoFactorEnd;
 }
 
 export type LinkError = (typeof LINK_ERRORS)[number];
