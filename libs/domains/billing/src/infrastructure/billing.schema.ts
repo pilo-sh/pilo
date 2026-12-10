@@ -542,6 +542,13 @@ export const billingSubscriptions = pgTable(
       sql`(${table.discountId} is null and ${table.discountPercentOff} is null and ${table.discountAmountOff} is null and ${table.discountCurrency} is null and ${table.discountEndsAt} is null) or (${table.discountId} is not null and ((${table.discountPercentOff} is not null and ${table.discountAmountOff} is null and ${table.discountCurrency} is null) or (${table.discountPercentOff} is null and ${table.discountAmountOff} is not null and ${table.discountCurrency} is not null)))`,
     ),
     unique(BILLING_CONSTRAINTS.uniqueSubscriptionCheckout).on(table.checkoutId),
+    // The paid subscriptions of an organization, oldest first, read page by page (#415): the
+    // table had no index by organization.
+    index(BILLING_CONSTRAINTS.subscriptionPageIndex).on(
+      table.organizationId,
+      table.createdAt,
+      table.id,
+    ),
     unique(BILLING_CONSTRAINTS.uniqueSubscriptionExternal).on(
       table.providerConfigurationId,
       table.externalSubscriptionId,

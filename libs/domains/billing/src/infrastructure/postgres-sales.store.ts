@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, lt, min, type SQL, sql } f
 import {
   type Database,
   type DatabaseTransaction,
+  Keyset,
   withTenantContext,
   withoutApplication,
 } from '@pilo/database';
@@ -41,6 +42,12 @@ import {
 // Saving a checkout or a subscription also writes the events its transition reports, in the
 // same transaction (ADR-018 § 3).
 export class PostgresSalesStore implements SalesStore {
+  // Oldest first, as `listSubscriptions`; the id settles what that order left open.
+  private readonly subscriptionsByAge = new Keyset([
+    { column: billingSubscriptions.createdAt, kind: 'instant' },
+    { column: billingSubscriptions.id, kind: 'text' },
+  ]);
+
   constructor(
     private readonly db: Database,
     private readonly events: BillingEventWriter,
@@ -359,6 +366,14 @@ export class PostgresSalesStore implements SalesStore {
             .where(eq(billingSubscriptions.organizationId, organizationId))
             .orderBy(asc(billingSubscriptions.createdAt))
         ).map((row) => toBillingSubscription(row)),
+      subscriptionsPage: async (request) => {
+        const rows = await this.subscriptionsByAge.readTable(tx, request, {
+          table: billingSubscriptions,
+          id: billingSubscriptions.id,
+          scope: eq(billingSubscriptions.organizationId, organizationId),
+        });
+        return rows.map(({ item, key }) => ({ item: toBillingSubscription(item), key }));
+      },
       insertSubscription: async (subscription) => {
         await tx.insert(billingSubscriptions).values(toSubscriptionRow(subscription));
       },

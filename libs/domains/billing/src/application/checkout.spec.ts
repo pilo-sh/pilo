@@ -51,6 +51,9 @@ import {
 } from './testing.js';
 import { UpdateBillingSettings } from './update-billing-settings.js';
 
+// The first page of a list, as the API asks it by default.
+const FIRST_PAGE = { limit: 100 };
+
 const now = new Date('2026-10-05T10:00:00Z');
 // Moves forward in the subscription scenarios; every setup starts again from `now`.
 let current = now;
@@ -399,14 +402,62 @@ async function subscribed(context: Awaited<ReturnType<typeof setup>>) {
   });
   context.world.pay('cs_1', FIRST);
   await context.event('cs_1');
-  const [subscription] = await context.list.execute({
+  const {
+    items: [subscription],
+  } = await context.list.execute({
     sessionToken: 'ada',
     organizationId: 'org_1',
+    page: FIRST_PAGE,
   });
   return subscription!;
 }
 
 describe('paid subscriptions (D3)', () => {
+  it('reads the paid subscriptions one page at a time, oldest first', async () => {
+    const context = await setup();
+    const first = await subscribed(context);
+    // Four more of the same organization, a minute apart, and one of another organization.
+    for (let index = 1; index <= 4; index += 1) {
+      context.store.subscriptions.set(`bsb_more_${index}`, {
+        ...first.toState(),
+        id: `bsb_more_${index}`,
+        checkoutId: `chk_more_${index}`,
+        createdAt: new Date(first.toState().createdAt.getTime() + index * 60_000),
+      });
+    }
+    context.store.subscriptions.set('bsb_other', {
+      ...first.toState(),
+      id: 'bsb_other',
+      organizationId: 'org_other',
+      checkoutId: 'chk_other',
+    });
+    const input = { sessionToken: 'ada', organizationId: 'org_1' };
+    const page = await context.list.execute({ ...input, page: { limit: 2 } });
+    expect(page.items.map((subscription) => subscription.id)).toEqual([first.id, 'bsb_more_1']);
+    // The limit and the place reached the store, which reads no more.
+    expect(context.store.lastPageRequest).toEqual({ limit: 2 });
+    const second = await context.list.execute({
+      ...input,
+      page: { limit: 2, after: { key: page.next! } },
+    });
+    expect(second.items.map((subscription) => subscription.id)).toEqual([
+      'bsb_more_2',
+      'bsb_more_3',
+    ]);
+    // A cursor of the API 0.4.0 named a subscription, removed since or not.
+    const old = await context.list.execute({
+      ...input,
+      page: { limit: 2, after: { id: 'bsb_more_3', rank: 3 } },
+    });
+    expect(old).toEqual({ items: [expect.objectContaining({ id: 'bsb_more_4' })], next: null });
+    context.store.subscriptions.delete('bsb_more_3');
+    const gone = await context.list.execute({
+      ...input,
+      page: { limit: 2, after: { id: 'bsb_more_3', rank: 3 } },
+    });
+    expect(gone.items.map((subscription) => subscription.id)).toEqual(['bsb_more_4']);
+  });
+
   it('starts on the first payment and advances only on periods the provider confirms', async () => {
     const context = await setup();
     const subscription = await subscribed(context);
@@ -1058,9 +1109,12 @@ describe('discounted subscriptions (ADR-017 § 3)', () => {
       ['SUBSCRIPTION_CHANGED', 'EUR', 0, 1450],
       ['SUBSCRIPTION_PAID', 'EUR', 2900, 0],
     ]);
-    const [subscription] = await context.list.execute({
+    const {
+      items: [subscription],
+    } = await context.list.execute({
       sessionToken: 'ada',
       organizationId: 'org_1',
+      page: FIRST_PAGE,
     });
     expect(subscription?.toState().discount?.discountId).toBe(discount.id);
     // The admin's view: the code, the discount no longer applying, and the full MRR.
@@ -1208,9 +1262,12 @@ describe('free trials (#240)', () => {
     expect(context.world.trials.get('cs_1')).toBe(14);
     context.world.pay('cs_1', TRIAL);
     await context.event('cs_1');
-    const [subscription] = await context.list.execute({
+    const {
+      items: [subscription],
+    } = await context.list.execute({
       sessionToken: 'ada',
       organizationId: 'org_1',
+      page: FIRST_PAGE,
     });
     return subscription!;
   }
@@ -1231,7 +1288,9 @@ describe('free trials (#240)', () => {
     context.world.renew('sub_cs_1', PAID);
     await context.subscriptionEvent('sub_cs_1');
     await context.subscriptionEvent('sub_cs_1');
-    const [paid] = await context.list.execute({ sessionToken: 'ada', organizationId: 'org_1' });
+    const [paid] = (
+      await context.list.execute({ sessionToken: 'ada', organizationId: 'org_1', page: FIRST_PAGE })
+    ).items;
     expect(paid!.toState()).toMatchObject({ status: 'ACTIVE', trialEndsAt: TRIAL.end });
     expect(context.catalog.subscriptions.get(subscription.id)?.periods).toEqual([TRIAL, PAID]);
     expect(journal(context)).toEqual([
@@ -1249,7 +1308,9 @@ describe('free trials (#240)', () => {
     context.world.renew('sub_cs_1', PAID, false);
     context.world.failRenewal('sub_cs_1');
     await context.subscriptionEvent('sub_cs_1');
-    const [late] = await context.list.execute({ sessionToken: 'ada', organizationId: 'org_1' });
+    const [late] = (
+      await context.list.execute({ sessionToken: 'ada', organizationId: 'org_1', page: FIRST_PAGE })
+    ).items;
     expect(late!.status).toBe('PAST_DUE');
     // Grace counts from the end of the trial.
     const [action] = [...context.store.actions.values()];

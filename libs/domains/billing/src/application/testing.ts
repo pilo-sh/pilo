@@ -1,3 +1,4 @@
+import { inMemoryPage, instantKey, type PageRequest } from '@pilo/pagination';
 import type { SecretCipher } from '@pilo/encryption';
 import type { EnqueueOptions, JobDefinition, JobQueue } from '@pilo/jobs';
 import { BillingPurchase } from '../domain/billing-purchase.js';
@@ -553,6 +554,9 @@ export class InMemorySales implements SalesStore {
     return this.discounts.redemptionRows;
   }
 
+  // What the last page was asked with: a list read page by page never reads more.
+  lastPageRequest: PageRequest | undefined;
+
   // The discounts its checkouts redeem.
   constructor(readonly discounts: InMemoryDiscounts = new InMemoryDiscounts()) {}
 
@@ -677,6 +681,19 @@ export class InMemorySales implements SalesStore {
         [...this.subscriptions.values()]
           .filter(ofOrganization)
           .map((state) => BillingSubscription.restore(state)),
+      subscriptionsPage: async (request) => {
+        this.lastPageRequest = request;
+        return inMemoryPage(
+          [...this.subscriptions.values()]
+            .filter(ofOrganization)
+            .map((state) => BillingSubscription.restore(state)),
+          request,
+          {
+            keyOf: (item) => [instantKey(item.toState().createdAt), item.id],
+            idOf: (item) => item.id,
+          },
+        );
+      },
       insertSubscription: async (subscription) => {
         const state = subscription.toState();
         if (

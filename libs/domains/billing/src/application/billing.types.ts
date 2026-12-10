@@ -1,3 +1,4 @@
+import type { PageRequest, Positioned } from '@pilo/pagination';
 import type { BillingPurchase } from '../domain/billing-purchase.js';
 import type { BillingSubscription } from '../domain/billing-subscription.js';
 import type { ScheduledAction } from '../domain/scheduled-action.js';
@@ -116,6 +117,9 @@ export interface OrganizationSales {
     externalSubscriptionId: string,
   ): Promise<BillingSubscription | null>;
   listSubscriptions(): Promise<BillingSubscription[]>;
+  // One page of that list, oldest first, read in the query: up to `limit + 1` subscriptions
+  // after the request's place.
+  subscriptionsPage(request: PageRequest): Promise<Positioned<BillingSubscription>[]>;
   insertSubscription(subscription: BillingSubscription): Promise<void>;
   saveSubscription(subscription: BillingSubscription): Promise<void>;
   // false when an action with the same deduplication key exists.
