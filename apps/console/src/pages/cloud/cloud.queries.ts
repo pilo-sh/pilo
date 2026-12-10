@@ -1,8 +1,12 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { loadConsole } from '@/app/routes';
+import { ROUTES } from '@/app/routes.constants';
 import {
   PlatformError,
+  completePasswordReset,
   createApplication,
+  inspectPasswordReset,
+  requestPasswordReset,
   sendSignUpCode,
   signIn,
   signUp,
@@ -81,6 +85,39 @@ export function useOpenCreatedApplication() {
     mutationFn: async (application: PlatformCreatedApplication) => {
       await openInstanceSession(platformOf(base));
       loadConsole(`/${application.slug}/`);
+    },
+  });
+}
+
+// A forgotten password (docs/CONSOLE_PLATFORM.md → Forgotten password). Answers the seconds
+// before another link may be asked.
+export function useRequestPasswordReset() {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: (email: string) => requestPasswordReset(platformOf(base), email),
+  });
+}
+
+// Whether the emailed link is still good, read once per token: a token is used once.
+export function useInspectPasswordReset(token: string) {
+  const base = usePlatformUrl();
+  return useQuery({
+    queryKey: ['password-reset', token],
+    queryFn: () => inspectPasswordReset(platformOf(base), token),
+    enabled: token !== '',
+    retry: false,
+    staleTime: Infinity,
+  });
+}
+
+// Sets the new password. The platform opens its session; the console is then loaded again, and
+// opens the developer's applications as after a sign-in.
+export function useCompletePasswordReset() {
+  const base = usePlatformUrl();
+  return useMutation({
+    mutationFn: async (input: { token: string; newPassword: string }) => {
+      await completePasswordReset(platformOf(base), input);
+      loadConsole(ROUTES.overview);
     },
   });
 }

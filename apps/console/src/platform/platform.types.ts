@@ -83,3 +83,14 @@ export interface PlatformFailure {
 }
 
 export type PlatformMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+
+// A reset link the platform still takes: whose account it is, and until when.
+export interface PlatformPasswordResetLink {
+  email: string;
+  expiresAt: string;
+}
+
+export interface PlatformPasswordResetInput {
+  token: string;
+  newPassword: string;
+}

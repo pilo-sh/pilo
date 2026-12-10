@@ -5,6 +5,8 @@ import {
   PLATFORM_STATUS_REASONS,
 } from './platform.constants';
 import type {
+  PlatformPasswordResetInput,
+  PlatformPasswordResetLink,
   PlatformAccount,
   PlatformApplication,
   PlatformApplicationInput,
@@ -265,4 +267,35 @@ export async function deleteApplication(
 ): Promise<void> {
   const path = PLATFORM_ROUTES.applicationDeletion.replace(':slug', encodeURIComponent(slug));
   await call(base, 'POST', path, { confirmation });
+}
+
+// A forgotten password (docs/CONSOLE_PLATFORM.md → Forgotten password), without a session. The
+// platform answers the same whether an account has the address or not. Answers the seconds before
+// another link may be asked.
+export async function requestPasswordReset(base: string, email: string): Promise<number> {
+  return retryAfterOf(await call(base, 'POST', PLATFORM_ROUTES.passwordReset, { email }));
+}
+
+// Whether the link's token is still good, before the form shows.
+export async function inspectPasswordReset(
+  base: string,
+  token: string,
+): Promise<PlatformPasswordResetLink> {
+  const data = await call(base, 'POST', PLATFORM_ROUTES.passwordResetInspect, { token });
+  if (
+    !isRecord(data) ||
+    typeof data['email'] !== 'string' ||
+    typeof data['expiresAt'] !== 'string'
+  ) {
+    throw unexpected();
+  }
+  return { email: data['email'], expiresAt: data['expiresAt'] };
+}
+
+// Sets the new password: the platform opens its session and closes the developer's others.
+export async function completePasswordReset(
+  base: string,
+  input: PlatformPasswordResetInput,
+): Promise<PlatformAccount> {
+  return accountOf(await call(base, 'POST', PLATFORM_ROUTES.passwordResetComplete, input));
 }

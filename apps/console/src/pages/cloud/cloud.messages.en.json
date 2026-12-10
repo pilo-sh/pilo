@@ -3,7 +3,8 @@
     "signIn": {
       "lead": "Use your developer account.",
       "noAccount": "No account yet?",
-      "signUp": "Create an account"
+      "signUp": "Create an account",
+      "forgot": "Forgot password?"
     },
     "signUp": {
       "title": "Create your account",
@@ -94,7 +95,7 @@
       },
       "password_not_set": {
         "title": "This account has no password yet.",
-        "hint": "You sign in with GitHub or Google. Set a password first with “Forgot password” on the sign-in page."
+        "hint": "Get a link by email to set one, as for a forgotten password."
       },
       "owns_organizations": {
         "title": "This account still owns organizations.",
@@ -115,6 +116,10 @@
       "deletion_blocked": {
         "title": "This application cannot be deleted right now.",
         "hint": "Try again later, or contact support if it persists."
+      },
+      "invalid_token": {
+        "title": "This link is no longer valid.",
+        "hint": "Ask for a new one."
       }
     },
     "account": {
@@ -164,7 +169,9 @@
         "current": "Current password",
         "next": "New password",
         "submit": "Change password",
-        "saved": "Password changed. Your other sessions have ended."
+        "saved": "Password changed. Your other sessions have ended.",
+        "sendLink": "Email me a link",
+        "linkSent": "Link sent to {email}. It is valid for a short time only."
       },
       "danger": {
         "title": "Danger zone",
@@ -204,6 +211,31 @@
         "confirmation": "Type {slug} to confirm",
         "confirm": "Delete permanently"
       }
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "lead": "Enter your account’s address: we send a link there to choose a new password.",
+      "submit": "Send the link",
+      "sentTitle": "Check your inbox",
+      "sent": "If an account exists for {email}, a link was just sent there. It is valid for a short time only.",
+      "resend": "Send the link again",
+      "resendIn": {
+        "seconds": "New link in {count} s",
+        "minutes": "New link in {count} min"
+      },
+      "remembered": "Remember it?",
+      "back": "Sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "lead": "For the account {email}. Your other sessions will be closed.",
+      "leadPlain": "Choose your account’s password.",
+      "newPassword": "New password",
+      "hint": "At least 8 characters.",
+      "submit": "Save and sign in",
+      "invalidTitle": "This link is no longer valid",
+      "invalidLead": "It expired, was already used or is incomplete. Ask for a new one.",
+      "askAgain": "Ask for a new link"
     }
   }
 }

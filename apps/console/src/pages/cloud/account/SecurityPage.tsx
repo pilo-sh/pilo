@@ -34,7 +34,7 @@ export function SecurityPage() {
       ) : (
         <div className="flex flex-col gap-6">
           <EmailCard account={account.data} />
-          <PasswordCard />
+          <PasswordCard account={account.data} />
         </div>
       )}
     </Page>

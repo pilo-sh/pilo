@@ -7,7 +7,13 @@ import type { RouteName } from './routes.types';
 // run; in cloud mode, the developer's sign-in and sign-up.
 export const OUTSIDE_APPLICATION: Readonly<Record<ConsoleMode['kind'], readonly string[]>> = {
   'self-hosted': [ROUTES.signIn, ROUTES.setup],
-  cloud: [ROUTES.signIn, ROUTES.signUp, ROUTES.signUpVerify],
+  cloud: [
+    ROUTES.signIn,
+    ROUTES.signUp,
+    ROUTES.signUpVerify,
+    ROUTES.passwordForgot,
+    ROUTES.passwordReset,
+  ],
 };
 export const NEXT_PARAM = 'next';
 
@@ -17,6 +23,8 @@ export const ENTRY_ROUTES: readonly RouteName[] = [
   'signIn',
   'signUp',
   'signUpVerify',
+  'passwordForgot',
+  'passwordReset',
   'newApplication',
   'setup',
 ];

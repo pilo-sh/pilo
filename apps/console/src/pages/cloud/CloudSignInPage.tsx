@@ -97,6 +97,12 @@ export function CloudSignInPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </FormRow>
+        <Link
+          to={routePath('passwordForgot')}
+          className="-mt-2 self-end text-sm text-foreground-secondary underline-offset-4 hover:text-foreground hover:underline focus-ring rounded-control"
+        >
+          {t('cloud.signIn.forgot')}
+        </Link>
         <Button
           type="submit"
           className="mt-1 w-full"
