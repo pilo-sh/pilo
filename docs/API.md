@@ -212,7 +212,7 @@ Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sig
 
 Public routes of the customer's application (early access, contact…) act for anonymous visitors: the customer's backend forwards the visitor's IP address in `X-Client-IP`. It is trusted only because the request carries a valid API key, and is used for rate limiting.
 
-Every rate-limited route of sign-in and of the account requires it (#395), and answers `400 CLIENT_IP_REQUIRED` without a valid address: `POST /v1/auth/email-check`, `/sign-up`, `/sign-up/code`, `/sign-up/verify`, `/sign-in`, `/password-reset`, `/password-reset/inspect`, `/password-reset/complete`, `/oauth/{provider}/start`, `/oauth/{provider}/callback`, `PUT /v1/me/password`, `POST /v1/me/email-change`, `/email-change/code`, `/email-change/verify`, `POST /v1/me/deletion`; so do the public forms (`POST /v1/early-access-requests`, `PATCH /v1/early-access-requests/{earlyAccessRequestId}`, `POST /v1/contact-messages`).
+Every rate-limited route of sign-in and of the account requires it (#395), and answers `400 CLIENT_IP_REQUIRED` without a valid address: `POST /v1/auth/email-check`, `/sign-up`, `/sign-up/code`, `/sign-up/verify`, `/sign-in`, `/password-reset`, `/password-reset/inspect`, `/password-reset/complete`, `/oauth/{provider}/start`, `/oauth/{provider}/callback`, `/two-factor`, `PUT /v1/me/password`, `POST /v1/me/email-change`, `/email-change/code`, `/email-change/verify`, `POST /v1/me/deletion`, `POST /v1/me/two-factor/setup`, `/two-factor/enable`, `/two-factor/recovery-codes`, `/two-factor/disable`; so do the public forms (`POST /v1/early-access-requests`, `PATCH /v1/early-access-requests/{earlyAccessRequestId}`, `POST /v1/contact-messages`).
 
 Authorization remains in application/domain logic, not only in HTTP guards.
 
@@ -236,7 +236,7 @@ admin.data.read / write               application data collections (ADR-014)
 Runtime scopes by area (ADR-013 § 8): grant each key the least its caller needs.
 
 ```text
-auth.flows                  email check, sign-up, sign-in, sign-out, password reset, OAuth
+auth.flows                  email check, sign-up, sign-in and its second step, sign-out, password reset, OAuth
 forms.submit                early access requests, contact messages
 users.act                   session, profile, own password, email address and account deletion, organizations, members, roles, invitations, access requests
 organizations.read          organizations, members and pending invitations, read by the backend without a person
@@ -344,6 +344,43 @@ POST /v1/me/sign-in-methods/{provider}/unlink          { currentPassword? }     
 502 OAUTH_FAILED                           link/complete: the provider's answer could not be used; details.reason
 404 SIGN_IN_METHOD_NOT_LINKED              unlink: the account does not sign in with this provider
 409 LAST_SIGN_IN_METHOD                    unlink: no password and no other provider would be left
+```
+
+**Two-factor authentication** (#432): a person adds a second step to their sign-ins, a time-based code of an authenticator application (TOTP, RFC 6238: SHA-1, 6 digits, 30 seconds) or one of ten recovery codes. The four routes of the signed-in person take `users.act`, their session and `X-Client-IP`; the second step of a sign-in takes `auth.flows` and `X-Client-IP`, like the sign-in itself.
+
+```text
+POST /v1/me/two-factor/setup            { currentPassword }                                         200 { secret, otpauthUrl }
+POST /v1/me/two-factor/enable           { code }                                                    200 { recoveryCodes: [10 codes] }
+POST /v1/me/two-factor/recovery-codes   { currentPassword }                                         200 { recoveryCodes: [10 codes] }
+POST /v1/me/two-factor/disable          { currentPassword, code } or { currentPassword, recoveryCode }   204
+POST /v1/auth/two-factor                { pendingToken, code } or { pendingToken, recoveryCode }    200 { session, account, recoveryCodesRemaining }
+```
+
+- **Turning it on** takes two calls. `setup` proves the current password and answers a secret and its `otpauth://` URL (issuer: the sender name of the application's emails, else the application's name; label: the account's address), which your front draws as a QR code: Pilo draws none, and the URL holds the secret, so it goes to no third party. Nothing is protected yet, and asking again replaces the pending secret. `enable` proves a first code of the authenticator application: two-factor is on, the person's other sessions end, the account's address is told (`two_factor_enabled`), and the answer carries ten recovery codes (`XXXXX-XXXXX`), shown this once. An account that signs in with a provider only has no password: `PASSWORD_NOT_SET`, until a password reset sets one.
+- **The account says so**: `twoFactor` (boolean) on the account wherever it is returned (`GET /v1/me`, the session, the sign-in answers, the admin's accounts).
+- **Signing in.** With two-factor on, every operation that would open a session answers `403 TWO_FACTOR_REQUIRED` instead and opens none: `POST /v1/auth/sign-in`, `POST /v1/auth/oauth/{provider}/callback`, `POST /v1/auth/password-reset/complete` (and `POST /v1/auth/sign-up/verify`, which an account with two-factor never needs). `details` carries `pendingToken` and `expiresAt` (5 minutes). The token is opaque, opens nothing by itself, and is handed to `POST /v1/auth/two-factor` with `code` or `recoveryCode`: the answer is the session and the account, and `recoveryCodesRemaining` (how many recovery codes are left when one was just used, null otherwise). The refusal is an error on purpose: a caller written before two-factor existed fails as for any refused sign-in, and never takes the answer for a session.
+- **A code is accepted once.** The previous, the current and the next 30-second step are accepted (clock drift); the step of an accepted code and every earlier one are refused afterwards. A recovery code is spent by its use.
+- **Limits.** A pending token takes five wrong codes and is spent by the fifth. Five wrong codes or recovery codes also lock the account's two-factor checks for 15 minutes (`TOO_MANY_ATTEMPTS`), across its pending tokens and across the second step, `enable` and `disable`; the lock spends the pending token it meets. Each of these routes is counted per visitor address too (30 per 15 minutes, `RATE_LIMITED`).
+- **A password reset is no way around it.** Completing a reset sets the new password, ends every session and spends the link, then answers `TWO_FACTOR_REQUIRED` like any sign-in. Changing the password, the email address, the sign-in methods and deleting the account keep working as before, with the session and the current password.
+- **Recovery codes** are replaced as a set with the current password; the previous ones stop working.
+- **Turning it off** takes the current password **and** the second factor (`code`, or `recoveryCode`): the secret and the recovery codes are removed, the other sessions end, the address is told (`two_factor_disabled`).
+- **A lost device.** The recovery codes are the person's way back. Without them, an admin of the application turns the account's two-factor off: `DELETE /v1/admin/accounts/{id}/two-factor` (`204`, scope `admin.identity.write`, audited like every admin operation, `404 ACCOUNT_NOT_FOUND`). It removes the secret, the recovery codes and any pending setup, leaves the account's sessions, and emails the account (`two_factor_disabled`) when two-factor was on. The person then signs in with their first step alone and may turn two-factor on again.
+
+```text
+403 TWO_FACTOR_REQUIRED                    a sign-in: the account has two-factor on; details.pendingToken, details.expiresAt. No session
+400 TWO_FACTOR_TOKEN_INVALID               the second step: unknown, expired, used or spent pending token, or two-factor turned off meanwhile: sign in again
+400 INVALID_CODE                           the second step, enable, disable: wrong, expired or already used code, or wrong recovery code; details.remainingAttempts
+429 TOO_MANY_ATTEMPTS                      5 wrong codes lock the account's two-factor checks for 15 minutes; details.retryAfter. (setup, recovery-codes, disable: also 5 wrong current passwords, 60 seconds)
+429 RATE_LIMITED                           too many calls from one visitor address; details.retryAfter
+409 TWO_FACTOR_ALREADY_ENABLED             setup, enable: two-factor is on
+409 TWO_FACTOR_SETUP_NOT_STARTED           enable: no setup is pending
+409 TWO_FACTOR_NOT_ENABLED                 recovery-codes, disable: two-factor is not on
+403 INVALID_CURRENT_PASSWORD               setup, recovery-codes, disable: wrong current password; details.remainingAttempts
+409 PASSWORD_NOT_SET                       setup, recovery-codes, disable: the account has no password
+403 ACCOUNT_SUSPENDED                      the second step: the account was suspended meanwhile
+400 INVALID_REQUEST                        a field is missing or malformed; both `code` and `recoveryCode`, or neither
+400 CLIENT_IP_REQUIRED                     no X-Client-IP
+401 SESSION_REQUIRED / SESSION_INVALID     the four routes of the signed-in person
 ```
 
 A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its application uses; a worker that only reports usage holds `usage.write`.
