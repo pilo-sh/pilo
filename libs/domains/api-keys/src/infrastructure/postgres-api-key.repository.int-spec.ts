@@ -1,6 +1,6 @@
 import { createDatabaseConnection, DEFAULT_APPLICATION_ID } from '@pilo/database';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ApiKey } from '../domain/api-key.js';
 import { PostgresApiKeyRepository } from './postgres-api-key.repository.js';
 
@@ -67,5 +67,46 @@ describe('PostgresApiKeyRepository', () => {
       new Date('2026-10-01T10:56:00.000Z'),
     );
     expect((await repository.findById('key_01'))?.toState().lastUsedAt).toEqual(first);
+  });
+
+  // As the API runs: no application outside a scope, and a role row-level security applies to
+  // (#452). The refresh must land in the key's application all the same.
+  describe('as the API runs it', () => {
+    const APP_ROLE = 'pilo_api_keys_last_used_test';
+    const scoped = createDatabaseConnection({ url: testDatabaseUrl(), poolMax: 2 });
+    scoped.pool.on('connect', (client) => {
+      void client.query(`set role ${APP_ROLE}`);
+    });
+    const scopedRepository = new PostgresApiKeyRepository(scoped.db);
+
+    beforeAll(async () => {
+      await pool.query(`
+        do $$ begin
+          if not exists (select from pg_roles where rolname = '${APP_ROLE}') then
+            create role ${APP_ROLE} nologin nosuperuser nobypassrls;
+          end if;
+        end $$;
+        grant usage on schema public to ${APP_ROLE};
+        grant select, insert, update, delete on all tables in schema public to ${APP_ROLE};
+      `);
+    });
+    afterAll(async () => {
+      await scoped.pool.end();
+      await pool.query(`
+        revoke all on all tables in schema public from ${APP_ROLE};
+        revoke usage on schema public from ${APP_ROLE};
+        drop role if exists ${APP_ROLE};
+      `);
+    });
+
+    it('refreshes lastUsedAt in the key application, outside any request scope', async () => {
+      await repository.insert(key());
+      const used = new Date('2026-10-01T11:00:00.000Z');
+      await scopedRepository.touchLastUsed('key_01', DEFAULT_APPLICATION_ID, used, used);
+      const { rows } = await pool.query<{ last_used_at: Date | null }>(
+        `select last_used_at from api_keys where id = 'key_01'`,
+      );
+      expect(rows[0]?.last_used_at).toEqual(used);
+    });
   });
 });

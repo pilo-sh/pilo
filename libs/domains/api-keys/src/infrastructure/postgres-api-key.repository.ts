@@ -46,8 +46,10 @@ export class PostgresApiKeyRepository implements ApiKeyRepository {
     now: Date,
     staleBefore: Date,
   ): Promise<void> {
-    await runInApplication(applicationId, () =>
-      this.db
+    // Awaited inside the scope: a query builder returned unawaited runs once the scope is gone,
+    // outside any application, and row-level security then lets it update nothing (#452).
+    await runInApplication(applicationId, async () => {
+      await this.db
         .update(apiKeys)
         .set({ lastUsedAt: now })
         .where(
@@ -55,7 +57,7 @@ export class PostgresApiKeyRepository implements ApiKeyRepository {
             eq(apiKeys.id, id),
             or(isNull(apiKeys.lastUsedAt), lt(apiKeys.lastUsedAt, staleBefore)),
           ),
-        ),
-    );
+        );
+    });
   }
 }
