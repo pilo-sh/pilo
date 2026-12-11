@@ -14,8 +14,9 @@ Each instance has its own hostname, chosen by whoever runs the instance (for exa
 
 ```text
 /v1/admin/*      admin API: instance configuration (API keys, catalogs, settings)
-/v1/operator/*   operator API: applications and their admins, for an operator serving several
-                 applications from the instance; absent without an operator key (ADR-022)
+/v1/operator/*   operator API: applications, their groups and their admins, for an operator
+                 serving several applications from the instance; absent without an operator key
+                 (ADR-022)
 /v1/*            runtime API: the customer's application
 /health/*     public health checks (unversioned)
 ```

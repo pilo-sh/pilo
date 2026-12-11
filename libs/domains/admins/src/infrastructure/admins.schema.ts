@@ -89,6 +89,68 @@ export const adminMemberships = pgTable(
 // The current application's memberships, said in the query as well as by row level security.
 export const inCurrentApplication = sql`${adminMemberships.applicationId} = current_application_id()`;
 
+// Groups of applications an operator manages (ADR-022 § 9): named by the operator's own id, with
+// a display copy of a name and nothing else. Instance-level like the applications and the admins:
+// they belong to no application, so no `application_id` and no row level security policy.
+export const applicationGroups = pgTable(
+  'application_groups',
+  {
+    id: text('id').primaryKey(),
+    externalId: text('external_id').notNull(),
+    name: text('name'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [unique(ADMIN_CONSTRAINTS.uniqueGroupExternalId).on(table.externalId)],
+);
+
+// The group an application belongs to: one at most (the primary key). What the operator says of
+// the application, not a row the application owns: the column is not named `application_id`, so
+// neither the application's row level security nor its purge applies, and the row is removed with
+// the application by the roster. A group that holds applications is never deleted.
+export const applicationGroupApplications = pgTable(
+  'application_group_applications',
+  {
+    groupedApplicationId: text('grouped_application_id').primaryKey(),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => applicationGroups.id, { onDelete: 'restrict' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [index(ADMIN_CONSTRAINTS.groupedApplicationGroupIndex).on(table.groupId)],
+);
+
+// A person's role in a group: their role in every application of the group, present and future.
+// The only source of the roles of a grouped application (ADR-022 § 9): nothing copies it into
+// admin_memberships.
+export const applicationGroupMemberships = pgTable(
+  'application_group_memberships',
+  {
+    groupId: text('group_id')
+      .notNull()
+      .references(() => applicationGroups.id, { onDelete: 'cascade' }),
+    adminId: text('admin_id')
+      .notNull()
+      .references(() => admins.id, { onDelete: 'cascade' }),
+    role: text('role', { enum: ADMIN_ROLES }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: ADMIN_CONSTRAINTS.groupMembershipPrimaryKey,
+      columns: [table.groupId, table.adminId],
+    }),
+    index(ADMIN_CONSTRAINTS.groupMembershipAdminIndex).on(table.adminId),
+    check(
+      ADMIN_CONSTRAINTS.groupMembershipRoleCheck,
+      sql`${table.role} in (${sql.raw(ADMIN_ROLES.map((role) => `'${role}'`).join(', '))})`,
+    ),
+  ],
+);
+
+// The row saying which group the current application belongs to, if any.
+export const inCurrentApplicationGroup = sql`${applicationGroupApplications.groupedApplicationId} = current_application_id()`;
+
 // Console sessions, found by the digest of their token (ADR-013 § 9).
 export const adminSessions = pgTable(
   'admin_sessions',

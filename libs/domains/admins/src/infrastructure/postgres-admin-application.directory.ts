@@ -1,28 +1,17 @@
-import { asc, eq, sql } from 'drizzle-orm';
-import { applications, type Database, DEFAULT_APPLICATION_ID } from '@pilo/database';
+import { type Database, DEFAULT_APPLICATION_ID } from '@pilo/database';
 import type { AdminApplication, AdminApplicationDirectory } from '../application/admins.types.js';
-import { CURRENT_ADMIN_SETTING } from './admins.constants.js';
-import { adminMemberships } from './admins.schema.js';
+import { effectiveApplicationsOf } from './effective-applications.js';
 
-// A person's memberships are read across applications under their own id
-// (admin_memberships_own), never another person's.
+// A person's applications, with the role that applies in each: read across applications under
+// their own id (admin_memberships_own), never another person's, and from the group for a grouped
+// application (ADR-022 § 9). The guard asks at each request, so a role changed or removed applies
+// to the sessions already open.
 export class PostgresAdminApplicationDirectory implements AdminApplicationDirectory {
   constructor(private readonly db: Database) {}
 
   listFor(adminId: string): Promise<AdminApplication[]> {
     return this.db.transaction(async (tx) => {
-      await tx.execute(sql`select set_config(${CURRENT_ADMIN_SETTING}, ${adminId}, true)`);
-      const rows = await tx
-        .select({
-          id: applications.id,
-          slug: applications.slug,
-          name: applications.name,
-          role: adminMemberships.role,
-        })
-        .from(adminMemberships)
-        .innerJoin(applications, eq(applications.id, adminMemberships.applicationId))
-        .where(eq(adminMemberships.adminId, adminId))
-        .orderBy(asc(applications.name), asc(applications.id));
+      const rows = await effectiveApplicationsOf(tx, adminId);
       return rows.map(({ id, slug, name, role }) => ({
         id,
         slug,

@@ -596,6 +596,13 @@
       "when": 1796931976614,
       "tag": "0084_publish_catalog_and_tax",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796946551807,
+      "tag": "0085_application_groups",
+      "breakpoints": true
     }
   ]
 }

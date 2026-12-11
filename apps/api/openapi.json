@@ -2315,7 +2315,7 @@
         ]
       },
       "post": {
-        "description": "With an initial password, given to them out of band.",
+        "description": "With an initial password, given to them out of band. Refused for an application in a group, whose roles are its group's alone (`409 APPLICATION_GROUPED`).",
         "operationId": "AdminsAdminController_create",
         "parameters": [],
         "requestBody": {
@@ -2629,7 +2629,7 @@
     },
     "/v1/admin/admins/{id}": {
       "patch": {
-        "description": "Applies to their open sessions at once. The last owner keeps the role.",
+        "description": "Applies to their open sessions at once. The last owner keeps the role. Refused for an application in a group, whose roles are its group's alone (`409 APPLICATION_GROUPED`).",
         "operationId": "AdminsAdminController_update",
         "parameters": [
           {
@@ -2929,7 +2929,7 @@
         ]
       },
       "delete": {
-        "description": "Their sessions end with them. The last owner is never removed.",
+        "description": "Their sessions end with them. The last owner is never removed. Refused for an application in a group, whose roles are its group's alone (`409 APPLICATION_GROUPED`).",
         "operationId": "AdminsAdminController_remove",
         "parameters": [
           {
@@ -3114,7 +3114,7 @@
     },
     "/v1/operator/applications": {
       "post": {
-        "description": "The application, its own copy of the built-in roles and its owner are created together or not at all. The owner is the person the operator knows as `owner.externalId`, created if the instance does not know them.",
+        "description": "The application, its own copy of the built-in roles and its owner are created together or not at all. The owner is the person the operator knows as `owner.externalId`, created if the instance does not know them. With `group` instead of `owner`, the application is created in that group, whose people hold their role in it at once: the group must exist (`404 GROUP_NOT_FOUND`) and have an owner (`409 GROUP_HAS_NO_OWNER`). Giving both or neither is refused (`400 INVALID_REQUEST`). Also `409 APPLICATION_SLUG_TAKEN` and `422 APPLICATION_SLUG_RESERVED`.",
         "operationId": "OperatorController_create",
         "parameters": [],
         "requestBody": {
@@ -3137,6 +3137,7 @@
                     "example": "Acme"
                   },
                   "owner": {
+                    "description": "The first owner of an application outside any group, created if the instance does not know them. Never given with `group`.",
                     "type": "object",
                     "properties": {
                       "externalId": {
@@ -3163,16 +3164,31 @@
                       "email",
                       "name"
                     ],
-                    "additionalProperties": false,
-                    "description": "The application's first owner, created if the instance does not know them."
+                    "additionalProperties": false
+                  },
+                  "group": {
+                    "description": "The group the application is created in: an existing one that has an owner. Its people then hold their role in the application. Never given with `owner`.",
+                    "type": "object",
+                    "properties": {
+                      "externalId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._:@|-]{1,255}$",
+                        "description": "The operator's id for the group: 1 to 255 letters, digits and `. _ : @ | -`. It alone identifies the group.",
+                        "example": "team_01jabcdefghjkmnpqrstvwxyz0"
+                      }
+                    },
+                    "required": [
+                      "externalId"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "slug",
-                  "name",
-                  "owner"
+                  "name"
                 ],
-                "additionalProperties": false
+                "additionalProperties": false,
+                "description": "Exactly one of `owner` and `group`."
               }
             }
           }
@@ -3403,7 +3419,7 @@
             "operator-key": []
           }
         ],
-        "summary": "Create an application with its owner",
+        "summary": "Create an application with its owner, or in a group",
         "tags": [
           "Operator"
         ]
@@ -3590,11 +3606,279 @@
         "tags": [
           "Operator"
         ]
+      },
+      "patch": {
+        "description": "In one transaction. Into a group, which must exist (`404 GROUP_NOT_FOUND`) and have an owner (`409 GROUP_HAS_NO_OWNER`): the roles held in the application itself are removed, since a grouped application takes its roles from its group alone; give a role in the group first to whoever must keep their access. From a group to another: its roles are the new group's from the next request on. Out of any group (`null`): the owners of the group it leaves become owners of the application itself, and nobody else keeps a role there. Moving it where it already is changes nothing. The instance's default application is never grouped (`409 APPLICATION_IS_DEFAULT`).",
+        "operationId": "OperatorController_move",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "app_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "group": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "externalId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._:@|-]{1,255}$",
+                            "description": "The operator's id for the group: 1 to 255 letters, digits and `. _ : @ | -`. It alone identifies the group.",
+                            "example": "team_01jabcdefghjkmnpqrstvwxyz0"
+                          }
+                        },
+                        "required": [
+                          "externalId"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The group the application goes to, or `null` to take it out of any group."
+                  }
+                },
+                "required": [
+                  "group"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "example": "app_01jabcdefghjkmnpqrstvwxyz0"
+                    },
+                    "slug": {
+                      "type": "string",
+                      "example": "acme"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "group": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "externalId": {
+                              "type": "string",
+                              "example": "team_01jabcdefghjkmnpqrstvwxyz0"
+                            }
+                          },
+                          "required": [
+                            "externalId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The group the application belongs to now; `null` outside any."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "slug",
+                    "name",
+                    "group"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator-key": []
+          }
+        ],
+        "summary": "Put an application in a group, move it to another one or take it out of any",
+        "tags": [
+          "Operator"
+        ]
       }
     },
     "/v1/operator/principals/{externalId}/applications": {
       "get": {
-        "description": "With their role in each, and whether they are its only owner (`soleOwner`). Empty for a person the instance does not know.",
+        "description": "In themselves or through the group they belong to (`group`), with the role that applies in each, and whether the person is its only owner (`soleOwner`). Empty for a person the instance does not know.",
         "operationId": "OperatorController_list",
         "parameters": [
           {
@@ -3637,16 +3921,38 @@
                               "owner",
                               "admin",
                               "read-only"
-                            ]
+                            ],
+                            "description": "Their role in the application: the one they hold in its group for a grouped application."
                           },
                           "soleOwner": {
                             "type": "boolean",
-                            "description": "True when the person is an owner of the application and no other admin of it is: deleting the person (`DELETE /v1/operator/principals/{externalId}`) is refused while it is true of an application."
+                            "description": "True when the person is an owner of the application and no other admin of it is (for a grouped application: the only owner of its group): deleting the person (`DELETE /v1/operator/principals/{externalId}`) is refused while it is true of an application."
                           },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "group": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "externalId": {
+                                    "type": "string",
+                                    "example": "team_01jabcdefghjkmnpqrstvwxyz0"
+                                  }
+                                },
+                                "required": [
+                                  "externalId"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The group the application belongs to, through which the person administers it; `null` for an application outside any group, administered by a role in the application itself."
                           }
                         },
                         "required": [
@@ -3655,7 +3961,8 @@
                           "name",
                           "role",
                           "soleOwner",
-                          "createdAt"
+                          "createdAt",
+                          "group"
                         ],
                         "additionalProperties": false
                       },
@@ -3798,7 +4105,7 @@
     },
     "/v1/operator/applications/{applicationId}/principals/{externalId}": {
       "put": {
-        "description": "Idempotent. Creates the person the first time the operator names them, without a password, and refreshes the display copy of their email and name otherwise. The last owner of an application keeps the role.",
+        "description": "Idempotent. Creates the person the first time the operator names them, without a password, and refreshes the display copy of their email and name otherwise. The last owner of an application keeps the role (`409 APPLICATION_LAST_OWNER`). Refused for a grouped application, whose roles are those of its group alone (`409 APPLICATION_GROUPED`): give the role in the group.",
         "operationId": "OperatorController_put",
         "parameters": [
           {
@@ -4053,7 +4360,7 @@
         ]
       },
       "delete": {
-        "description": "A person left without any application is removed, with their sessions. The last owner of an application is never removed.",
+        "description": "A person left without any application or group is removed, with their sessions. The last owner of an application is never removed (`409 APPLICATION_LAST_OWNER`). Refused for a grouped application, whose roles are those of its group alone (`409 APPLICATION_GROUPED`): take the person out of the group.",
         "operationId": "OperatorController_remove",
         "parameters": [
           {
@@ -4442,7 +4749,7 @@
         ]
       },
       "delete": {
-        "description": "The person, their membership of every application, their console sessions and their one-time sign-in tokens are removed together or not at all, and a person who administers no application any more is removed too. Refused with `409 PRINCIPAL_SOLE_OWNER` while they are the only owner of an application: `details.applications` lists every such application (`id`, `slug`, `name`), the ones `soleOwner` marks in the listing, and nothing is removed. Give each of them another owner or delete it, then ask again.",
+        "description": "The person, their membership of every application, their role in every group, their console sessions and their one-time sign-in tokens are removed together or not at all, and a person who administers no application any more is removed too. Refused with `409 PRINCIPAL_SOLE_OWNER` while they are the only owner of an application, or of a group that holds applications: `details.applications` lists every such application (`id`, `slug`, `name`), the ones `soleOwner` marks in the listing, and nothing is removed. Give each of them, or its group, another owner or delete it, then ask again.",
         "operationId": "OperatorController_deleteWhole",
         "parameters": [
           {
@@ -4625,7 +4932,7 @@
     },
     "/v1/operator/principals/{externalId}/sessions": {
       "post": {
-        "description": "For a person the operator has authenticated itself. The token is valid one minute and spent by the console (`POST /v1/admin/session/exchange`), which then holds their session. Refused for a person who administers no application.",
+        "description": "For a person the operator has authenticated itself. The token is valid one minute and spent by the console (`POST /v1/admin/session/exchange`), which then holds their session. Refused for a person who administers no application, in itself or through a group.",
         "operationId": "OperatorController_open",
         "parameters": [
           {
@@ -4787,6 +5094,1304 @@
           }
         ],
         "summary": "Open a one-time console sign-in for a person",
+        "tags": [
+          "Operator"
+        ]
+      }
+    },
+    "/v1/operator/groups/{groupExternalId}": {
+      "put": {
+        "description": "Idempotent. The group is what is given: a `name` left out or `null` is no name. A group exists only once it is named here: every other route answers `404 GROUP_NOT_FOUND` for an unknown one. It holds no application and nobody until the operator says so.",
+        "operationId": "OperatorGroupsController_put",
+        "parameters": [
+          {
+            "name": "groupExternalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "team_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "description": "A display copy of the name the operator gives the group. Left out or `null`: no name.",
+                    "example": "Acme team",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "externalId": {
+                      "type": "string",
+                      "example": "team_01jabcdefghjkmnpqrstvwxyz0"
+                    },
+                    "name": {
+                      "example": "Acme team",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    }
+                  },
+                  "required": [
+                    "externalId",
+                    "name",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator-key": []
+          }
+        ],
+        "summary": "Create a group of applications, or change its name",
+        "tags": [
+          "Operator"
+        ]
+      },
+      "get": {
+        "description": "The applications it holds, by name, and the number of people and of owners. `404 GROUP_NOT_FOUND` for an unknown group.",
+        "operationId": "OperatorGroupsController_get",
+        "parameters": [
+          {
+            "name": "groupExternalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "team_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "externalId": {
+                      "type": "string",
+                      "example": "team_01jabcdefghjkmnpqrstvwxyz0"
+                    },
+                    "name": {
+                      "example": "Acme team",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "applications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "app_01jabcdefghjkmnpqrstvwxyz0"
+                          },
+                          "slug": {
+                            "type": "string",
+                            "example": "acme"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "slug",
+                          "name",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The applications the group holds, by name."
+                    },
+                    "principalCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "How many people hold a role in the group (`GET /v1/operator/groups/{groupExternalId}/principals` lists them)."
+                    },
+                    "ownerCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "How many of them are owners. A group holds an application only while it has one."
+                    }
+                  },
+                  "required": [
+                    "externalId",
+                    "name",
+                    "createdAt",
+                    "updatedAt",
+                    "applications",
+                    "principalCount",
+                    "ownerCount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator-key": []
+          }
+        ],
+        "summary": "Read a group, its applications and how many people it counts",
+        "tags": [
+          "Operator"
+        ]
+      },
+      "delete": {
+        "description": "Deleting a group never deletes an application: refused with `409 GROUP_NOT_EMPTY` while it holds one; move or delete its applications first. The roles its people held in it go with it, and a person left without any application or group is removed, with their sessions. `404 GROUP_NOT_FOUND` for an unknown group.",
+        "operationId": "OperatorGroupsController_delete",
+        "parameters": [
+          {
+            "name": "groupExternalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "team_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted, with the roles held in it."
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator-key": []
+          }
+        ],
+        "summary": "Delete a group that holds no application",
+        "tags": [
+          "Operator"
+        ]
+      }
+    },
+    "/v1/operator/groups/{groupExternalId}/principals": {
+      "get": {
+        "description": "A page at a time, by the operator's id for the person. Their role in the group is their role in every application it holds. `404 GROUP_NOT_FOUND` for an unknown group; `400 INVALID_REQUEST` for a cursor that is not one of this list.",
+        "operationId": "OperatorGroupsController_principals",
+        "parameters": [
+          {
+            "name": "groupExternalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "team_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`pageInfo.nextCursor` of the previous page; absent for the first page.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page, from 1 to 100. Default 100.",
+            "schema": {
+              "example": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "externalId": {
+                            "type": "string",
+                            "example": "usr_01jabcdefghjkmnpqrstvwxyz0"
+                          },
+                          "email": {
+                            "type": "string",
+                            "example": "owner@example.com"
+                          },
+                          "name": {
+                            "type": "string",
+                            "example": "Ada Lovelace"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "owner",
+                              "admin",
+                              "read-only"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "externalId",
+                          "email",
+                          "name",
+                          "role"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "By the operator's id for the person."
+                    },
+                    "pageInfo": {
+                      "type": "object",
+                      "properties": {
+                        "nextCursor": {
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "nextCursor"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "pageInfo"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator-key": []
+          }
+        ],
+        "summary": "List the people of a group, with their role in it",
+        "tags": [
+          "Operator"
+        ]
+      }
+    },
+    "/v1/operator/groups/{groupExternalId}/principals/{externalId}": {
+      "put": {
+        "description": "Idempotent. Their role in the group is their role in every application the group holds, and in those it will hold: it is read from the group at each request, so a change applies to their open sessions at their next request. Creates the person the first time the operator names them, without a password, and refreshes the display copy of their email and name otherwise. The last owner of a group that holds applications keeps the role (`409 GROUP_SOLE_OWNER`). `404 GROUP_NOT_FOUND` for an unknown group.",
+        "operationId": "OperatorGroupsController_putPrincipal",
+        "parameters": [
+          {
+            "name": "externalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "usr_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupExternalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "team_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "description": "A display copy: it identifies nobody, and may be the email of another admin.",
+                    "example": "owner@example.com"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "example": "Ada Lovelace"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "owner",
+                      "admin",
+                      "read-only"
+                    ],
+                    "description": "owner: everything, admins included; admin: everything but managing admins; read-only: reads only."
+                  }
+                },
+                "required": [
+                  "email",
+                  "name",
+                  "role"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "adminId": {
+                      "type": "string",
+                      "example": "adm_01jabcdefghjkmnpqrstvwxyz0"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "owner",
+                        "admin",
+                        "read-only"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "adminId",
+                    "role"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator-key": []
+          }
+        ],
+        "summary": "Give a person a role in a group, or change it",
+        "tags": [
+          "Operator"
+        ]
+      },
+      "delete": {
+        "description": "One operation ends their role in every application of the group: from their next request on, those applications do not exist for them. Every console session and one-time sign-in token of theirs ends with it, whatever else they still administer; a person left without any application or group is removed. The last owner of a group that holds applications is never removed (`409 GROUP_SOLE_OWNER`). `404 GROUP_NOT_FOUND` for an unknown group, `404 PRINCIPAL_NOT_FOUND` for a person unknown or without a role in it.",
+        "operationId": "OperatorGroupsController_removeFromGroup",
+        "parameters": [
+          {
+            "name": "externalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "usr_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupExternalId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "team_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Out of the group, their sessions ended."
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "operator-key": []
+          }
+        ],
+        "summary": "Take a person out of a group",
         "tags": [
           "Operator"
         ]

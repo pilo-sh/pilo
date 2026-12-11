@@ -1,4 +1,5 @@
 import {
+  ApplicationGroupedError,
   ApplicationLastOwnerError,
   ApplicationNotFoundError,
   PrincipalNotFoundError,
@@ -6,8 +7,8 @@ import {
 import { assertExternalId, isSoleOwner } from '../domain/principal.js';
 import type { PrincipalRoster, RemovePrincipalInput } from './admins.types.js';
 
-// An operator takes a person out of an application (ADR-022 § 5). The application's last owner
-// is never removed; a person left without any application is removed, with their sessions.
+// An operator takes a person out of an application outside any group (ADR-022 § 5). The application's last owner
+// is never removed; a person left without any application or group is removed, with their sessions.
 // Returns their admin id.
 export class RemovePrincipal {
   constructor(private readonly roster: PrincipalRoster) {}
@@ -17,6 +18,10 @@ export class RemovePrincipal {
     return this.roster.locked(async (roster) => {
       if (!(await roster.hasApplication(input.applicationId))) {
         throw new ApplicationNotFoundError();
+      }
+      // A grouped application takes its roles from its group alone (ADR-022 § 9).
+      if (await roster.groupOf(input.applicationId)) {
+        throw new ApplicationGroupedError();
       }
       const adminId = await roster.findPrincipalId(input.externalId);
       const role = adminId === null ? null : await roster.roleIn(input.applicationId, adminId);

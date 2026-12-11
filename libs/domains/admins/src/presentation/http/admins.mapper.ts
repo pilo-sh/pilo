@@ -1,13 +1,16 @@
 import { type AuditTrailDetails, HttpError } from '@pilo/http';
 import type {
   AdminApplication,
+  ApplicationGroupDetails,
   AuthenticatedAdmin,
   DeletedApplication,
   DeletedPrincipal,
   ListedPrincipalApplication,
+  MovedApplication,
   OpenedAdminSession,
 } from '../../application/admins.types.js';
 import type { Admin } from '../../domain/admin.js';
+import type { ApplicationGroupState } from '../../domain/admins.types.js';
 import {
   AdminCredentialsInvalidError,
   AdminEmailTakenError,
@@ -19,6 +22,11 @@ import {
   AdminSetupTokenInvalidError,
   ApplicationDefaultError,
   ApplicationDeletionBlockedError,
+  ApplicationGroupedError,
+  ApplicationGroupNotEmptyError,
+  ApplicationGroupNotFoundError,
+  ApplicationGroupSoleOwnerError,
+  ApplicationGroupWithoutOwnerError,
   ApplicationLastOwnerError,
   ApplicationNotFoundError,
   ApplicationSlugReservedError,
@@ -31,6 +39,9 @@ import type {
   AdminMeResponse,
   AdminResponse,
   AdminSessionResponse,
+  GroupDetailsResponse,
+  GroupResponse,
+  MovedApplicationResponse,
   PrincipalApplicationsResponse,
 } from './admins.types.js';
 
@@ -93,14 +104,60 @@ export function toPrincipalApplicationsResponse(
   applications: ListedPrincipalApplication[],
 ): PrincipalApplicationsResponse {
   return {
-    items: applications.map(({ id, slug, name, role, soleOwner, createdAt }) => ({
+    items: applications.map(({ id, slug, name, role, soleOwner, createdAt, group }) => ({
       id,
       slug,
       name,
       role,
       soleOwner,
       createdAt: createdAt.toISOString(),
+      group: group === null ? null : { externalId: group },
     })),
+  };
+}
+
+// A group, as the operator named it (ADR-022 § 9): never the instance's own id for it.
+export function toGroupResponse(group: ApplicationGroupState): GroupResponse {
+  return {
+    externalId: group.externalId,
+    name: group.name,
+    createdAt: group.createdAt.toISOString(),
+    updatedAt: group.updatedAt.toISOString(),
+  };
+}
+
+export function toGroupDetailsResponse(details: ApplicationGroupDetails): GroupDetailsResponse {
+  return {
+    ...toGroupResponse(details.group),
+    applications: details.applications.map(({ id, slug, name, createdAt }) => ({
+      id,
+      slug,
+      name,
+      createdAt: createdAt.toISOString(),
+    })),
+    principalCount: details.principals,
+    ownerCount: details.owners,
+  };
+}
+
+export function toMovedApplicationResponse(moved: MovedApplication): MovedApplicationResponse {
+  return {
+    id: moved.id,
+    slug: moved.slug,
+    name: moved.name,
+    group: moved.group === null ? null : { externalId: moved.group },
+  };
+}
+
+// What the security audit log keeps of a moved application: where from, where to, and how much
+// the move removed or kept, never who.
+export function toApplicationMoveAudit(moved: MovedApplication): AuditTrailDetails {
+  return {
+    slug: moved.slug,
+    previousGroup: moved.previousGroup,
+    rolesRemoved: moved.rolesRemoved,
+    principalsRemoved: moved.principalsRemoved,
+    ownersKept: moved.ownersKept,
   };
 }
 
@@ -147,6 +204,21 @@ export function toAdminsHttpError(error: unknown): unknown {
   }
   if (error instanceof ApplicationLastOwnerError) {
     return new HttpError(409, ADMIN_ERROR_CODES.applicationLastOwner, error.message);
+  }
+  if (error instanceof ApplicationGroupNotFoundError) {
+    return new HttpError(404, ADMIN_ERROR_CODES.groupNotFound, error.message);
+  }
+  if (error instanceof ApplicationGroupedError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.applicationGrouped, error.message);
+  }
+  if (error instanceof ApplicationGroupNotEmptyError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.groupNotEmpty, error.message);
+  }
+  if (error instanceof ApplicationGroupSoleOwnerError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.groupSoleOwner, error.message);
+  }
+  if (error instanceof ApplicationGroupWithoutOwnerError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.groupHasNoOwner, error.message);
   }
   if (error instanceof ApplicationDefaultError) {
     return new HttpError(409, ADMIN_ERROR_CODES.applicationDefault, error.message);

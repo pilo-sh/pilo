@@ -13,6 +13,12 @@ import type {
   signInSchema,
   createApplicationSchema,
   createdApplicationResponseSchema,
+  groupDetailsResponseSchema,
+  groupPrincipalsResponseSchema,
+  groupResponseSchema,
+  moveApplicationSchema,
+  movedApplicationResponseSchema,
+  putGroupSchema,
   openedPrincipalSessionResponseSchema,
   principalApplicationsResponseSchema,
   principalMembershipResponseSchema,
@@ -40,3 +46,9 @@ export type PrincipalMembershipResponse = z.infer<typeof principalMembershipResp
 export type OpenedPrincipalSessionResponse = z.infer<typeof openedPrincipalSessionResponseSchema>;
 export type UpdatePrincipalBody = z.output<typeof updatePrincipalSchema>;
 export type PrincipalResponse = z.infer<typeof principalResponseSchema>;
+export type MoveApplicationBody = z.output<typeof moveApplicationSchema>;
+export type MovedApplicationResponse = z.infer<typeof movedApplicationResponseSchema>;
+export type PutGroupBody = z.output<typeof putGroupSchema>;
+export type GroupResponse = z.infer<typeof groupResponseSchema>;
+export type GroupDetailsResponse = z.infer<typeof groupDetailsResponseSchema>;
+export type GroupPrincipalsResponse = z.infer<typeof groupPrincipalsResponseSchema>;

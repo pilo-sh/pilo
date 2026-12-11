@@ -1049,6 +1049,7 @@ describe('operator API: applications and the people who administer them', () => 
           role: 'owner',
           soleOwner: true,
           createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/),
+          group: null,
         },
         {
           id: beta,
@@ -1057,6 +1058,7 @@ describe('operator API: applications and the people who administer them', () => 
           role: 'read-only',
           soleOwner: false,
           createdAt: expect.any(String),
+          group: null,
         },
       ],
     });
@@ -2083,6 +2085,7 @@ describe('operator API: a person as a whole (#411)', () => {
       role: 'owner',
       soleOwner: true,
       createdAt: expect.any(String),
+      group: null,
     });
   });
 

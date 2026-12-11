@@ -340,6 +340,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../../shared/pagination
       '@pilo/rate-limit':
         specifier: workspace:^
         version: link:../../shared/rate-limit

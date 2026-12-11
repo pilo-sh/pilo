@@ -48,6 +48,11 @@ export const ADMIN_ERROR_CODES = {
   applicationDeletionBlocked: 'APPLICATION_DELETION_BLOCKED',
   principalNotFound: 'PRINCIPAL_NOT_FOUND',
   principalSoleOwner: 'PRINCIPAL_SOLE_OWNER',
+  applicationGrouped: 'APPLICATION_GROUPED',
+  groupNotFound: 'GROUP_NOT_FOUND',
+  groupNotEmpty: 'GROUP_NOT_EMPTY',
+  groupSoleOwner: 'GROUP_SOLE_OWNER',
+  groupHasNoOwner: 'GROUP_HAS_NO_OWNER',
   invalidRequest: 'INVALID_REQUEST',
 } as const;
 
@@ -67,8 +72,8 @@ export const ADMIN_ID_EXAMPLE = 'adm_01jabcdefghjkmnpqrstvwxyz0';
 
 export const ADMIN_EMAIL_EXAMPLE = 'owner@example.com';
 
-// Security audit events of the operator API (ADR-022 § 5, ADR-013 § 10); listing a person's
-// applications is recorded as the generic operator operation.
+// Security audit events of the operator API (ADR-022 §§ 5 and 9, ADR-013 § 10); a reading (a
+// person's applications, a group, its people) is recorded as the generic operator operation.
 export const OPERATOR_AUDIT_EVENTS = {
   applicationCreated: 'operator.application_created',
   applicationDeleted: 'operator.application_deleted',
@@ -77,10 +82,16 @@ export const OPERATOR_AUDIT_EVENTS = {
   principalUpdated: 'operator.principal_updated',
   principalDeleted: 'operator.principal_deleted',
   sessionOpened: 'operator.session_opened',
+  applicationMoved: 'operator.application_moved',
+  groupSet: 'operator.group_set',
+  groupDeleted: 'operator.group_deleted',
+  groupPrincipalRoleSet: 'operator.group_principal_role_set',
+  groupPrincipalRemoved: 'operator.group_principal_removed',
 } as const;
 
 export const APPLICATION_ID_EXAMPLE = 'app_01jabcdefghjkmnpqrstvwxyz0';
 export const APPLICATION_SLUG_EXAMPLE = 'acme';
 export const EXTERNAL_ID_EXAMPLE = 'usr_01jabcdefghjkmnpqrstvwxyz0';
+export const GROUP_EXTERNAL_ID_EXAMPLE = 'team_01jabcdefghjkmnpqrstvwxyz0';
 // A one-time token must not be kept by anything between the instance and the operator.
 export const NO_STORE = 'no-store';

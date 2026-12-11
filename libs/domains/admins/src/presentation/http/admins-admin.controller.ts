@@ -67,7 +67,8 @@ export class AdminsAdminController {
   @InstanceLevel()
   @ApiOperation({
     summary: 'Add an admin',
-    description: 'With an initial password, given to them out of band.',
+    description:
+      "With an initial password, given to them out of band. Refused for an application in a group, whose roles are its group's alone (`409 APPLICATION_GROUPED`).",
   })
   @ApiBody({ schema: CREATE_ADMIN_OPENAPI })
   @ApiResponse({ status: 201, schema: ADMIN_RESPONSE_OPENAPI })
@@ -91,7 +92,8 @@ export class AdminsAdminController {
   @InstanceLevel()
   @ApiOperation({
     summary: "Change an admin's role",
-    description: 'Applies to their open sessions at once. The last owner keeps the role.',
+    description:
+      "Applies to their open sessions at once. The last owner keeps the role. Refused for an application in a group, whose roles are its group's alone (`409 APPLICATION_GROUPED`).",
   })
   @ApiParam({ name: 'id', example: ADMIN_ID_EXAMPLE })
   @ApiBody({ schema: CHANGE_ADMIN_ROLE_OPENAPI })
@@ -116,7 +118,8 @@ export class AdminsAdminController {
   @InstanceLevel()
   @ApiOperation({
     summary: 'Remove an admin',
-    description: 'Their sessions end with them. The last owner is never removed.',
+    description:
+      "Their sessions end with them. The last owner is never removed. Refused for an application in a group, whose roles are its group's alone (`409 APPLICATION_GROUPED`).",
   })
   @ApiParam({ name: 'id', example: ADMIN_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Admin removed.' })

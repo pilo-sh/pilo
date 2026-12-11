@@ -1,6 +1,12 @@
 import type { Admin } from '../domain/admin.js';
 import type { AdminSession } from '../domain/admin-session.js';
-import type { AdminRole, ApplicationState, PrincipalProfile } from '../domain/admins.types.js';
+import type { PageRequest, Positioned } from '@pilo/pagination';
+import type {
+  AdminRole,
+  ApplicationGroupState,
+  ApplicationState,
+  PrincipalProfile,
+} from '../domain/admins.types.js';
 
 export type Clock = () => Date;
 
@@ -146,15 +152,20 @@ export interface AdminApplicationDirectory {
   listFor(adminId: string): Promise<AdminApplication[]>;
 }
 
-// An application a person the operator manages administers, as the roster reads it.
+// An application a person the operator manages administers, as the roster reads it: in the
+// application itself, or through the group it belongs to (ADR-022 § 9).
 export interface PrincipalApplication {
   id: string;
   slug: string;
   name: string;
+  // Their role there: the group's for a grouped application, never another one.
   role: AdminRole;
   createdAt: Date;
-  // How many owners the application counts, the person included when they are one.
+  // How many owners the application counts, the person included when they are one: its group's
+  // owners for a grouped application.
   owners: number;
+  // The operator's id for the application's group; null for an application outside any.
+  group: string | null;
 }
 
 // The same, as the operator lists them (#411).
@@ -178,8 +189,9 @@ export interface PrincipalRoster {
 }
 
 export interface LockedPrincipalRoster {
-  // With its own copy of the built-in roles. False, storing nothing, when its slug is taken.
-  createApplication(application: ApplicationState): Promise<boolean>;
+  // With its own copy of the built-in roles, in the group given if any. False, storing nothing,
+  // when its slug is taken.
+  createApplication(application: ApplicationState, groupId?: string): Promise<boolean>;
   hasApplication(applicationId: string): Promise<boolean>;
   findPrincipalId(externalId: string): Promise<string | null>;
   // The same person with the display copy of their email and name. Only somebody the operator
@@ -191,12 +203,13 @@ export interface LockedPrincipalRoster {
   describePrincipal(id: string, profile: PrincipalProfile, now: Date): Promise<void>;
   roleIn(applicationId: string, adminId: string): Promise<AdminRole | null>;
   countOwners(applicationId: string): Promise<number>;
-  // Makes the person an admin of the application, or changes their role there.
+  // Makes the person an admin of the application itself, or changes their role there.
   setRole(applicationId: string, adminId: string, role: AdminRole, now: Date): Promise<void>;
-  // Out of the application; a person left without any application is removed, with their
-  // sessions.
+  // Out of the application; a person left without any application or group is removed, with
+  // their sessions.
   remove(applicationId: string, adminId: string): Promise<void>;
-  // Every application the person administers, by name, with their role and its owners' count.
+  // Every application the person administers, in itself or through its group, by name, with
+  // their role and its owners' count.
   applicationsOf(adminId: string): Promise<PrincipalApplication[]>;
   // Removes the person from every application, with their sessions and sign-in tokens. Never an
   // admin who signs in with a password.
@@ -207,6 +220,126 @@ export interface LockedPrincipalRoster {
   // memberships, its queued jobs, and the people left without any application, with their
   // sessions and sign-in tokens. An admin who signs in with a password is never removed.
   deleteApplication(applicationId: string): Promise<ApplicationRemoval>;
+
+  // Groups of applications (ADR-022 § 9).
+  findGroup(externalId: string): Promise<ApplicationGroupState | null>;
+  // Creates the group, or stores its name.
+  saveGroup(group: ApplicationGroupState): Promise<void>;
+  // The group and its people's roles in it; a person left without any application or group is
+  // removed, with their sessions. Never called for a group that holds an application.
+  deleteGroup(groupId: string): Promise<ApplicationGroupRemoval>;
+  countGroupApplications(groupId: string): Promise<number>;
+  // The group the application belongs to; null outside any.
+  groupOf(applicationId: string): Promise<ApplicationGroupState | null>;
+  groupRoleOf(groupId: string, adminId: string): Promise<AdminRole | null>;
+  groupOwnerIds(groupId: string): Promise<string[]>;
+  // Gives the person a role in the group, or changes it.
+  setGroupRole(groupId: string, adminId: string, role: AdminRole, now: Date): Promise<void>;
+  // Out of the group, with every console session and one-time sign-in token of theirs; a person
+  // left without any application or group is removed.
+  removeFromGroup(groupId: string, adminId: string): Promise<EndedAccess>;
+  // Puts the application in the group, moves it there, or takes it out of any (null).
+  setApplicationGroup(applicationId: string, groupId: string | null, now: Date): Promise<void>;
+  // Removes every role held in the application itself; a person left without any application or
+  // group is removed, with their sessions.
+  clearRoles(applicationId: string): Promise<ClearedRoles>;
+}
+
+// What taking a person out of a group ended: counts only.
+export interface EndedAccess {
+  sessions: number;
+  signInTokens: number;
+}
+
+export interface ClearedRoles {
+  // Roles removed from the application itself.
+  memberships: number;
+  // People removed because they administered nothing else.
+  principals: number;
+}
+
+export interface ApplicationGroupRemoval {
+  // Roles in the group removed with it.
+  memberships: number;
+  // People removed because they administered nothing else.
+  principals: number;
+}
+
+export interface DeletedApplicationGroup extends ApplicationGroupRemoval {
+  externalId: string;
+}
+
+export interface PutApplicationGroupInput {
+  externalId: string;
+  name?: string | null | undefined;
+}
+
+export interface GroupApplication {
+  id: string;
+  slug: string;
+  name: string;
+  createdAt: Date;
+}
+
+// A group as an operator reads it: its applications, by name, and how many people hold a role
+// in it. The people themselves are listed page by page (ApplicationGroupDirectory.principals).
+export interface ApplicationGroupDetails {
+  group: ApplicationGroupState;
+  applications: GroupApplication[];
+  principals: number;
+  owners: number;
+}
+
+export interface GroupPrincipal extends PrincipalProfile {
+  role: AdminRole;
+}
+
+// What an operator reads of its groups, outside the lock of the roles.
+export interface ApplicationGroupDirectory {
+  find(externalId: string): Promise<ApplicationGroupDetails | null>;
+  // A page of the people of a group, by the operator's id for them; null for an unknown group.
+  principals(externalId: string, page: PageRequest): Promise<Positioned<GroupPrincipal>[] | null>;
+}
+
+export interface SetGroupPrincipalRoleInput extends PrincipalProfile {
+  groupExternalId: string;
+  role: AdminRole;
+}
+
+export interface RemoveGroupPrincipalInput {
+  groupExternalId: string;
+  externalId: string;
+}
+
+export interface RemovedGroupPrincipal extends EndedAccess {
+  adminId: string;
+}
+
+export interface MoveApplicationInput {
+  applicationId: string;
+  // The operator's id for the group the application goes to; null to take it out of any.
+  group: string | null;
+}
+
+export interface MovedApplication {
+  id: string;
+  slug: string;
+  name: string;
+  // The operator's ids for the group it belongs to now, and for the one it belonged to.
+  group: string | null;
+  previousGroup: string | null;
+  // Roles held in the application itself that entering a group removed, and the people removed
+  // because they administered nothing else.
+  rolesRemoved: number;
+  principalsRemoved: number;
+  // The owners of the group it left, made owners of the application itself.
+  ownersKept: number;
+}
+
+// Whether the application a console request names belongs to a group: its admins are then not
+// managed in the application (ApplicationGroupedError).
+export interface CurrentApplicationGrouping {
+  isGrouped(): Promise<boolean>;
 }
 
 export interface KnownPrincipal {
@@ -240,6 +373,7 @@ export interface UpdatedPrincipal extends PrincipalProfile {
 
 export interface ApplicationIdentity {
   slug: string;
+  name: string;
   isDefault: boolean;
 }
 
@@ -268,6 +402,20 @@ export interface CreatedApplication {
   slug: string;
   name: string;
   ownerId: string;
+}
+
+export interface CreateGroupedApplicationInput {
+  slug: string;
+  name: string;
+  // The operator's id for the group the application is created in.
+  group: string;
+}
+
+export interface CreatedGroupedApplication {
+  id: string;
+  slug: string;
+  name: string;
+  group: string;
 }
 
 export interface SetPrincipalRoleInput extends PrincipalProfile {

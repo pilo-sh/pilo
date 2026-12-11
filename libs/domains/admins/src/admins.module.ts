@@ -5,6 +5,8 @@ import {
   ADMIN_REPOSITORY,
   ADMIN_APPLICATION_DIRECTORY,
   ADMIN_ROSTER,
+  APPLICATION_GROUP_DIRECTORY,
+  CURRENT_APPLICATION_GROUPING,
   ADMIN_SESSION_REPOSITORY,
   ADMIN_SETUP_STORE,
   ADMIN_SIGN_IN_TOKEN_STORE,
@@ -19,6 +21,8 @@ import type {
   AdminSessionRepository,
   AdminSetupStore,
   AdminSignInTokenStore,
+  ApplicationGroupDirectory,
+  CurrentApplicationGrouping,
   PasswordHasher,
   PrincipalRoster,
   SecretTokens,
@@ -63,13 +67,29 @@ import type {
 } from './infrastructure/admins.types.js';
 import { PostgresPrincipalRoster } from './infrastructure/postgres-principal-roster.js';
 import { OperatorController } from './presentation/http/operator.controller.js';
+import { OperatorGroupsController } from './presentation/http/operator-groups.controller.js';
+import { DeleteApplicationGroup } from './application/delete-application-group.js';
+import { GetApplicationGroup } from './application/get-application-group.js';
+import { ListGroupPrincipals } from './application/list-group-principals.js';
+import { MoveApplication } from './application/move-application.js';
+import { CreateGroupedApplication } from './application/create-grouped-application.js';
+import { PutApplicationGroup } from './application/put-application-group.js';
+import { RemoveGroupPrincipal } from './application/remove-group-principal.js';
+import { SetGroupPrincipalRole } from './application/set-group-principal-role.js';
+import { PostgresApplicationGroupDirectory } from './infrastructure/postgres-application-group.directory.js';
+import { PostgresCurrentApplicationGrouping } from './infrastructure/postgres-current-application-grouping.js';
 import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-admin-application.directory.js';
 
 // Use cases stay framework-free: they are wired here with factories. APPLICATION_ROLE_SEEDER
 // (organizations) and APPLICATION_DATA_PURGER (every domain's rows, the job queue) are provided by
 // apps/api bridges.
 @Module({
-  controllers: [AdminSessionController, AdminsAdminController, OperatorController],
+  controllers: [
+    AdminSessionController,
+    AdminsAdminController,
+    OperatorController,
+    OperatorGroupsController,
+  ],
   providers: [
     {
       provide: ADMIN_REPOSITORY,
@@ -111,6 +131,56 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
       useFactory: (db: Database, roles: ApplicationRoleSeeder, data: ApplicationDataPurger) =>
         new PostgresPrincipalRoster(db, roles, data),
       inject: [DATABASE, APPLICATION_ROLE_SEEDER, APPLICATION_DATA_PURGER],
+    },
+    {
+      provide: APPLICATION_GROUP_DIRECTORY,
+      useFactory: (db: Database) => new PostgresApplicationGroupDirectory(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: CURRENT_APPLICATION_GROUPING,
+      useFactory: (db: Database) => new PostgresCurrentApplicationGrouping(db),
+      inject: [DATABASE],
+    },
+    {
+      provide: PutApplicationGroup,
+      useFactory: (roster: PrincipalRoster) => new PutApplicationGroup(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: GetApplicationGroup,
+      useFactory: (groups: ApplicationGroupDirectory) => new GetApplicationGroup(groups),
+      inject: [APPLICATION_GROUP_DIRECTORY],
+    },
+    {
+      provide: ListGroupPrincipals,
+      useFactory: (groups: ApplicationGroupDirectory) => new ListGroupPrincipals(groups),
+      inject: [APPLICATION_GROUP_DIRECTORY],
+    },
+    {
+      provide: DeleteApplicationGroup,
+      useFactory: (roster: PrincipalRoster) => new DeleteApplicationGroup(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: SetGroupPrincipalRole,
+      useFactory: (roster: PrincipalRoster) => new SetGroupPrincipalRole(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: RemoveGroupPrincipal,
+      useFactory: (roster: PrincipalRoster) => new RemoveGroupPrincipal(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: CreateGroupedApplication,
+      useFactory: (roster: PrincipalRoster) => new CreateGroupedApplication(roster),
+      inject: [PRINCIPAL_ROSTER],
+    },
+    {
+      provide: MoveApplication,
+      useFactory: (roster: PrincipalRoster) => new MoveApplication(roster),
+      inject: [PRINCIPAL_ROSTER],
     },
     {
       provide: DeleteApplication,
@@ -164,19 +234,24 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
     },
     {
       provide: CreateAdmin,
-      useFactory: (admins: AdminRepository, passwords: PasswordHasher) =>
-        new CreateAdmin(admins, passwords),
-      inject: [ADMIN_REPOSITORY, PASSWORD_HASHER],
+      useFactory: (
+        admins: AdminRepository,
+        passwords: PasswordHasher,
+        grouping: CurrentApplicationGrouping,
+      ) => new CreateAdmin(admins, passwords, undefined, grouping),
+      inject: [ADMIN_REPOSITORY, PASSWORD_HASHER, CURRENT_APPLICATION_GROUPING],
     },
     {
       provide: ChangeAdminRole,
-      useFactory: (roster: AdminRoster) => new ChangeAdminRole(roster),
-      inject: [ADMIN_ROSTER],
+      useFactory: (roster: AdminRoster, grouping: CurrentApplicationGrouping) =>
+        new ChangeAdminRole(roster, undefined, grouping),
+      inject: [ADMIN_ROSTER, CURRENT_APPLICATION_GROUPING],
     },
     {
       provide: RemoveAdmin,
-      useFactory: (roster: AdminRoster) => new RemoveAdmin(roster),
-      inject: [ADMIN_ROSTER],
+      useFactory: (roster: AdminRoster, grouping: CurrentApplicationGrouping) =>
+        new RemoveAdmin(roster, grouping),
+      inject: [ADMIN_ROSTER, CURRENT_APPLICATION_GROUPING],
     },
     {
       provide: ChangeOwnPassword,

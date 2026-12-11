@@ -5,7 +5,12 @@ import type { Admin } from '../domain/admin.js';
 import { toAdmin, toAdminRow } from './admin-rows.js';
 import { DEFAULT_APPLICATION_ID } from '@pilo/database';
 import { ADMIN_ROSTER_LOCK, CURRENT_ADMIN_SETTING } from './admins.constants.js';
-import { adminMemberships, admins, inCurrentApplication } from './admins.schema.js';
+import {
+  adminMemberships,
+  admins,
+  applicationGroupMemberships,
+  inCurrentApplication,
+} from './admins.schema.js';
 
 // Role changes and removals in one transaction under an advisory lock: what the work reads of the
 // owners stays true until it commits.
@@ -69,7 +74,12 @@ function lockedAdmins(tx: DatabaseTransaction): LockedAdmins {
         .select({ memberships: count() })
         .from(adminMemberships)
         .where(eq(adminMemberships.adminId, id));
-      if ((left?.memberships ?? 0) === 0) {
+      // Somebody who holds a role in a group stays: its roles would go with them (ADR-022 § 9).
+      const [inGroups] = await tx
+        .select({ memberships: count() })
+        .from(applicationGroupMemberships)
+        .where(eq(applicationGroupMemberships.adminId, id));
+      if ((left?.memberships ?? 0) + (inGroups?.memberships ?? 0) === 0) {
         await tx.delete(admins).where(eq(admins.id, id));
       }
     },
