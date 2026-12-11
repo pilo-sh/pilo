@@ -7,8 +7,8 @@ export interface AdminOperation {
   method: HttpMethod;
   /** The contract's path, with its `{placeholders}`. */
   path: string;
-  /** The admin scope the route requires. */
-  scope: string;
+  /** The admin scopes the route requires, all of them. */
+  scopes: readonly string[];
 }
 
 /** What the client needs to reach one instance. */

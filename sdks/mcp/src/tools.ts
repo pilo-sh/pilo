@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { z } from 'zod';
-import { scopeOf } from './admin-client.js';
+import { scopesOfRoute } from './admin-client.js';
 import type { AdminClient } from './admin-client.types.js';
 import { OperationNotAllowedError, PiloAdminError, ToolInputError } from './errors.js';
 import { redact } from './redaction.js';
@@ -16,7 +16,14 @@ import type { ToolName, ToolResult, ToolSpec } from './tools.types.js';
 
 /** The scopes a tool needs: those of the admin operations it calls. */
 export function scopesOf(spec: ToolSpec): string[] {
-  return [...new Set(spec.routes.map((route) => scopeOf(route) ?? '?'))];
+  return [...new Set(spec.routes.flatMap((route) => scopesOfRoute(route)))];
+}
+
+/** Which scope a refused route needed, said as the credential's owner would fix it. */
+function scopeHint(scopes: readonly string[]): string {
+  if (scopes.length === 0) return 'the scope of this route';
+  if (scopes.length === 1) return `the scope ${scopes[0]}`;
+  return `one of the scopes ${scopes.join(', ')} (all are required)`;
 }
 
 /** What the assistant reads before calling a tool. */
@@ -38,7 +45,7 @@ export function errorText(error: unknown): string {
       error.status === 401
         ? ' The admin credential was refused: check PILO_ADMIN_TOKEN (README.md → Credential).'
         : error.code === 'INSUFFICIENT_SCOPE'
-          ? ` The credential lacks the scope ${scopeOf(error.route) ?? 'of this route'}.`
+          ? ` The credential lacks ${scopeHint(scopesOfRoute(error.route))}.`
           : '';
     const request = error.requestId === undefined ? '' : ` Request id: ${error.requestId}.`;
     const status = error.status === 0 ? 'no answer' : `HTTP ${error.status}`;

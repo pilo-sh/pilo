@@ -72,19 +72,21 @@ export function adminContract(document) {
   };
 }
 
-// `{ key, method, path, scope }` of every operation of the (filtered) admin document.
+// `{ key, method, path, scopes }` of every operation of the (filtered) admin document.
 export function adminOperationsOf(document) {
   return Object.entries(document.paths).flatMap(([path, item]) =>
     HTTP_METHODS.filter((method) => item[method]).map((method) => {
       const scopes = (item[method].security ?? []).flatMap((requirement) =>
         Object.values(requirement).flat(),
       );
-      if (scopes.length !== 1) refuse(`${method.toUpperCase()} ${path}`, 'not exactly one scope');
+      // Several scopes are all required (a route that writes in two domains, such as the import
+      // of the provider's catalog, needs the billing and the catalog scopes).
+      if (scopes.length === 0) refuse(`${method.toUpperCase()} ${path}`, 'no scope');
       return {
         key: `${method.toUpperCase()} ${path}`,
         method: method.toUpperCase(),
         path,
-        scope: scopes[0],
+        scopes: [...new Set(scopes)],
       };
     }),
   );
@@ -103,7 +105,8 @@ export function adminOperationsFile(operations) {
     '// Every admin operation a bearer admin credential opens for one application.',
     'export const ADMIN_OPERATIONS: readonly AdminOperation[] = [',
     ...operations.map(
-      ({ method, path, scope }) => `  { method: '${method}', path: '${path}', scope: '${scope}' },`,
+      ({ method, path, scopes }) =>
+        `  { method: '${method}', path: '${path}', scopes: [${scopes.map((scope) => `'${scope}'`).join(', ')}] },`,
     ),
     '];',
     '',

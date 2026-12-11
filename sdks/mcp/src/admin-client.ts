@@ -29,10 +29,12 @@ export function isAllowedOperation(route: string): boolean {
   );
 }
 
-/** The admin scope an allowed operation requires. */
-export function scopeOf(route: string): string | undefined {
-  return ADMIN_OPERATIONS.find((operation) => `${operation.method} ${operation.path}` === route)
-    ?.scope;
+/** The admin scopes an allowed operation requires, all of them; empty for an unknown route. */
+export function scopesOfRoute(route: string): readonly string[] {
+  return (
+    ADMIN_OPERATIONS.find((operation) => `${operation.method} ${operation.path}` === route)
+      ?.scopes ?? []
+  );
 }
 
 function fill(path: string, params: Record<string, string> = {}): string {

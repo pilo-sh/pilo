@@ -1821,6 +1821,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/billing/provider-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the provider of the active configuration already sells
+         * @description For an account that sold with the provider before Pilo: its products with their prices, read from the provider now, newest first, whoever made them. Read only. Each price says what the catalog knows of it (`status`, `linkedTo`) and whether it can be imported, with the `reason` when it cannot: a price is importable only when a catalog price can say exactly the same thing. Each product of a page costs one call to the provider, made one after the other. Errors: `400 INVALID_REQUEST` (a `limit` out of range, a `cursor` that is not a place of this list), `409 BILLING_NOT_CONFIGURED` (no provider connected), `422 PROVIDER_CREDENTIALS_INSUFFICIENT` (the key may not read products or prices, `details.permissions`), `422 PROVIDER_CREDENTIALS_REJECTED` (a revoked key), `502 PROVIDER_UNAVAILABLE`.
+         */
+        get: operations["ProviderCatalogAdminController_providerCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/provider-catalog/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import provider prices into the catalog, already mapped
+         * @description For each selected price of the provider (50 at most): the catalog product of its provider product is found or created, a catalog price that says the same thing is added to it, and the mapping is recorded after the comparison every mapping goes through. No id is copied by hand. Requires `admin.catalog.write` beside `admin.billing.configure`. A created product is **not offered** and has no entitlement, group nor translation: the admin completes and activates it; its key (from `productKey`, else from the provider’s name) and its `kind` never change afterwards. The provider’s objects stay the admin’s: the mapping is `MANUAL`, and Pilo never renames, withdraws nor replaces them. Each price answers its own outcome: `IMPORTED`, `UNCHANGED` (mapped already: nothing is created twice), `SKIPPED` (not importable, `reason`) or `FAILED` with an `error` (`PROVIDER_PRICE_NOT_FOUND`, `PRICE_MISMATCH` when the price changed at the provider meanwhile, `PRICE_TAX_BEHAVIOR_MISMATCH` under a tax handling, `CATALOG_ENTRY_REFUSED` with `details.reason`: `PRODUCT_KEY_TAKEN`, `PRODUCT_INVALID`, `MARKET_NOT_FOUND`, `PRICE_CADENCE_TAKEN`, `PRICE_INVALID`, `PRODUCT_NOT_FOUND`); nothing of a failed price is left in the catalog, and the others go on. A key lacking rights (`PROVIDER_CREDENTIALS_INSUFFICIENT`) or a provider out of reach (`PROVIDER_UNAVAILABLE`) stops the request; what was imported stays, and repeating it completes it. A valid tax code of the provider product becomes the catalog product’s own product tax code when it has none. Errors of the request: `400 INVALID_REQUEST` (not a selection, or more than 50 prices), `403 INSUFFICIENT_SCOPE` (either scope missing), `409 BILLING_NOT_CONFIGURED`, `422 PROVIDER_CREDENTIALS_INSUFFICIENT` (`details.permissions`), `422 PROVIDER_CREDENTIALS_REJECTED`, `502 PROVIDER_UNAVAILABLE`.
+         */
+        post: operations["ProviderCatalogAdminController_importProviderCatalog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/billing/tax": {
         parameters: {
             query?: never;
@@ -14130,7 +14170,7 @@ export interface operations {
                             providerConfigurationId: string;
                             externalPriceId: string;
                             /**
-                             * @description CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it.
+                             * @description CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the price existed at the provider and the admin linked it, by hand or by importing it; Pilo never changes it.
                              * @enum {string}
                              */
                             origin: "CREATED" | "MANUAL";
@@ -14211,7 +14251,7 @@ export interface operations {
                         providerConfigurationId: string;
                         externalPriceId: string;
                         /**
-                         * @description CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it.
+                         * @description CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the price existed at the provider and the admin linked it, by hand or by importing it; Pilo never changes it.
                          * @enum {string}
                          */
                         origin: "CREATED" | "MANUAL";
@@ -16831,7 +16871,7 @@ export interface operations {
                                 providerConfigurationId: string;
                                 externalPriceId: string;
                                 /**
-                                 * @description CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it.
+                                 * @description CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the price existed at the provider and the admin linked it, by hand or by importing it; Pilo never changes it.
                                  * @enum {string}
                                  */
                                 origin: "CREATED" | "MANUAL";
@@ -17008,7 +17048,7 @@ export interface operations {
                         providerConfigurationId: string;
                         externalPriceId: string;
                         /**
-                         * @description CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it.
+                         * @description CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the price existed at the provider and the admin linked it, by hand or by importing it; Pilo never changes it.
                          * @enum {string}
                          */
                         origin: "CREATED" | "MANUAL";
@@ -17057,6 +17097,411 @@ export interface operations {
             };
             /** @description Resource not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Value not allowed by the instance configuration. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description A provider of the instance failed (for example the SMTP server). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    ProviderCatalogAdminController_providerCatalog: {
+        parameters: {
+            query?: {
+                /** @description `pageInfo.nextCursor` of the previous page; absent for the first page. */
+                cursor?: string;
+                /** @description Provider products per page, from 1 to 50. Default 20. Each costs one call to the provider. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @example prod_NZKdYqrwEYx6iK */
+                            externalProductId: string;
+                            /** @example Pro */
+                            name: string;
+                            description: string | null;
+                            active: boolean;
+                            /**
+                             * @description The provider's product tax code; null: the account's default.
+                             * @example txcd_10103001
+                             */
+                            taxCode: string | null;
+                            /** @description Whether its tax code is one the provider accepts when it sells as merchant of record. The code is the admin’s at the provider: Pilo reports it and never changes it. */
+                            merchantOfRecordEligible: boolean;
+                            /** @description Pilo created this product by publishing a catalog product. */
+                            createdByPilo: boolean;
+                            /**
+                             * @description The catalog product it was imported into, or that Pilo published it for: an import adds its prices to that product. null: an import creates one.
+                             * @example prd_01jbz3k6w0q8m2v4t6y8a0c2e4
+                             */
+                            productId: string | null;
+                            prices: {
+                                /** @example price_1Q2w3E4r5T6y7U8i */
+                                externalPriceId: string;
+                                /** @enum {string} */
+                                type: "recurring" | "one_time";
+                                /**
+                                 * @description Minor units for one unit (2900 = 29.00); null when the price has no such amount (tiers, a fraction of a minor unit, an amount the buyer chooses).
+                                 * @example 2900
+                                 */
+                                amount: number | null;
+                                /** @example EUR */
+                                currency: string;
+                                /** @description null for a one-time price. The catalog holds months and years only. */
+                                interval: ("day" | "week" | "month" | "year") | null;
+                                /** @example 1 */
+                                intervalCount: number;
+                                active: boolean;
+                                /** @enum {string} */
+                                taxBehavior: "unspecified" | "exclusive" | "inclusive";
+                                /**
+                                 * @description LINKED: mapped to the catalog prices of `linkedTo`, by an import, by hand or by a publication. CREATED_BY_PILO: Pilo created it for a catalog price and no mapping points to it any more. NEW: Pilo knows nothing of it.
+                                 * @enum {string}
+                                 */
+                                status: "LINKED" | "CREATED_BY_PILO" | "NEW";
+                                linkedTo: {
+                                    /** @example prc_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                                    catalogPriceId: string;
+                                    /** @example prd_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                                    productId: string | null;
+                                }[];
+                                importable: boolean;
+                                reason: ("ALREADY_LINKED" | "CREATED_BY_PILO" | "PRODUCT_INACTIVE" | "PRICE_INACTIVE" | "USAGE_BASED" | "TIERED" | "QUANTITY_TRANSFORMED" | "CUSTOMER_CHOSEN_AMOUNT" | "FRACTIONAL_AMOUNT" | "MULTI_CURRENCY" | "INTERVAL_UNSUPPORTED" | "INTERVAL_COUNT_UNSUPPORTED" | "AMOUNT_UNSUPPORTED" | "CURRENCY_UNSUPPORTED" | "TAX_BEHAVIOR_MISMATCH") | null;
+                            }[];
+                        }[];
+                        pageInfo: {
+                            /** @description Pass as `cursor` for the next page; null on the last page. */
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Value not allowed by the instance configuration. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description A provider of the instance failed (for example the SMTP server). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    ProviderCatalogAdminController_importProviderCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    products: {
+                        /** @example prod_NZKdYqrwEYx6iK */
+                        externalProductId: string;
+                        /**
+                         * @description The key of the catalog product to create, which never changes afterwards. Absent: derived from the provider’s product name (`Pro plan` → `pro-plan`), numbered when taken. Ignored when the provider product has a catalog product already.
+                         * @example pro
+                         */
+                        productKey?: string;
+                        /**
+                         * @description The catalog kind of the product to create, which never changes afterwards; `plan` when absent. Ignored when the provider product has a catalog product already.
+                         * @example plan
+                         */
+                        kind?: string;
+                        prices: {
+                            /** @example price_1Q2w3E4r5T6y7U8i */
+                            externalPriceId: string;
+                            /** @description The catalog market of the price to create; absent or null: the product’s default price. A product holds one active price per market and cadence. */
+                            marketKey?: string | null;
+                        }[];
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @example prod_NZKdYqrwEYx6iK */
+                            externalProductId: string;
+                            /** @example price_1Q2w3E4r5T6y7U8i */
+                            externalPriceId: string;
+                            /**
+                             * @description IMPORTED: the catalog price was created, in its product, and mapped. UNCHANGED: a catalog price was mapped to it already; nothing was created. SKIPPED: not importable (`reason`); nothing was created. FAILED: `error` says why; nothing of this price is left in the catalog, and the other prices went on.
+                             * @enum {string}
+                             */
+                            outcome: "IMPORTED" | "UNCHANGED" | "SKIPPED" | "FAILED";
+                            reason: ("ALREADY_LINKED" | "CREATED_BY_PILO" | "PRODUCT_INACTIVE" | "PRICE_INACTIVE" | "USAGE_BASED" | "TIERED" | "QUANTITY_TRANSFORMED" | "CUSTOMER_CHOSEN_AMOUNT" | "FRACTIONAL_AMOUNT" | "MULTI_CURRENCY" | "INTERVAL_UNSUPPORTED" | "INTERVAL_COUNT_UNSUPPORTED" | "AMOUNT_UNSUPPORTED" | "CURRENCY_UNSUPPORTED" | "TAX_BEHAVIOR_MISMATCH") | null;
+                            /** @example prd_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            productId: string | null;
+                            /** @example prc_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            catalogPriceId: string | null;
+                            mapping: {
+                                catalogPriceId: string;
+                                providerConfigurationId: string;
+                                externalPriceId: string;
+                                /**
+                                 * @description CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the price existed at the provider and the admin linked it, by hand or by importing it; Pilo never changes it.
+                                 * @enum {string}
+                                 */
+                                origin: "CREATED" | "MANUAL";
+                                /** @description What the provider's price says about tax; null for a mapping made before Pilo read it. */
+                                taxBehavior: ("unspecified" | "exclusive" | "inclusive") | null;
+                                /** Format: date-time */
+                                createdAt: string;
+                            } | null;
+                            error: {
+                                /** @example CATALOG_ENTRY_REFUSED */
+                                code: string;
+                                message: string;
+                                details?: {
+                                    [key: string]: unknown;
+                                };
+                            } | null;
+                        }[];
+                        /** @description The catalog product of each provider product a price was imported from. */
+                        products: {
+                            /** @example prod_NZKdYqrwEYx6iK */
+                            externalProductId: string;
+                            /** @example prd_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            productId: string;
+                            /** @example pro */
+                            productKey: string;
+                            /** @description Created by this request: not offered, without entitlements, for the admin to complete and activate. */
+                            created: boolean;
+                            /** @example txcd_10103001 */
+                            taxCode: string | null;
+                            /** @description Whether the provider product's tax code is now the catalog product's own product tax code. */
+                            taxCodeRecorded: boolean;
+                            merchantOfRecordEligible: boolean;
+                        }[];
+                        counts: {
+                            imported: number;
+                            unchanged: number;
+                            skipped: number;
+                            failed: number;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

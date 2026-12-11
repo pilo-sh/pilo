@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { ALLOWED_OPERATIONS } from './admin-client.constants.js';
-import { createAdminClient, isAllowedOperation, scopeOf } from './admin-client.js';
+import { createAdminClient, isAllowedOperation, scopesOfRoute } from './admin-client.js';
 import type { AdminPath, HttpMethod } from './admin-client.types.js';
 import { OperationNotAllowedError } from './errors.js';
 import { ADMIN_OPERATIONS } from './generated/admin-operations.constants.js';
@@ -118,7 +118,7 @@ describe('the admin client and the contract', () => {
         readme.split('\n').find((row) => new RegExp(`^\\| \`${name}\` +\\|`).test(row)) ?? '';
       expect(line, name).not.toBe('');
       for (const route of spec.routes) expect(line, name).toContain(route.split(' ')[1] ?? '');
-      for (const scope of new Set(spec.routes.map((route) => scopeOf(route)))) {
+      for (const scope of new Set(spec.routes.flatMap((route) => scopesOfRoute(route)))) {
         expect(line, name).toContain(`\`${scope}\``);
       }
       expect(line.includes('write'), name).toBe(spec.write);
