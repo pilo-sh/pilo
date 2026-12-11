@@ -4,3 +4,4 @@ packages:
   - libs/shared/*
   - tools/*
   - sdks/typescript
+  - sdks/mcp

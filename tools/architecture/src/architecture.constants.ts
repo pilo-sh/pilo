@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
-export const SOURCE_ROOTS = ['apps', 'libs', 'tools'];
+// The MCP server (sdks/mcp) is hand-written code of this repository too; the SDKs follow their own
+// generated layout.
+export const SOURCE_ROOTS = ['apps', 'libs', 'tools', 'sdks/mcp'];
 export const DOMAINS_DIRECTORY = 'libs/domains';
 // The admin console: a browser app (React, Vite), built to static files, not a composition root.
 export const CONSOLE_APP = 'console';
