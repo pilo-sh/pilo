@@ -1,6 +1,8 @@
 // Nest injection token of the AuditLog port.
 export const AUDIT_LOG = Symbol('AUDIT_LOG');
 export const AUDIT_POOL = Symbol('AUDIT_POOL');
+// Nest injection token of the AuditLogReader port (ADR-024 § 8).
+export const AUDIT_LOG_READER = Symbol('AUDIT_LOG_READER');
 
 export const AUDIT_EVENT_ID_PREFIX = 'aud';
 
@@ -20,6 +22,8 @@ export const AUDIT_EVENTS = {
 // The credential that performed the operation.
 export const AUDIT_CREDENTIALS = [
   'admin_session',
+  // An admin API key (ADR-024).
+  'admin_key',
   'admin_token',
   'admin_secret',
   'operator',

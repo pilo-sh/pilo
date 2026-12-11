@@ -88,6 +88,7 @@ export class PostgresAuditLog implements AuditLog {
         tokenId: actor?.tokenId ?? null,
         requiredScope: event.requiredScope,
         details: event.details,
+        requestApplicationId: event.applicationId ?? null,
       });
     });
   }

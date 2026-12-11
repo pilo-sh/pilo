@@ -1013,6 +1013,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../ids
+      '@pilo/pagination':
+        specifier: workspace:^
+        version: link:../pagination
       drizzle-orm:
         specifier: ^0.45.3
         version: 0.45.3(@opentelemetry/api@1.9.1)(@types/pg@8.23.1)(kysely@0.29.6)(pg@8.23.1)
