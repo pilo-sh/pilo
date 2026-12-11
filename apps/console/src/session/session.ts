@@ -174,6 +174,11 @@ export function currentApplication(): AdminApplication | undefined {
 }
 
 // The open application: only under the signed-in layout, which enters one first.
+// The open application, or none yet (a page outside any): for what only adapts to it.
+export function useOpenApplication(): AdminApplication | undefined {
+  return openIn(useMe(true).data);
+}
+
 export function useApplication(): AdminApplication {
   const application = openIn(useMe(true).data);
   if (!application) throw new Error('useApplication is used before an application is entered');

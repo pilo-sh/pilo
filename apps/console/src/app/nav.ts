@@ -1,4 +1,6 @@
-import { hasRoute, useConsoleMode } from '@/mode/mode';
+import { ROLE_ABILITIES } from '@/lib/roles.constants';
+import { hasAbility, hasRoute, useConsoleMode } from '@/mode/mode';
+import { useOpenApplication } from '@/session/session';
 import { MAIN_NAV, SETTINGS_NAV } from './nav.constants';
 import type { NavGroup, NavItem, NavTrail } from './nav.types';
 import { ROUTES } from './routes.constants';
@@ -51,10 +53,17 @@ export function navTrail(pathname: string): NavTrail {
 // without one.
 export function useSettingsNav(): readonly NavGroup[] {
   const mode = useConsoleMode();
+  const role = useOpenApplication()?.role;
+  const able = (item: NavItem) =>
+    !item.ability ||
+    (role !== undefined &&
+      ROLE_ABILITIES[role].includes(item.ability) &&
+      hasAbility(mode, item.ability));
   return SETTINGS_NAV.map((group): NavGroup => ({
     id: group.id,
     items: group.items.filter(
-      (item) => hasRoute(mode, item.route) && (!item.cloudOnly || mode.kind === 'cloud'),
+      (item) =>
+        hasRoute(mode, item.route) && (!item.cloudOnly || mode.kind === 'cloud') && able(item),
     ),
   })).filter((group) => group.items.length > 0);
 }

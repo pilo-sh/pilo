@@ -29,6 +29,10 @@ export const TWO_FACTOR_MAX_MISSES = 5;
 // The stub's payments (testing/billing.ts): its connection, the tax codes it knows, its clock.
 export const STUB_BILLING_CONFIGURATION = 'bpc_stub';
 export const STUB_BILLING_NOW = '2026-12-10T12:00:00.000Z';
+// The scopes a key may never hold (docs/API.md), and the audit log's page size in the stub.
+export const STUB_KEY_FORBIDDEN_SCOPE = /^admin\.(admins|admin-keys)\.|^admin\.api-keys\.manage$/;
+export const STUB_AUDIT_PAGE_SIZE = 2;
+
 // How many of the provider's products a page of its catalog lists.
 export const STUB_PROVIDER_PAGE_SIZE = 2;
 export const STUB_TAX_CODES = [

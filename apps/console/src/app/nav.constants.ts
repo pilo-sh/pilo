@@ -3,12 +3,14 @@ import {
   CreditCard,
   Folder,
   KeyRound,
+  KeySquare,
   Lock,
   LogIn,
   Mail,
   MessageSquare,
   PanelsTopLeft,
   Shield,
+  ScrollText,
   ShoppingBag,
   SlidersHorizontal,
   Sparkles,
@@ -83,7 +85,16 @@ export const SETTINGS_NAV: readonly NavGroup[] = [
       { id: 'payments', route: 'paymentSettings', icon: CreditCard },
     ],
   },
-  { id: 'access', items: [{ id: 'admins', route: 'admins', icon: UserCog }] },
+  // Admin keys and the audit log are the owners' and admins' (ADR-024): read-only admins hold
+  // neither scope.
+  {
+    id: 'access',
+    items: [
+      { id: 'admins', route: 'admins', icon: UserCog },
+      { id: 'adminKeys', route: 'adminKeys', icon: KeySquare, ability: 'write' },
+      { id: 'auditLog', route: 'auditLog', icon: ScrollText, ability: 'write' },
+    ],
+  },
   // The person's own account: the platform's in cloud mode, a self-hosted admin's password.
   {
     id: 'account',

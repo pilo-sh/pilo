@@ -1,3 +1,4 @@
+import type { ConsoleAbility } from '@/lib/roles.types';
 import type { LucideIcon } from 'lucide-react';
 import type { RouteName } from './routes.types';
 
@@ -8,6 +9,8 @@ export interface NavItem {
   icon?: LucideIcon;
   // A page of the platform's, shown in cloud mode only.
   cloudOnly?: boolean;
+  // A page only some roles may read (the API refuses the others): shown to those only.
+  ability?: ConsoleAbility;
 }
 
 // An entry of the main menu: a page, or a section whose pages open under it.
