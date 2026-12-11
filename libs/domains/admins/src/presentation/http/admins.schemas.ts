@@ -1,4 +1,4 @@
-import { toOpenApiSchema } from '@pilo/http';
+import { pageInfoSchema, toOpenApiSchema } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
@@ -7,6 +7,7 @@ import {
   ADMIN_PASSWORD_MAX_LENGTH,
   ADMIN_PASSWORD_MIN_LENGTH,
   ADMIN_ROLES,
+  APPLICATION_GROUP_NAME_MAX_LENGTH,
   APPLICATION_ID_PREFIX,
   APPLICATION_NAME_MAX_LENGTH,
   APPLICATION_SLUG_PATTERN,
@@ -18,6 +19,7 @@ import {
   APPLICATION_ID_EXAMPLE,
   APPLICATION_SLUG_EXAMPLE,
   EXTERNAL_ID_EXAMPLE,
+  GROUP_EXTERNAL_ID_EXAMPLE,
 } from './admins.constants.js';
 
 // HTTP boundary schemas: they validate inputs and document the contract in OpenAPI.
@@ -153,22 +155,107 @@ const principalNameSchema = z
   .max(ADMIN_NAME_MAX_LENGTH)
   .meta({ example: 'Ada Lovelace' });
 
-export const createApplicationSchema = z.strictObject({
-  slug: z.string().regex(APPLICATION_SLUG_PATTERN).meta({
-    description:
-      "1 to 63 lower-case letters, digits and inner hyphens. It names the application in the console's address, so the console's own words (`settings`, `sign-in`, `products`…) are refused.",
-    example: APPLICATION_SLUG_EXAMPLE,
-  }),
-  name: z.string().trim().min(1).max(APPLICATION_NAME_MAX_LENGTH).meta({ example: 'Acme' }),
-  owner: z
-    .strictObject({
-      externalId: externalIdSchema,
-      email: principalEmailSchema,
-      name: principalNameSchema,
-    })
-    .meta({
-      description: "The application's first owner, created if the instance does not know them.",
+// Groups of applications (ADR-022 § 9).
+export const groupExternalIdSchema = z.string().regex(EXTERNAL_ID_PATTERN).meta({
+  description:
+    "The operator's id for the group: 1 to 255 letters, digits and `. _ : @ | -`. It alone identifies the group.",
+  example: GROUP_EXTERNAL_ID_EXAMPLE,
+});
+// The group an application belongs to, named by the operator's id for it.
+const groupReferenceSchema = z.strictObject({ externalId: groupExternalIdSchema });
+
+export const createApplicationSchema = z
+  .strictObject({
+    slug: z.string().regex(APPLICATION_SLUG_PATTERN).meta({
+      description:
+        "1 to 63 lower-case letters, digits and inner hyphens. It names the application in the console's address, so the console's own words (`settings`, `sign-in`, `products`…) are refused.",
+      example: APPLICATION_SLUG_EXAMPLE,
     }),
+    name: z.string().trim().min(1).max(APPLICATION_NAME_MAX_LENGTH).meta({ example: 'Acme' }),
+    owner: z
+      .strictObject({
+        externalId: externalIdSchema,
+        email: principalEmailSchema,
+        name: principalNameSchema,
+      })
+      .optional()
+      .meta({
+        description:
+          'The first owner of an application outside any group, created if the instance does not know them. Never given with `group`.',
+      }),
+    group: groupReferenceSchema.optional().meta({
+      description:
+        'The group the application is created in: an existing one that has an owner. Its people then hold their role in the application. Never given with `owner`.',
+    }),
+  })
+  .refine(({ owner, group }) => (owner === undefined) !== (group === undefined), {
+    message: 'Give an owner or a group, not both',
+  })
+  .meta({ description: 'Exactly one of `owner` and `group`.' });
+
+export const moveApplicationSchema = z.strictObject({
+  group: groupReferenceSchema.nullable().meta({
+    description: 'The group the application goes to, or `null` to take it out of any group.',
+  }),
+});
+
+export const putGroupSchema = z.strictObject({
+  name: z.string().trim().min(1).max(APPLICATION_GROUP_NAME_MAX_LENGTH).nullable().optional().meta({
+    description:
+      'A display copy of the name the operator gives the group. Left out or `null`: no name.',
+    example: 'Acme team',
+  }),
+});
+
+export const groupResponseSchema = z.object({
+  externalId: z.string().meta({ example: GROUP_EXTERNAL_ID_EXAMPLE }),
+  name: z.string().nullable().meta({ example: 'Acme team' }),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export const groupDetailsResponseSchema = groupResponseSchema.extend({
+  applications: z
+    .array(
+      z.object({
+        id: z.string().meta({ example: APPLICATION_ID_EXAMPLE }),
+        slug: z.string().meta({ example: APPLICATION_SLUG_EXAMPLE }),
+        name: z.string(),
+        createdAt: z.iso.datetime(),
+      }),
+    )
+    .meta({ description: 'The applications the group holds, by name.' }),
+  principalCount: z.int().meta({
+    description:
+      'How many people hold a role in the group (`GET /v1/operator/groups/{groupExternalId}/principals` lists them).',
+  }),
+  ownerCount: z.int().meta({
+    description: 'How many of them are owners. A group holds an application only while it has one.',
+  }),
+});
+
+export const groupPrincipalsResponseSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        externalId: z.string().meta({ example: EXTERNAL_ID_EXAMPLE }),
+        email: z.string().meta({ example: ADMIN_EMAIL_EXAMPLE }),
+        name: z.string().meta({ example: 'Ada Lovelace' }),
+        role: z.enum(ADMIN_ROLES),
+      }),
+    )
+    .meta({ description: "By the operator's id for the person." }),
+  pageInfo: pageInfoSchema,
+});
+
+export const movedApplicationResponseSchema = z.object({
+  id: z.string().meta({ example: APPLICATION_ID_EXAMPLE }),
+  slug: z.string().meta({ example: APPLICATION_SLUG_EXAMPLE }),
+  name: z.string(),
+  group: z
+    .object({ externalId: z.string().meta({ example: GROUP_EXTERNAL_ID_EXAMPLE }) })
+    .nullable()
+    .meta({ description: 'The group the application belongs to now; `null` outside any.' }),
 });
 
 export const setPrincipalRoleSchema = z.strictObject({
@@ -210,12 +297,22 @@ export const principalApplicationsResponseSchema = z.object({
         id: z.string().meta({ example: APPLICATION_ID_EXAMPLE }),
         slug: z.string().meta({ example: APPLICATION_SLUG_EXAMPLE }),
         name: z.string(),
-        role: z.enum(ADMIN_ROLES),
+        role: z.enum(ADMIN_ROLES).meta({
+          description:
+            'Their role in the application: the one they hold in its group for a grouped application.',
+        }),
         soleOwner: z.boolean().meta({
           description:
-            'True when the person is an owner of the application and no other admin of it is: deleting the person (`DELETE /v1/operator/principals/{externalId}`) is refused while it is true of an application.',
+            'True when the person is an owner of the application and no other admin of it is (for a grouped application: the only owner of its group): deleting the person (`DELETE /v1/operator/principals/{externalId}`) is refused while it is true of an application.',
         }),
         createdAt: z.iso.datetime(),
+        group: z
+          .object({ externalId: z.string().meta({ example: GROUP_EXTERNAL_ID_EXAMPLE }) })
+          .nullable()
+          .meta({
+            description:
+              'The group the application belongs to, through which the person administers it; `null` for an application outside any group, administered by a role in the application itself.',
+          }),
       }),
     )
     .meta({ description: 'By name. Empty for a person the instance does not know.' }),
@@ -235,6 +332,12 @@ export const openedPrincipalSessionResponseSchema = z.object({
 });
 
 export const CREATE_APPLICATION_OPENAPI = toOpenApiSchema(createApplicationSchema, 'input');
+export const MOVE_APPLICATION_OPENAPI = toOpenApiSchema(moveApplicationSchema, 'input');
+export const MOVED_APPLICATION_RESPONSE_OPENAPI = toOpenApiSchema(movedApplicationResponseSchema);
+export const PUT_GROUP_OPENAPI = toOpenApiSchema(putGroupSchema, 'input');
+export const GROUP_RESPONSE_OPENAPI = toOpenApiSchema(groupResponseSchema);
+export const GROUP_DETAILS_RESPONSE_OPENAPI = toOpenApiSchema(groupDetailsResponseSchema);
+export const GROUP_PRINCIPALS_RESPONSE_OPENAPI = toOpenApiSchema(groupPrincipalsResponseSchema);
 export const SET_PRINCIPAL_ROLE_OPENAPI = toOpenApiSchema(setPrincipalRoleSchema, 'input');
 export const UPDATE_PRINCIPAL_OPENAPI = toOpenApiSchema(updatePrincipalSchema, 'input');
 export const PRINCIPAL_RESPONSE_OPENAPI = toOpenApiSchema(principalResponseSchema);

@@ -50,3 +50,13 @@ export interface PrincipalProfile {
   email: string;
   name: string;
 }
+
+// A group of applications, as an operator names it (ADR-022 § 9): its own id for it, and a
+// display copy of a name. It holds nothing else.
+export interface ApplicationGroupState {
+  id: string;
+  externalId: string;
+  name: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}

@@ -20,6 +20,7 @@
     "@pilo/database": "workspace:^",
     "@pilo/http": "workspace:^",
     "@pilo/ids": "workspace:^",
+    "@pilo/pagination": "workspace:^",
     "@pilo/rate-limit": "workspace:^",
     "drizzle-orm": "^0.45.3",
     "reflect-metadata": "^0.2.2",

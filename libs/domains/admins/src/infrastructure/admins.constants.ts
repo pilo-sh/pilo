@@ -8,6 +8,11 @@ export const ADMIN_CONSTRAINTS = {
   membershipPrimaryKey: 'admin_memberships_pk',
   membershipAdminIndex: 'admin_memberships_admin_id_idx',
   membershipRoleCheck: 'admin_memberships_role_check',
+  uniqueGroupExternalId: 'application_groups_external_id_unique',
+  groupedApplicationGroupIndex: 'application_group_applications_group_id_idx',
+  groupMembershipPrimaryKey: 'application_group_memberships_pk',
+  groupMembershipAdminIndex: 'application_group_memberships_admin_id_idx',
+  groupMembershipRoleCheck: 'application_group_memberships_role_check',
 } as const;
 
 // The transaction setting naming the person whose own memberships are read, across applications.

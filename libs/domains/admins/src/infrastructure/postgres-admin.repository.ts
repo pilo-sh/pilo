@@ -3,7 +3,15 @@ import type { Database } from '@pilo/database';
 import type { AdminRepository } from '../application/admins.types.js';
 import type { Admin } from '../domain/admin.js';
 import { toAdmin, toAdminRow, toMembershipRow } from './admin-rows.js';
-import { adminMemberships, admins, inCurrentApplication } from './admins.schema.js';
+import {
+  adminMemberships,
+  admins,
+  applicationGroupApplications,
+  applicationGroupMemberships,
+  inCurrentApplication,
+  inCurrentApplicationGroup,
+} from './admins.schema.js';
+import { currentApplicationGrouped } from './postgres-current-application-grouping.js';
 
 export class PostgresAdminRepository implements AdminRepository {
   constructor(private readonly db: Database) {}
@@ -13,8 +21,22 @@ export class PostgresAdminRepository implements AdminRepository {
     return rows.length > 0;
   }
 
-  // The admins of the current application, with their role in it (#326).
+  // The admins of the current application, with their role in it (#326): the people of its
+  // group for a grouped application, with their role in the group (ADR-022 § 9).
   async list(): Promise<Admin[]> {
+    if (await currentApplicationGrouped(this.db)) {
+      const grouped = await this.db
+        .select({ admin: admins, role: applicationGroupMemberships.role })
+        .from(applicationGroupApplications)
+        .innerJoin(
+          applicationGroupMemberships,
+          eq(applicationGroupMemberships.groupId, applicationGroupApplications.groupId),
+        )
+        .innerJoin(admins, eq(admins.id, applicationGroupMemberships.adminId))
+        .where(inCurrentApplicationGroup)
+        .orderBy(asc(admins.createdAt), asc(admins.id));
+      return grouped.map(({ admin, role }) => toAdmin({ ...admin, role }));
+    }
     const rows = await this.db
       .select({ admin: admins, role: adminMemberships.role })
       .from(admins)

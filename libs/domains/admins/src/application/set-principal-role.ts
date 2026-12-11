@@ -1,4 +1,4 @@
-import { ApplicationNotFoundError } from '../domain/errors.js';
+import { ApplicationGroupedError, ApplicationNotFoundError } from '../domain/errors.js';
 import { assertAdminRole, principalProfile } from '../domain/principal.js';
 import type {
   Clock,
@@ -9,7 +9,7 @@ import type {
 import { enrolPrincipal } from './enrol-principal.js';
 
 // An operator makes a person an admin of an application, or changes their role there (ADR-022
-// § 5). Saying it again changes nothing. The new role applies to the person's open sessions at
+// § 5), for an application outside any group. Saying it again changes nothing. The new role applies to the person's open sessions at
 // their next request.
 export class SetPrincipalRole {
   constructor(
@@ -23,6 +23,10 @@ export class SetPrincipalRole {
     return this.roster.locked(async (roster) => {
       if (!(await roster.hasApplication(input.applicationId))) {
         throw new ApplicationNotFoundError();
+      }
+      // A grouped application takes its roles from its group alone (ADR-022 § 9).
+      if (await roster.groupOf(input.applicationId)) {
+        throw new ApplicationGroupedError();
       }
       const adminId = await enrolPrincipal(
         roster,

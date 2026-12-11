@@ -1,10 +1,23 @@
 import type { DatabaseTransaction } from '@pilo/database';
+import type { AdminRole } from '../domain/admins.types.js';
 import type { adminMemberships, admins, adminSessions } from './admins.schema.js';
 
 export type AdminRow = typeof admins.$inferSelect;
 export type AdminSessionRow = typeof adminSessions.$inferSelect;
 // A membership as written: its application is the current one (the column's default).
 export type MembershipRow = Omit<typeof adminMemberships.$inferInsert, 'applicationId'>;
+
+// An application a person administers, as it is read with the role that applies there.
+export interface EffectiveApplicationRow {
+  id: string;
+  slug: string;
+  name: string;
+  role: AdminRole;
+  createdAt: Date;
+  // The application's group and the operator's id for it; null outside any group.
+  groupId: string | null;
+  group: string | null;
+}
 
 // Gives a new application its own copy of the built-in roles, in the transaction that creates it:
 // the roles belong to another domain, reached through an apps/api bridge.

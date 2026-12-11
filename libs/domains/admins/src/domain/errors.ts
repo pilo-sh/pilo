@@ -108,10 +108,11 @@ export class PrincipalNotFoundError extends Error {
   }
 }
 
-// The instance's default application is the one a self-hosted instance serves: never deleted.
+// The instance's default application is the one a self-hosted instance serves: never deleted,
+// and never put in a group.
 export class ApplicationDefaultError extends Error {
-  constructor() {
-    super('The default application cannot be deleted');
+  constructor(message = 'The default application cannot be deleted') {
+    super(message);
     this.name = 'ApplicationDefaultError';
   }
 }
@@ -125,5 +126,47 @@ export class ApplicationDeletionBlockedError extends Error {
   ) {
     super('The application holds rows its deletion cannot reach: nothing was deleted');
     this.name = 'ApplicationDeletionBlockedError';
+  }
+}
+
+// No group of applications has this id for the operator.
+export class ApplicationGroupNotFoundError extends Error {
+  constructor() {
+    super('Group not found');
+    this.name = 'ApplicationGroupNotFoundError';
+  }
+}
+
+// A group is deleted once it holds no application: deleting one never deletes an application.
+export class ApplicationGroupNotEmptyError extends Error {
+  constructor() {
+    super('The group still holds applications');
+    this.name = 'ApplicationGroupNotEmptyError';
+  }
+}
+
+// A group that holds an application keeps at least one owner: the last one is neither removed
+// nor demoted. It is "an application keeps an owner", for the applications of a group.
+export class ApplicationGroupSoleOwnerError extends Error {
+  constructor() {
+    super('A group that holds applications keeps at least one owner');
+    this.name = 'ApplicationGroupSoleOwnerError';
+  }
+}
+
+// An application enters a group that has an owner only: it would have none otherwise.
+export class ApplicationGroupWithoutOwnerError extends Error {
+  constructor() {
+    super('The group has no owner: give it one before it holds an application');
+    this.name = 'ApplicationGroupWithoutOwnerError';
+  }
+}
+
+// A grouped application takes its roles from its group alone: nobody is given, changed or
+// removed a role in the application itself.
+export class ApplicationGroupedError extends Error {
+  constructor() {
+    super('The application belongs to a group: its roles are those of the group');
+    this.name = 'ApplicationGroupedError';
   }
 }

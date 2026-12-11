@@ -11,7 +11,8 @@ import type {
 } from './admins.types.js';
 import { enrolPrincipal } from './enrol-principal.js';
 
-// An operator creates an application for a person, who becomes its owner (ADR-022 § 5): the
+// An operator creates an application outside any group (CreateGroupedApplication otherwise)
+// for a person, who becomes its owner (ADR-022 § 5): the
 // application, its copy of the built-in roles and its owner are stored together or not at all,
 // so an application never exists without an owner.
 export class CreateApplication {

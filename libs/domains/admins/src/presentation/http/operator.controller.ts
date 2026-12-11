@@ -20,9 +20,11 @@ import {
   ZodValidationPipe,
 } from '@pilo/http';
 import { CreateApplication } from '../../application/create-application.js';
+import { CreateGroupedApplication } from '../../application/create-grouped-application.js';
 import { DeleteApplication } from '../../application/delete-application.js';
 import { DeletePrincipal } from '../../application/delete-principal.js';
 import { ListPrincipalApplications } from '../../application/list-principal-applications.js';
+import { MoveApplication } from '../../application/move-application.js';
 import { OpenPrincipalSession } from '../../application/open-principal-session.js';
 import { RemovePrincipal } from '../../application/remove-principal.js';
 import { SetPrincipalRole } from '../../application/set-principal-role.js';
@@ -37,6 +39,8 @@ import { ApplicationDeletionBlockedError, PrincipalSoleOwnerError } from '../../
 import {
   toAdminsHttpError,
   toApplicationDeletionAudit,
+  toApplicationMoveAudit,
+  toMovedApplicationResponse,
   toPrincipalDeletionAudit,
   toPrincipalApplicationsResponse,
 } from './admins.mapper.js';
@@ -46,6 +50,9 @@ import {
   createApplicationSchema,
   CREATED_APPLICATION_RESPONSE_OPENAPI,
   externalIdSchema,
+  MOVE_APPLICATION_OPENAPI,
+  MOVED_APPLICATION_RESPONSE_OPENAPI,
+  moveApplicationSchema,
   OPENED_PRINCIPAL_SESSION_RESPONSE_OPENAPI,
   PRINCIPAL_APPLICATIONS_RESPONSE_OPENAPI,
   PRINCIPAL_MEMBERSHIP_RESPONSE_OPENAPI,
@@ -58,6 +65,8 @@ import {
 import type {
   CreateApplicationBody,
   CreatedApplicationResponse,
+  MoveApplicationBody,
+  MovedApplicationResponse,
   OpenedPrincipalSessionResponse,
   PrincipalApplicationsResponse,
   PrincipalMembershipResponse,
@@ -76,7 +85,10 @@ import type {
 export class OperatorController {
   constructor(
     @Inject(CreateApplication) private readonly createApplication: CreateApplication,
+    @Inject(CreateGroupedApplication)
+    private readonly createGroupedApplication: CreateGroupedApplication,
     @Inject(DeleteApplication) private readonly deleteApplication: DeleteApplication,
+    @Inject(MoveApplication) private readonly moveApplication: MoveApplication,
     @Inject(ListPrincipalApplications)
     private readonly listApplications: ListPrincipalApplications,
     @Inject(SetPrincipalRole) private readonly setRole: SetPrincipalRole,
@@ -89,9 +101,9 @@ export class OperatorController {
   @Post('applications')
   @HttpCode(201)
   @ApiOperation({
-    summary: 'Create an application with its owner',
+    summary: 'Create an application with its owner, or in a group',
     description:
-      'The application, its own copy of the built-in roles and its owner are created together or not at all. The owner is the person the operator knows as `owner.externalId`, created if the instance does not know them.',
+      'The application, its own copy of the built-in roles and its owner are created together or not at all. The owner is the person the operator knows as `owner.externalId`, created if the instance does not know them. With `group` instead of `owner`, the application is created in that group, whose people hold their role in it at once: the group must exist (`404 GROUP_NOT_FOUND`) and have an owner (`409 GROUP_HAS_NO_OWNER`). Giving both or neither is refused (`400 INVALID_REQUEST`). Also `409 APPLICATION_SLUG_TAKEN` and `422 APPLICATION_SLUG_RESERVED`.',
   })
   @ApiBody({ schema: CREATE_APPLICATION_OPENAPI })
   @ApiResponse({ status: 201, schema: CREATED_APPLICATION_RESPONSE_OPENAPI })
@@ -101,9 +113,27 @@ export class OperatorController {
     @AuditTrailOf() audit: AuditTrail,
   ): Promise<CreatedApplicationResponse> {
     audit.event(OPERATOR_AUDIT_EVENTS.applicationCreated);
-    audit.details({ slug: body.slug, externalId: body.owner.externalId, role: 'owner' });
+    audit.details(
+      body.owner === undefined
+        ? { slug: body.slug, group: body.group?.externalId ?? null }
+        : { slug: body.slug, externalId: body.owner.externalId, role: 'owner' },
+    );
     try {
-      const { id, slug, name, ownerId } = await this.createApplication.execute(body);
+      if (body.owner === undefined) {
+        const { id, slug, name } = await this.createGroupedApplication.execute({
+          slug: body.slug,
+          name: body.name,
+          // One of the two is given (createApplicationSchema).
+          group: body.group?.externalId ?? '',
+        });
+        audit.details({ applicationId: id });
+        return { id, slug, name };
+      }
+      const { id, slug, name, ownerId } = await this.createApplication.execute({
+        slug: body.slug,
+        name: body.name,
+        owner: body.owner,
+      });
       audit.details({ applicationId: id, adminId: ownerId });
       return { id, slug, name };
     } catch (error) {
@@ -139,11 +169,40 @@ export class OperatorController {
     }
   }
 
+  @Patch('applications/:applicationId')
+  @ApiOperation({
+    summary: 'Put an application in a group, move it to another one or take it out of any',
+    description:
+      "In one transaction. Into a group, which must exist (`404 GROUP_NOT_FOUND`) and have an owner (`409 GROUP_HAS_NO_OWNER`): the roles held in the application itself are removed, since a grouped application takes its roles from its group alone; give a role in the group first to whoever must keep their access. From a group to another: its roles are the new group's from the next request on. Out of any group (`null`): the owners of the group it leaves become owners of the application itself, and nobody else keeps a role there. Moving it where it already is changes nothing. The instance's default application is never grouped (`409 APPLICATION_IS_DEFAULT`).",
+  })
+  @ApiParam({ name: 'applicationId', example: APPLICATION_ID_EXAMPLE })
+  @ApiBody({ schema: MOVE_APPLICATION_OPENAPI })
+  @ApiResponse({ status: 200, schema: MOVED_APPLICATION_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404, 409)
+  async move(
+    @Param('applicationId', new ZodValidationPipe(applicationIdSchema)) applicationId: string,
+    @Body(new ZodValidationPipe(moveApplicationSchema)) body: MoveApplicationBody,
+    @AuditTrailOf() audit: AuditTrail,
+  ): Promise<MovedApplicationResponse> {
+    audit.event(OPERATOR_AUDIT_EVENTS.applicationMoved);
+    audit.details({ applicationId, group: body.group?.externalId ?? null });
+    try {
+      const moved = await this.moveApplication.execute({
+        applicationId,
+        group: body.group?.externalId ?? null,
+      });
+      audit.details(toApplicationMoveAudit(moved));
+      return toMovedApplicationResponse(moved);
+    } catch (error) {
+      throw toAdminsHttpError(error);
+    }
+  }
+
   @Get('principals/:externalId/applications')
   @ApiOperation({
     summary: 'List the applications a person administers',
     description:
-      'With their role in each, and whether they are its only owner (`soleOwner`). Empty for a person the instance does not know.',
+      'In themselves or through the group they belong to (`group`), with the role that applies in each, and whether the person is its only owner (`soleOwner`). Empty for a person the instance does not know.',
   })
   @ApiParam({ name: 'externalId', example: EXTERNAL_ID_EXAMPLE })
   @ApiResponse({ status: 200, schema: PRINCIPAL_APPLICATIONS_RESPONSE_OPENAPI })
@@ -164,7 +223,7 @@ export class OperatorController {
   @ApiOperation({
     summary: 'Make a person an admin of an application, or change their role there',
     description:
-      'Idempotent. Creates the person the first time the operator names them, without a password, and refreshes the display copy of their email and name otherwise. The last owner of an application keeps the role.',
+      'Idempotent. Creates the person the first time the operator names them, without a password, and refreshes the display copy of their email and name otherwise. The last owner of an application keeps the role (`409 APPLICATION_LAST_OWNER`). Refused for a grouped application, whose roles are those of its group alone (`409 APPLICATION_GROUPED`): give the role in the group.',
   })
   @ApiParam({ name: 'applicationId', example: APPLICATION_ID_EXAMPLE })
   @ApiParam({ name: 'externalId', example: EXTERNAL_ID_EXAMPLE })
@@ -193,7 +252,7 @@ export class OperatorController {
   @ApiOperation({
     summary: 'Take a person out of an application',
     description:
-      'A person left without any application is removed, with their sessions. The last owner of an application is never removed.',
+      'A person left without any application or group is removed, with their sessions. The last owner of an application is never removed (`409 APPLICATION_LAST_OWNER`). Refused for a grouped application, whose roles are those of its group alone (`409 APPLICATION_GROUPED`): take the person out of the group.',
   })
   @ApiParam({ name: 'applicationId', example: APPLICATION_ID_EXAMPLE })
   @ApiParam({ name: 'externalId', example: EXTERNAL_ID_EXAMPLE })
@@ -248,7 +307,7 @@ export class OperatorController {
   @ApiOperation({
     summary: 'Remove a person from every application',
     description:
-      'The person, their membership of every application, their console sessions and their one-time sign-in tokens are removed together or not at all, and a person who administers no application any more is removed too. Refused with `409 PRINCIPAL_SOLE_OWNER` while they are the only owner of an application: `details.applications` lists every such application (`id`, `slug`, `name`), the ones `soleOwner` marks in the listing, and nothing is removed. Give each of them another owner or delete it, then ask again.',
+      'The person, their membership of every application, their role in every group, their console sessions and their one-time sign-in tokens are removed together or not at all, and a person who administers no application any more is removed too. Refused with `409 PRINCIPAL_SOLE_OWNER` while they are the only owner of an application, or of a group that holds applications: `details.applications` lists every such application (`id`, `slug`, `name`), the ones `soleOwner` marks in the listing, and nothing is removed. Give each of them, or its group, another owner or delete it, then ask again.',
   })
   @ApiParam({ name: 'externalId', example: EXTERNAL_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Removed, with their sessions and sign-in tokens.' })
@@ -275,7 +334,7 @@ export class OperatorController {
   @ApiOperation({
     summary: 'Open a one-time console sign-in for a person',
     description:
-      'For a person the operator has authenticated itself. The token is valid one minute and spent by the console (`POST /v1/admin/session/exchange`), which then holds their session. Refused for a person who administers no application.',
+      'For a person the operator has authenticated itself. The token is valid one minute and spent by the console (`POST /v1/admin/session/exchange`), which then holds their session. Refused for a person who administers no application, in itself or through a group.',
   })
   @ApiParam({ name: 'externalId', example: EXTERNAL_ID_EXAMPLE })
   @ApiResponse({ status: 201, schema: OPENED_PRINCIPAL_SESSION_RESPONSE_OPENAPI })

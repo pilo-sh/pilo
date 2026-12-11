@@ -54,6 +54,7 @@ export const RESERVED_APPLICATION_SLUGS: ReadonlySet<string> = new Set([
   'health',
   'help',
   'identity',
+  'invitations',
   'markets',
   'new',
   'notifications',
@@ -74,9 +75,14 @@ export const RESERVED_APPLICATION_SLUGS: ReadonlySet<string> = new Set([
   'usage',
   'v1',
   'webhooks',
+  'workspaces',
 ]);
 // The operator's id for a person: what its identity provider calls them.
 export const EXTERNAL_ID_PATTERN = /^[A-Za-z0-9._:@|-]{1,255}$/;
+// Groups of applications an operator manages (ADR-022 § 9): named by the operator's own id, in
+// the format of a person's.
+export const APPLICATION_GROUP_ID_PREFIX = 'agr';
+export const APPLICATION_GROUP_NAME_MAX_LENGTH = 100;
 // The role a person the operator manages holds in the admins table until they administer the
 // default application (the column is that application's role, for releases before #326).
 export const PRINCIPAL_DEFAULT_ROLE = 'read-only';
