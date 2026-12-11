@@ -306,7 +306,17 @@
     "checkoutLinkArchived": "Ce lien de paiement est archivé : il ne peut plus changer.",
     "promotionCodeUnsuited": "Ce code ne convient pas à ce prix (produit non couvert, devise différente, code expiré ou épuisé).",
     "earlyAccessRequestNotFound": "Cette inscription n’existe plus.",
-    "earlyAccessSignUpMissing": "Indiquez d’abord la page d’inscription où l’invitation envoie la personne."
+    "earlyAccessSignUpMissing": "Indiquez d’abord la page d’inscription où l’invitation envoie la personne.",
+    "paymentCredentialsInsufficient": "Il manque à cette clé {provider} un droit nécessaire : ajoutez-le à la clé restreinte, puis réessayez.",
+    "priceNotPublishable": "Ce prix ne peut pas être publié : il est inactif, ou lié à la main à un prix {provider}.",
+    "priceNotRepresentable": "{provider} ne sait pas représenter ce prix (il facture au plus tous les trois ans).",
+    "providerObjectConflict": "{provider} a déjà un produit avec cet identifiant, que Pilo n’a pas créé.",
+    "priceTaxBehaviorMismatch": "Le prix {provider} ne dit pas la même chose de la taxe que les réglages.",
+    "taxNotConfiguredAtProvider": "La taxe n’est pas encore configurée dans {provider}.",
+    "taxBehaviorConflict": "Des prix liés disent autre chose de la taxe.",
+    "productTaxCodeInvalid": "{provider} ne connaît pas ce code fiscal.",
+    "productTaxCodeRequired": "Un produit n’a pas de code fiscal que {provider} accepte en tant que vendeur.",
+    "priceMismatch": "Le prix {provider} ne correspond pas au prix du catalogue."
   },
   "auth": {
     "rule": "12 caractères au moins",
@@ -823,7 +833,8 @@
       "provider": "Prestataire",
       "prices": "Prix",
       "webhooks": "Webhooks",
-      "settings": "Réglages"
+      "settings": "Réglages",
+      "tax": "Taxes"
     },
     "connected": "Connecté",
     "notConnected": "Non connecté",
@@ -857,7 +868,9 @@
       "insufficient": "Il manque des permissions à cette clé",
       "insufficientLead": "Ajoutez-les à la clé restreinte dans {provider}, puis vérifiez à nouveau :",
       "urlRejected": "{provider} ne peut pas envoyer d’événements à cette adresse",
-      "urlRejectedLead": "{provider} a refusé l'adresse de base du webhook, en général parce qu'elle n'est pas joignable depuis internet. Utilisez une adresse publique, ou activez « Saisir moi-même le secret de signature du webhook » ci-dessus."
+      "urlRejectedLead": "{provider} a refusé l'adresse de base du webhook, en général parce qu'elle n'est pas joignable depuis internet. Utilisez une adresse publique, ou activez « Saisir moi-même le secret de signature du webhook » ci-dessus.",
+      "permissions": "Droits à donner à la clé restreinte",
+      "replaceTax": "Une nouvelle clé repart sans gestion de la taxe : réglez-la de nouveau ensuite dans l’onglet Taxes."
     },
     "providers": {
       "stripe": {
@@ -873,7 +886,7 @@
       }
     },
     "prices": {
-      "lead": "Liez chaque prix du catalogue à son prix {provider}. Un prix sans lien ne peut pas être payé, mais les admins peuvent toujours l'attribuer.",
+      "lead": "Publiez chaque prix du catalogue dans {provider}, ou liez un prix qui y existe déjà. Un prix sans lien ne peut pas être payé, mais les admins peuvent toujours l’attribuer.",
       "notConnected": "Connectez d'abord un prestataire de paiement dans l'onglet Prestataire : d'ici là, aucun prix ne peut être payé ni lié.",
       "product": "Produit",
       "price": "Prix",
@@ -906,10 +919,20 @@
         "active": "état actif"
       },
       "empty": "Pas encore de prix au catalogue : créez d'abord les produits et leurs prix.",
-      "note": "Le prix {provider} doit correspondre au prix du catalogue : type, devise, montant, intervalle et état actif. Créez-le d'abord dans {provider}.",
+      "note": "Publier crée le produit et le prix dans {provider} à partir du catalogue. Un prix lié à la main doit correspondre au prix du catalogue : type, devise, montant, période et état actif.",
       "difference": "{field} : {catalog} au catalogue, {provider} chez le prestataire",
       "activeYes": "actif",
-      "activeNo": "inactif"
+      "activeNo": "inactif",
+      "origins": {
+        "CREATED": "Publié par Pilo",
+        "MANUAL": "Lié à la main"
+      },
+      "taxDiffers": "Taxe différente des réglages",
+      "linkExisting": "Lier un prix existant",
+      "publish": "Publier",
+      "publishing": "Publication…",
+      "publishAll": "Publier le catalogue dans {provider}",
+      "permissionsLead": "Manque dans {provider} : {permissions}."
     },
     "webhooks": {
       "failedTitle": "{count} événement en échec | {count} événements en échec",
@@ -996,7 +1019,9 @@
       "subscription_schedules": "Planifications d'abonnement",
       "coupons": "Coupons",
       "customer_portal": "Portail client",
-      "webhook_endpoints": "Endpoints de webhook"
+      "webhook_endpoints": "Endpoints de webhook",
+      "products": "Produits",
+      "tax_settings": "Réglages de taxe"
     },
     "access": {
       "read": "{permission} (lecture)",
@@ -1042,6 +1067,66 @@
       "leftTitle": "{account} est retiré. Il reste une étape dans {provider}.",
       "leftLead": "La clé était déjà révoquée dans {provider} : cette instance n'a pas pu supprimer son endpoint de webhook. Supprimez-le vous-même dans {provider} › Developers › Webhooks :",
       "dismiss": "Fermer"
+    },
+    "publication": {
+      "published": "{count} prix publié | {count} prix publiés",
+      "unchanged": "{count} déjà publié | {count} déjà publiés",
+      "skipped": "{count} lié à la main, laissé tel quel | {count} liés à la main, laissés tels quels",
+      "failed": "{count} en échec | {count} en échec",
+      "failure": "{price} : {reason}"
+    },
+    "tax": {
+      "notConnected": "Connectez d’abord un prestataire de paiement dans l’onglet Prestataire : la taxe se règle pour chaque compte connecté.",
+      "handling": {
+        "title": "Gestion de la taxe",
+        "lead": "Qui vend, et si {provider} calcule la taxe au paiement. Un changement ne vaut que pour les nouveaux paiements."
+      },
+      "handlings": {
+        "none": {
+          "title": "Aucune",
+          "lead": "Rien n’est demandé à {provider} : les prix sont facturés tels quels."
+        },
+        "provider_tax": {
+          "title": "{provider} calcule la taxe",
+          "lead": "D’après l’adresse de l’acheteur, avec le numéro de TVA des entreprises. Vous restez le vendeur."
+        },
+        "merchant_of_record": {
+          "title": "{provider} est le vendeur",
+          "lead": "{provider} vend en tant que marchand officiel et gère la taxe, les adresses et les factures."
+        }
+      },
+      "behavior": {
+        "label": "Prix du catalogue",
+        "hint": "Si la taxe s’ajoute aux prix du catalogue ou y est comprise.",
+        "exclusive": "Taxe ajoutée au prix",
+        "inclusive": "Taxe comprise dans le prix"
+      },
+      "state": {
+        "READY": "Taxe prête dans {provider}",
+        "NOT_CONFIGURED": "Taxe non configurée dans {provider}",
+        "UNKNOWN": "{provider} ne peut pas le dire"
+      },
+      "missing": "Manque dans {provider} : {missing}.",
+      "conflicting": "{count} prix lié dit autre chose de la taxe | {count} prix liés disent autre chose de la taxe",
+      "conflictingLead": "Ils ne peuvent pas être vendus avant d’être publiés de nouveau avec ce réglage. Un prix que vous avez lié à la main reste intact dans {provider}.",
+      "republish": "Les publier de nouveau",
+      "republishTitle": "Publier de nouveau {count} prix ? | Publier de nouveau {count} prix ?",
+      "republishLead": "Chacun reçoit un nouveau prix {provider} que Pilo crée avec ce réglage. Les prix créés par Pilo sont retirés ; ceux que vous avez liés à la main restent intacts. Les abonnements en cours gardent leur prix.",
+      "republishConfirm": "Enregistrer et publier de nouveau",
+      "merchantNote": "En tant que vendeur, {provider} exige un code fiscal éligible sur chaque produit publié.",
+      "note": "Remplacer la clé {provider} remet la gestion de la taxe à Aucune.",
+      "codes": {
+        "title": "Codes fiscaux des produits",
+        "lead": "La catégorie fiscale que {provider} donne à chaque produit publié.",
+        "leadMerchant": "La catégorie fiscale que {provider} donne à chaque produit publié : en tant que vendeur, il n’accepte que des codes éligibles.",
+        "default": "Code par défaut",
+        "defaultHint": "Pour chaque produit publié sans code propre.",
+        "none": "Aucun code",
+        "useDefault": "Utiliser le code par défaut",
+        "product": "{name}",
+        "option": "{name} ({code})",
+        "notEligible": "{name} ({code}) · non éligible"
+      }
     }
   },
   "memberRoles": {

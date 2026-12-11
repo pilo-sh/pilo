@@ -73,6 +73,7 @@ export interface CatalogPrice {
 
 // What the prices page reads of a product and a market.
 export interface CatalogProductSummary {
+  id: string;
   key: string;
   name: string;
   active: boolean;
@@ -83,12 +84,70 @@ export interface CatalogMarketSummary {
   name: string;
 }
 
+// CREATED: Pilo published the catalog price and created the provider's price. MANUAL: an admin
+// linked a price that existed at the provider.
+export type PriceMappingOrigin = 'CREATED' | 'MANUAL';
+// What a provider's price says about tax; null for a link made before Pilo read it.
+export type ProviderPriceTaxBehavior = 'unspecified' | 'exclusive' | 'inclusive';
+
 // A catalog price linked to the provider's price, as GET /v1/admin/billing/prices answers.
 export interface PriceMapping {
   catalogPriceId: string;
   providerConfigurationId: string;
   externalPriceId: string;
+  origin: PriceMappingOrigin;
+  taxBehavior: ProviderPriceTaxBehavior | null;
   createdAt: string;
+}
+
+// What publishing one catalog price did (POST /v1/admin/billing/prices/publish).
+export type PublicationOutcome = 'PUBLISHED' | 'UNCHANGED' | 'SKIPPED' | 'FAILED';
+export interface PublicationItem {
+  catalogPriceId: string;
+  productId: string;
+  outcome: PublicationOutcome;
+  reason: 'INACTIVE' | 'LINKED_MANUALLY' | null;
+  mapping: PriceMapping | null;
+  // The error publishing this price alone would have answered.
+  error: { code: string; message: string; details?: Record<string, unknown> } | null;
+}
+export interface PublicationReport {
+  items: PublicationItem[];
+  counts: Record<'published' | 'unchanged' | 'skipped' | 'failed', number>;
+}
+
+// Who sells, and what the checkout asks the provider about tax (docs/BILLING.md § 5.13).
+export type TaxHandling = 'none' | 'provider_tax' | 'merchant_of_record';
+// Tax added to the catalog prices, or included in them.
+export type PriceTaxBehavior = 'exclusive' | 'inclusive';
+export type ProviderTaxState = 'READY' | 'NOT_CONFIGURED' | 'UNKNOWN';
+
+// GET /v1/admin/billing/tax: the active connection's setting, and what the provider says now.
+export interface TaxSettings {
+  providerConfigurationId: string;
+  taxHandling: TaxHandling;
+  priceTaxBehavior: PriceTaxBehavior | null;
+  provider: { state: ProviderTaxState; missing: string[] };
+  conflictingPriceIds: string[];
+}
+export interface TaxSettingsInput {
+  taxHandling: TaxHandling;
+  priceTaxBehavior?: PriceTaxBehavior;
+  republish?: boolean;
+}
+
+// A product tax code the provider knows, and whether it may be sold by a merchant of record.
+export interface KnownTaxCode {
+  code: string;
+  name: string;
+  merchantOfRecordEligible: boolean;
+}
+// GET /v1/admin/billing/product-tax-codes.
+export interface ProductTaxCodes {
+  provider: string;
+  defaultTaxCode: string | null;
+  products: { productId: string; taxCode: string }[];
+  known: KnownTaxCode[];
 }
 
 // One row of the prices page.
@@ -96,6 +155,7 @@ export interface PriceRow {
   price: CatalogPrice;
   productName: string;
   productKey: string;
+  productId: string;
   marketName: string | undefined;
   mapping: PriceMapping | undefined;
 }
@@ -139,7 +199,7 @@ export type BillingUrlField =
   | 'checkoutLinkUrlTemplate';
 
 // The payments pages' tabs.
-export type PaymentTabId = 'provider' | 'prices' | 'webhooks' | 'settings';
+export type PaymentTabId = 'provider' | 'prices' | 'tax' | 'webhooks' | 'settings';
 
 // What the provider refused when connecting, shown under the fields.
 export type ConnectRefusal = 'rejected' | 'insufficient' | 'urlRejected';

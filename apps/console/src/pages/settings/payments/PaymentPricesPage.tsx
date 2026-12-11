@@ -11,15 +11,20 @@ import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
+import { ApiError } from '@/lib/api';
 import { useCan } from '@/lib/roles';
+import { PublicationReportAlert } from './PublicationReportAlert';
 import { PaymentsLayout } from './PaymentsLayout';
 import { usePriceLinkEditor } from './payments.editor';
-import { billingProviderName, priceLabel, priceRows } from './payments.helpers';
+import { billingProviderName, permissionLabel, priceLabel, priceRows } from './payments.helpers';
 import {
   useBillingProvider,
   useCatalogMarkets,
   useCatalogProducts,
   usePriceMappings,
+  usePublishCatalog,
+  usePublishPrice,
+  useTaxSettings,
   useUnlinkPrice,
 } from './payments.queries';
 import type { PriceRow } from './payments.types';
@@ -27,10 +32,12 @@ import { ProviderErrorAlert } from './ProviderErrorAlert';
 
 // The payments prices tab: each catalog price and the provider's price it is paid with. A price
 // without a link cannot be paid, though admins can still assign it. Listed: the active prices of
-// active products, and any price still linked. Linking needs a connected provider, and happens in
-// the price's own row.
+// active products, and any price still linked. With a connected provider, a price is published
+// (Pilo creates the provider's product and price, docs/BILLING.md § 5.12), one by one or the whole
+// catalog at once, or linked by hand to a price that exists there. A linked price whose tax
+// behaviour differs from the tax setting is marked: it cannot be sold until published again.
 export function PaymentPricesPage() {
-  const { t, locale } = useI18n();
+  const { t, te, locale } = useI18n();
   const canWrite = useCan('write');
   const provider = useBillingProvider();
   const products = useCatalogProducts();
@@ -39,10 +46,15 @@ export function PaymentPricesPage() {
   const editor = usePriceLinkEditor();
   const [unlinking, setUnlinking] = useState<PriceRow>();
   const unlink = useUnlinkPrice();
+  const publish = usePublishPrice();
+  const publishAll = usePublishCatalog();
+  const [publishing, setPublishing] = useState<PriceRow>();
 
   const connected = Boolean(provider.data?.configured);
   const name = billingProviderName(provider.data?.provider);
   const editable = connected && canWrite;
+  const tax = useTaxSettings(connected);
+  const conflicting = new Set(tax.data?.conflictingPriceIds ?? []);
   const failed = [provider, products, markets, mappings].find((query) => query.isError);
   const rows =
     products.data && markets.data && mappings.data
@@ -108,7 +120,15 @@ export function PaymentPricesPage() {
             )}
           </div>
         ) : row.mapping ? (
-          <span className="font-mono text-xs break-all">{row.mapping.externalPriceId}</span>
+          <div className="flex flex-col items-start gap-1">
+            <span className="font-mono text-xs break-all">{row.mapping.externalPriceId}</span>
+            <span className="text-xs text-foreground-secondary">
+              {t(`payments.prices.origins.${row.mapping.origin}`)}
+            </span>
+            {conflicting.has(row.price.id) && (
+              <StatusBadge tone="warning">{t('payments.prices.taxDiffers')}</StatusBadge>
+            )}
+          </div>
         ) : (
           <StatusBadge tone="warning">{t('payments.prices.notPayable')}</StatusBadge>
         ),
@@ -148,9 +168,25 @@ export function PaymentPricesPage() {
                     </Button>
                   </>
                 ) : (
-                  <Button variant="outline" size="sm" onClick={() => editor.start(row)}>
-                    {t('payments.prices.link')}
-                  </Button>
+                  <>
+                    <Button variant="ghost" size="sm" onClick={() => editor.start(row)}>
+                      {t('payments.prices.linkExisting')}
+                    </Button>
+                    {/* A row without a link is an active price of an active product. */}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={publish.isPending}
+                      onClick={() => {
+                        setPublishing(row);
+                        publish.mutate(row.price.id);
+                      }}
+                    >
+                      {publish.isPending && publishing === row
+                        ? t('payments.prices.publishing')
+                        : t('payments.prices.publish')}
+                    </Button>
+                  </>
                 )}
               </div>
             ),
@@ -159,8 +195,22 @@ export function PaymentPricesPage() {
       : []),
   ];
 
+  const unpublished = rows?.some((row) => !row.mapping);
+  const refused = [publishAll.error, publish.error].find((one) => one instanceof ApiError);
+  const lacking = refused instanceof ApiError ? refused.permissions : undefined;
+
   return (
-    <PaymentsLayout>
+    <PaymentsLayout
+      actions={
+        editable && unpublished ? (
+          <Button size="sm" disabled={publishAll.isPending} onClick={() => publishAll.mutate()}>
+            {publishAll.isPending
+              ? t('payments.prices.publishing')
+              : t('payments.prices.publishAll', { provider: name })}
+          </Button>
+        ) : undefined
+      }
+    >
       {failed ? (
         <ErrorAlert error={failed.error} onRetry={() => void failed.refetch()} />
       ) : (
@@ -176,6 +226,24 @@ export function PaymentPricesPage() {
               </Alert>
             ))}
           {editor.failure ? <ProviderErrorAlert error={editor.failure} provider={name} /> : null}
+          {publish.error && publishing ? (
+            <ProviderErrorAlert error={publish.error} provider={name} />
+          ) : null}
+          {publishAll.error ? (
+            <ProviderErrorAlert error={publishAll.error} provider={name} />
+          ) : null}
+          {publishAll.data && rows ? (
+            <PublicationReportAlert report={publishAll.data} rows={rows} provider={name} />
+          ) : null}
+          {/* A key without the rights stops a whole run, one price's or the catalog's. */}
+          {lacking?.length ? (
+            <p className="text-sm text-foreground-secondary">
+              {t('payments.prices.permissionsLead', {
+                provider: name,
+                permissions: lacking.map((one) => permissionLabel(t, te, one)).join(', '),
+              })}
+            </p>
+          ) : null}
           <DataTable
             columns={columns}
             rows={rows}

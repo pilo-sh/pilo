@@ -20,6 +20,9 @@ export class ApiError extends Error implements ApiFailure {
   readonly permissions?: string[];
   readonly retryAfter?: number;
   readonly differences?: ValueDifference[];
+  readonly missing?: string[];
+  readonly catalogPriceIds?: string[];
+  readonly productId?: string;
 
   constructor(failure: ApiFailure) {
     super(failure.code ?? `HTTP ${failure.status}`);
@@ -30,6 +33,9 @@ export class ApiError extends Error implements ApiFailure {
     if (failure.permissions !== undefined) this.permissions = failure.permissions;
     if (failure.retryAfter !== undefined) this.retryAfter = failure.retryAfter;
     if (failure.differences !== undefined) this.differences = failure.differences;
+    if (failure.missing !== undefined) this.missing = failure.missing;
+    if (failure.catalogPriceIds !== undefined) this.catalogPriceIds = failure.catalogPriceIds;
+    if (failure.productId !== undefined) this.productId = failure.productId;
   }
 }
 
@@ -66,6 +72,13 @@ export function withQuery(path: string, params?: QueryParams): string {
   return query ? `${path}?${query}` : path;
 }
 
+// A list of words a refusal's details name: undefined when it is no list.
+function strings(value: unknown): string[] | undefined {
+  return Array.isArray(value)
+    ? value.filter((one): one is string => typeof one === 'string')
+    : undefined;
+}
+
 function failureOf(status: number, body: unknown): ApiFailure {
   const data = (body ?? {}) as {
     code?: unknown;
@@ -73,6 +86,9 @@ function failureOf(status: number, body: unknown): ApiFailure {
       fields?: ({ path?: unknown } | string)[];
       reason?: unknown;
       permissions?: unknown;
+      missing?: unknown;
+      catalogPriceIds?: unknown;
+      productId?: unknown;
       retryAfter?: unknown;
       differences?: unknown;
     };
@@ -97,6 +113,11 @@ function failureOf(status: number, body: unknown): ApiFailure {
         typeof (one as ValueDifference).field === 'string',
     );
   }
+  const missing = strings(data.details?.missing);
+  if (missing) failure.missing = missing;
+  const conflicting = strings(data.details?.catalogPriceIds);
+  if (conflicting) failure.catalogPriceIds = conflicting;
+  if (typeof data.details?.productId === 'string') failure.productId = data.details.productId;
   if (Array.isArray(data.details?.permissions)) {
     failure.permissions = data.details.permissions.filter(
       (permission): permission is string => typeof permission === 'string',

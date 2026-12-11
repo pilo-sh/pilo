@@ -7,6 +7,10 @@ import type {
   PaymentConnectionStatus,
   PaymentPermissionAccess,
   PaymentTabId,
+  PriceTaxBehavior,
+  ProviderTaxState,
+  PublicationOutcome,
+  TaxHandling,
   RefundPolicy,
   WebhookEventFilter,
   WebhookEventStatus,
@@ -17,6 +21,9 @@ export const BILLING_API = {
   provider: '/v1/admin/billing/provider',
   connections: '/v1/admin/billing/provider-configurations',
   prices: '/v1/admin/billing/prices',
+  publish: '/v1/admin/billing/prices/publish',
+  tax: '/v1/admin/billing/tax',
+  productTaxCodes: '/v1/admin/billing/product-tax-codes',
   webhookEvents: '/v1/admin/billing/webhook-events',
   settings: '/v1/admin/billing/settings',
   catalogProducts: '/v1/admin/catalog/products',
@@ -28,6 +35,8 @@ export const BILLING_QUERY_KEYS = {
   provider: ['billing', 'provider'],
   connections: ['billing', 'connections'],
   prices: ['billing', 'prices'],
+  tax: ['billing', 'tax'],
+  productTaxCodes: ['billing', 'product-tax-codes'],
   webhookEvents: ['billing', 'webhook-events'],
   settings: ['billing', 'settings'],
   catalogProducts: ['billing', 'catalog-products'],
@@ -38,6 +47,7 @@ export const BILLING_QUERY_KEYS = {
 export const PAYMENT_TABS: readonly { id: PaymentTabId; route: RouteName }[] = [
   { id: 'provider', route: 'paymentSettings' },
   { id: 'prices', route: 'paymentPrices' },
+  { id: 'tax', route: 'paymentTax' },
   { id: 'webhooks', route: 'webhookEvents' },
   { id: 'settings', route: 'billingSettings' },
 ];
@@ -49,10 +59,13 @@ export const BILLING_PROVIDER_NAMES: Readonly<Record<string, string>> = { stripe
 export const PAYMENT_SECRET_MAX_LENGTH = 500;
 export const PAYMENT_BASE_URL_MAX_LENGTH = 500;
 
-// The access each permission a restricted Stripe key needs (docs/BILLING.md § 7).
+// The access each permission a restricted Stripe key needs (docs/BILLING.md § 7), in the order
+// the connect sheet lists them: products and prices written to publish the catalog, tax settings
+// read for provider_tax.
 export const PAYMENT_PERMISSION_ACCESS: Readonly<Record<string, PaymentPermissionAccess>> = {
   account: 'read',
-  prices: 'read',
+  products: 'write',
+  prices: 'write',
   customers: 'write',
   checkout_sessions: 'write',
   subscriptions: 'write',
@@ -60,7 +73,25 @@ export const PAYMENT_PERMISSION_ACCESS: Readonly<Record<string, PaymentPermissio
   coupons: 'write',
   customer_portal: 'write',
   webhook_endpoints: 'write',
+  tax_settings: 'read',
 };
+
+// The tax settings' choices (libs/domains/billing, docs/BILLING.md § 5.13).
+export const TAX_HANDLINGS: readonly TaxHandling[] = ['none', 'provider_tax', 'merchant_of_record'];
+export const PRICE_TAX_BEHAVIORS: readonly PriceTaxBehavior[] = ['exclusive', 'inclusive'];
+export const PROVIDER_TAX_TONES: Readonly<Record<ProviderTaxState, StatusTone>> = {
+  READY: 'success',
+  NOT_CONFIGURED: 'warning',
+  UNKNOWN: 'neutral',
+};
+export const PUBLICATION_OUTCOMES: readonly PublicationOutcome[] = [
+  'PUBLISHED',
+  'UNCHANGED',
+  'SKIPPED',
+  'FAILED',
+];
+// The select's value for « no code of its own »: the default applies.
+export const NO_TAX_CODE = '';
 
 // The connect call's refusals the sheet words under its fields.
 export const CONNECT_REFUSALS = {
