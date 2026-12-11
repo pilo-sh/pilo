@@ -10,6 +10,7 @@ import {
   BILLING_CATALOG_OFFERS,
   BILLING_CATALOG_PRODUCTS,
   BILLING_CATALOG_PUBLICATIONS,
+  BILLING_CATALOG_DRAFTS,
   BILLING_EVENT_WRITER,
   BILLING_CATALOG_SALES,
   BILLING_CUSTOMER_DIRECTORY,
@@ -33,6 +34,7 @@ import {
   FindPrice,
   DescribeOffer,
   DescribePublication,
+  DraftProducts,
   FindProducts,
   ListOrganizationAllocations,
   PrepareBillingChange,
@@ -97,6 +99,7 @@ import { CatalogBillingPrices } from './catalog-billing-prices.js';
 import { CatalogBillingOffers } from './catalog-billing-offers.js';
 import { CatalogBillingProducts } from './catalog-billing-products.js';
 import { CatalogBillingPublications } from './catalog-billing-publications.js';
+import { CatalogBillingDrafts } from './catalog-billing-drafts.js';
 import { BillingProductChanges } from './billing-product-changes.js';
 import { CatalogBillingSales } from './catalog-billing-sales.js';
 import { EarlyAccessSignUpInvitations } from './early-access-sign-up-invitations.js';
@@ -346,6 +349,11 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
       inject: [DescribePublication],
     },
     {
+      provide: BILLING_CATALOG_DRAFTS,
+      useFactory: (drafts: DraftProducts) => new CatalogBillingDrafts(drafts),
+      inject: [DraftProducts],
+    },
+    {
       provide: CATALOG_PRODUCT_CHANGES,
       useFactory: (requestSync: RequestProviderProductSync) =>
         new BillingProductChanges(requestSync),
@@ -411,6 +419,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     BILLING_CATALOG_OFFERS,
     BILLING_CATALOG_PRODUCTS,
     BILLING_CATALOG_PUBLICATIONS,
+    BILLING_CATALOG_DRAFTS,
     BILLING_CATALOG_SALES,
     BILLING_PERSON_RESOLVER,
     BILLING_ORGANIZATION_DIRECTORY,

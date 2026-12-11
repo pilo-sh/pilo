@@ -94,6 +94,9 @@ export const ROUTE_AUDIENCE_METADATA = 'platform:route-audience';
 // The scope a route requires (ADR-013 §§ 4, 8): an admin scope on admin routes, a runtime scope on
 // runtime routes. A route without one is refused.
 export const ROUTE_SCOPE_METADATA = 'platform:route-scope';
+// The scopes an admin route requires beside its own: a route that acts in a second area (billing
+// creating catalog entries) is refused to a credential that holds one of the two only.
+export const ROUTE_ADDITIONAL_SCOPES_METADATA = 'platform:route-additional-scopes';
 // A route about the instance as a whole, not about one application (ADR-022 § 8): it does not
 // exist on an operated instance.
 export const ROUTE_INSTANCE_LEVEL_METADATA = 'platform:route-instance-level';

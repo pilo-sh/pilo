@@ -98,6 +98,17 @@ export const STRIPE_PRICE_PARAM_FIELDS: Record<string, string> = {
   'recurring[interval_count]': 'intervalCount',
 };
 export const STRIPE_TAX_CODE_PARAM = 'tax_code';
+
+// Reading what the account already sells, to import it (#437; docs.stripe.com/api/products/list,
+// /api/prices/list and /api/prices/object, read on 2026-12-10). Lists take `limit` from 1 to
+// 100 and `starting_after`, an object id. A price's `currency_options` is only returned when
+// asked for with `expand`; its `tiers` are not needed, `billing_scheme` says enough.
+export const STRIPE_PRICE_PAGE_SIZE = 100;
+export const STRIPE_LISTED_PRICE_EXPAND = ['data.currency_options'];
+export const STRIPE_IMPORTED_PRICE_EXPAND = ['product', 'currency_options'];
+export const STRIPE_CURSOR_PARAM = 'starting_after';
+export const STRIPE_METERED_USAGE = 'metered';
+export const STRIPE_TIERED_SCHEME = 'tiered';
 export const STRIPE_TAX_CODE_PATTERN = /^txcd_\d{8}$/;
 
 // Stripe Tax (`provider_tax`): the Checkout Session computes tax from the buyer's billing

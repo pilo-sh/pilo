@@ -183,7 +183,7 @@ Avoid offset pagination for large/high-churn datasets unless justified.
 - A list whose items are described after the query, where some may be left out (a project the person may not see, an invitation to an organization deleted since), is read again after its last row until the page is full. After ten queries the page is answered as it is, possibly with fewer than `limit` items, with its `nextCursor`: only `nextCursor: null` says the list is over.
 - Three lists are small by nature and still read whole before the page is cut (`pageOf`): `GET /v1/auth/oauth/providers` (the providers an admin configured), `/v1/organizations/{organizationId}/roles` (the instance's roles) and `/v1/catalog/products` (the catalog an admin maintains, whose prices are resolved per product).
 
-The admin API's lists are paginated one by one, with the same `cursor`, `limit` and `pageInfo.nextCursor` (their defaults and filters are in the OpenAPI contract).
+The admin API's lists are paginated one by one, with the same `cursor`, `limit` and `pageInfo.nextCursor` (their defaults and filters are in the OpenAPI contract). `GET /v1/admin/billing/provider-catalog` is read from the payment provider, in the provider's own order: its cursor names the last provider product of the previous page, `limit` goes from 1 to 50 (default 20), and each product of a page costs one call to the provider.
 
 ## Idempotency
 
@@ -224,7 +224,8 @@ Admin scopes by area (ADR-013 § 4):
 ```text
 admin.catalog.read / write            catalog, markets, products, prices, groups, translations
 admin.billing.read / configure        billing provider and credentials, settings, price mappings and their
-                                      publication to the provider, tax handling, product tax codes
+                                      publication to the provider, tax handling, product tax codes, the
+                                      provider's own products and their import (with admin.catalog.write)
 admin.subscriptions.read / manage     commerce of an organization, subscriptions, purchases, webhook events
 admin.identity.read / write           identity settings, OAuth providers, accounts, roles, permissions
 admin.organizations.read / write      organization and project settings
@@ -234,6 +235,8 @@ admin.content.read / write            early access, contact
 admin.email.read / write              email settings, templates, test sends
 admin.data.read / write               application data collections (ADR-014)
 ```
+
+A route that acts in a second area requires that area's scope **beside** its own, and lists both in its security requirement: every listed scope is needed. `POST /v1/admin/billing/provider-catalog/import` creates catalog products and prices, so it requires `admin.catalog.write` beside `admin.billing.configure`; a token holding one of the two answers `403 INSUFFICIENT_SCOPE`, and the audit records the scope it lacked.
 
 Runtime scopes by area (ADR-013 § 8): grant each key the least its caller needs.
 

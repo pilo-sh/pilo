@@ -83,6 +83,7 @@ describe('runMigrations', () => {
       'billing_coupon_mappings',
       'billing_customers',
       'billing_discounts',
+      'billing_imported_products',
       'billing_price_mappings',
       'billing_product_tax_codes',
       'billing_promotion_codes',

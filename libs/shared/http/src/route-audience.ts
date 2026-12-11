@@ -7,6 +7,7 @@ import {
   ADMIN_FORBIDDEN_DESCRIPTION,
   ADMIN_READ_METHODS,
   ADMIN_SCOPE_PATTERN,
+  ROUTE_ADDITIONAL_SCOPES_METADATA,
   ROUTE_SCOPE_METADATA,
   ADMIN_SECURITY_SCHEME,
   DATA_SCOPE_TEMPLATES,
@@ -58,13 +59,14 @@ function scopedController(
           : ADMIN_READ_METHODS.includes(method as RequestMethod)
             ? area.read
             : area.write;
+      const additional = additionalScopesOf(handler);
       const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
       const tag = tagOf?.(scope);
       if (descriptor) {
         applyDecorators(
           ...(tag ? [ApiTags(tag)] : []),
           SetMetadata(ROUTE_SCOPE_METADATA, scope),
-          ApiSecurity(scheme, [scope]),
+          ApiSecurity(scheme, [scope, ...additional]),
           ApiResponse({
             status: 403,
             description: forbiddenDescription,
@@ -96,6 +98,22 @@ export function AdminRoute(area: AdminArea): ClassDecorator {
 // The scope of one admin route when it differs from its controller's area.
 export function AdminScope(scope: AdminScopeName): MethodDecorator {
   return SetMetadata(ROUTE_SCOPE_METADATA, scope);
+}
+
+// More admin scopes one route requires, beside its own: every one of them must be held. For a
+// route of one area that also acts in another (billing importing a provider's products creates
+// catalog entries): an admin who may not write there must not do it through here. The route
+// stays in its controller's area for the API reference and the audit.
+export function AdminAlsoRequires(...scopes: AdminScopeName[]): MethodDecorator {
+  return SetMetadata(ROUTE_ADDITIONAL_SCOPES_METADATA, scopes);
+}
+
+// The scopes a route handler requires beside its own; none for most routes.
+export function additionalScopesOf(handler: object): string[] {
+  const declared: unknown = Reflect.getMetadata(ROUTE_ADDITIONAL_SCOPES_METADATA, handler);
+  return Array.isArray(declared)
+    ? declared.filter((scope): scope is string => typeof scope === 'string')
+    : [];
 }
 
 // A runtime controller of one area (ADR-013 § 8): its routes take API keys holding their scope.

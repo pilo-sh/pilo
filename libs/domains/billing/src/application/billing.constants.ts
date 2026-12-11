@@ -34,8 +34,12 @@ import {
   ProductTaxCodeInvalidError,
   PriceTaxBehaviorMismatchError,
   ProductTaxCodeRequiredError,
+  CatalogEntryRefusedError,
+  CatalogProductNotFoundError,
 } from '../domain/errors.js';
+import type { CatalogEntryRefusal, PriceImportRefusal } from '../domain/billing.types.js';
 import type {
+  CatalogPriceField,
   PaymentGraceJob,
   ProcessWebhookEventJob,
   SyncProviderProductJob,
@@ -50,6 +54,7 @@ export const CHECKOUT_LINK_REPOSITORY = Symbol('CHECKOUT_LINK_REPOSITORY');
 export const WEBHOOK_EVENT_REPOSITORY = Symbol('WEBHOOK_EVENT_REPOSITORY');
 export const PROVIDER_PRODUCT_REPOSITORY = Symbol('PROVIDER_PRODUCT_REPOSITORY');
 export const PRODUCT_TAX_CODE_REPOSITORY = Symbol('PRODUCT_TAX_CODE_REPOSITORY');
+export const IMPORTED_PRODUCT_REPOSITORY = Symbol('IMPORTED_PRODUCT_REPOSITORY');
 export const BILLING_PROVIDERS_REGISTRY = Symbol('BILLING_PROVIDERS_REGISTRY');
 
 // Ports implemented by apps/api with the catalog, identity and organizations domains.
@@ -57,6 +62,8 @@ export const BILLING_CATALOG_PRICES = Symbol('BILLING_CATALOG_PRICES');
 export const BILLING_CATALOG_PRODUCTS = Symbol('BILLING_CATALOG_PRODUCTS');
 // The catalog's products and prices as a provider is told about them (#437).
 export const BILLING_CATALOG_PUBLICATIONS = Symbol('BILLING_CATALOG_PUBLICATIONS');
+// The catalog, written through its own use cases when a provider's products are imported (#437).
+export const BILLING_CATALOG_DRAFTS = Symbol('BILLING_CATALOG_DRAFTS');
 // The catalog's description of a price, for checkout links (ADR-017 § 4).
 export const BILLING_CATALOG_OFFERS = Symbol('BILLING_CATALOG_OFFERS');
 export const BILLING_CATALOG_SALES = Symbol('BILLING_CATALOG_SALES');
@@ -177,3 +184,35 @@ export const PUBLICATION_PRICE_ERRORS: readonly (new (...args: never[]) => Error
   ProviderObjectConflictError,
   ProviderPriceNotFoundError,
 ];
+
+// What stops the import of one provider price without saying anything of the others: the rest
+// of the selection goes on. Credentials the provider refuses, or a provider out of reach, stop
+// the request; what was imported before stays, and repeating it completes it.
+export const IMPORT_PRICE_ERRORS: readonly (new (...args: never[]) => Error)[] = [
+  PriceMismatchError,
+  PriceTaxBehaviorMismatchError,
+  ProviderPriceNotFoundError,
+  CatalogEntryRefusedError,
+  CatalogProductNotFoundError,
+  CatalogPriceNotFoundError,
+];
+
+// The provider's products an admin reads before importing: each costs one provider call for its
+// prices, made one after the other.
+export const PROVIDER_CATALOG_LIST_LIMITS = { default: 20, max: 50 } as const;
+
+// The reason an import answers for each field of a price the catalog refuses (#437).
+export const CATALOG_FIELD_REFUSALS: Record<CatalogPriceField, PriceImportRefusal> = {
+  amount: 'AMOUNT_UNSUPPORTED',
+  currency: 'CURRENCY_UNSUPPORTED',
+  interval: 'INTERVAL_UNSUPPORTED',
+  intervalCount: 'INTERVAL_COUNT_UNSUPPORTED',
+};
+
+// What the catalog refused of an imported price, as the import answers it (`details.reason`).
+export const IMPORTED_PRICE_REFUSALS = {
+  PRODUCT_NOT_FOUND: 'PRODUCT_NOT_FOUND',
+  MARKET_NOT_FOUND: 'MARKET_NOT_FOUND',
+  CADENCE_TAKEN: 'PRICE_CADENCE_TAKEN',
+  INVALID: 'PRICE_INVALID',
+} as const satisfies Record<string, CatalogEntryRefusal>;

@@ -406,6 +406,56 @@ Ce que Pilo envoie déjà, et ce que la documentation de Managed Payments en dit
 
 Ce qui est « non dit » est gardé tel quel et **à vérifier en mode test** avant un usage réel.
 
+### 5.14 Importer ce que le prestataire vend déjà (#437, ADR-023 § 6)
+
+Pour un compte qui vendait avec le prestataire avant Pilo : l'admin lit ses produits et ses prix, choisit, et Pilo crée les entrées du catalogue déjà associées. Aucun identifiant n'est recopié.
+
+```text
+GET  /v1/admin/billing/provider-catalog?limit=&cursor=     admin.billing.read
+     → { items: [{ externalProductId, name, description, active, taxCode, merchantOfRecordEligible,
+                   createdByPilo, productId,
+                   prices: [{ externalPriceId, type, amount, currency, interval, intervalCount, active,
+                              taxBehavior, status: LINKED | CREATED_BY_PILO | NEW,
+                              linkedTo: [{ catalogPriceId, productId }], importable, reason }] }],
+         pageInfo: { nextCursor } }
+POST /v1/admin/billing/provider-catalog/import             admin.billing.configure + admin.catalog.write
+     { products: [{ externalProductId, productKey?, kind?,
+                    prices: [{ externalPriceId, marketKey? }] }] }          50 prix au plus
+     → 200 { items: [{ externalProductId, externalPriceId, outcome, reason, productId, catalogPriceId,
+                       mapping, error }],
+             products: [{ externalProductId, productId, productKey, created, taxCode, taxCodeRecorded,
+                          merchantOfRecordEligible }],
+             counts: { imported, unchanged, skipped, failed } }
+```
+
+- **La liste** est lue chez le prestataire de la configuration active, dans son ordre (le plus récent d'abord), en lecture seule. `limit` de 1 à 50 (20 par défaut) ; chaque produit de la page coûte un appel au prestataire, l'un après l'autre. `cursor` est celui de `pageInfo.nextCursor`. `productId` : le produit du catalogue dans lequel le produit du prestataire a été importé, ou pour lequel Pilo l'a publié ; `null` : un import en créera un. `amount` est `null` quand le prix n'a pas de montant unitaire entier ; `interval` vaut `day`, `week`, `month`, `year` ou `null` (prix unique).
+- **Importable** veut dire qu'un prix du catalogue peut dire exactement la même chose : le prix du catalogue est fait à partir de celui du prestataire, la comparaison du lien manuel (§ 4) tient donc par construction, et l'import la refait. La liste et l'import appliquent la même règle. Sinon `reason` :
+
+  | `reason` | Pourquoi |
+  | --- | --- |
+  | `ALREADY_LINKED` | un prix du catalogue y est déjà associé |
+  | `CREATED_BY_PILO` | Pilo l'a créé pour un prix du catalogue : republier ce prix, pas l'importer |
+  | `PRODUCT_INACTIVE`, `PRICE_INACTIVE` | archivé chez le prestataire |
+  | `USAGE_BASED` | facturé à l'usage déclaré (Stripe : `recurring.usage_type=metered`) |
+  | `TIERED` | montant par paliers (`billing_scheme=tiered`) |
+  | `QUANTITY_TRANSFORMED` | facturé par paquets d'unités (`transform_quantity`) |
+  | `CUSTOMER_CHOSEN_AMOUNT` | montant choisi par l'acheteur (`custom_unit_amount`) |
+  | `FRACTIONAL_AMOUNT` | pas un nombre entier d'unités mineures (`unit_amount_decimal`) |
+  | `MULTI_CURRENCY` | il porte des montants dans d'autres devises (`currency_options`) : le prestataire pourrait faire payer l'acheteur dans une devise qu'aucun prix du catalogue ne décrit |
+  | `INTERVAL_UNSUPPORTED` | facturé au jour ou à la semaine : le catalogue compte en mois et en années |
+  | `INTERVAL_COUNT_UNSUPPORTED`, `AMOUNT_UNSUPPORTED`, `CURRENCY_UNSUPPORTED` | au-delà de ce que le catalogue accepte |
+  | `TAX_BEHAVIOR_MISMATCH` | avec une gestion de la taxe, le prix ne porte pas le comportement de taxe de la configuration (§ 5.13) |
+
+- **Un produit du catalogue par produit du prestataire, un prix par prix.** Le premier import d'un produit du prestataire crée le produit du catalogue ; un prix importé plus tard le rejoint (`billing_imported_products`, par configuration). Un prix ajouté par l'admin sous un produit que Pilo a publié rejoint le produit du catalogue publié. Si l'admin a supprimé le produit du catalogue, un nouvel import en crée un autre.
+- **Rien ne devient achetable par surprise.** Un produit créé est **non offert**, sans droit, allocation, groupe ni traduction ; sa clé vient de `productKey`, sinon du nom du prestataire (`Pro plan` → `pro-plan`, numérotée `pro-plan-2`… quand elle est prise, puis l'id du prestataire) ; son `kind` est `plan` sauf si l'admin en nomme un autre. Clé et `kind` ne changent plus ensuite. Les prix sont créés offerts, sur le marché `marketKey` (absent : le prix par défaut) ; ils ne se vendent qu'une fois le produit activé.
+- **Ce que l'admin complète ensuite**, dans le catalogue : publier une révision avec ce que le produit donne (droits, allocations), le décrire (traductions), le placer dans un groupe s'il en a un, puis l'activer. Avec `merchant_of_record`, vérifier que le code de taxe du produit chez le prestataire est éligible (`merchantOfRecordEligible`) : il est à l'admin, chez le prestataire.
+- **Les objets du prestataire restent ceux de l'admin.** La correspondance est `MANUAL`, le produit n'est jamais compté parmi ceux que Pilo a créés, et rien n'est écrit chez le prestataire. Un produit ou un prix importé n'est donc jamais renommé, retiré ni remplacé par le worker (§ 5.12) ; « tout publier » le laisse (`SKIPPED`, `LINKED_MANUALLY`) ; une republication (§ 5.13) lui donne un prix de Pilo sans le toucher.
+- **Chaque prix répond** `IMPORTED`, `UNCHANGED` (déjà associé : rien n'est créé deux fois, aucun appel au prestataire), `SKIPPED` (`reason`) ou `FAILED` avec `error` : `PROVIDER_PRICE_NOT_FOUND`, `PRICE_MISMATCH` (le prix a changé chez le prestataire depuis la liste), `PRICE_TAX_BEHAVIOR_MISMATCH`, `CATALOG_ENTRY_REFUSED` (`details.reason` : `PRODUCT_KEY_TAKEN`, `PRODUCT_INVALID`, `PRODUCT_NOT_FOUND`, `MARKET_NOT_FOUND`, `PRICE_CADENCE_TAKEN`, `PRICE_INVALID`). Les autres prix continuent. Une clé sans les droits (`422 PROVIDER_CREDENTIALS_INSUFFICIENT`) ou un prestataire injoignable (`502 PROVIDER_UNAVAILABLE`) arrêtent la requête ; ce qui a été importé reste, et la relancer complète.
+- **Pas d'entrée à moitié créée.** Les deux domaines ne partagent pas de transaction : le prestataire est lu et comparé **avant** toute écriture dans le catalogue ; si une étape échoue ensuite, ce que ce prix a créé est repris (le produit créé pour lui est supprimé avec son enregistrement ; un prix ajouté à un produit existant est retiré, le catalogue ne supprimant aucun prix).
+- **Taxe.** Le code de taxe valide du produit du prestataire devient le code propre du produit du catalogue (§ 5.13) quand celui-ci n'en a pas et que Pilo ne l'a publié nulle part (`taxCodeRecorded`).
+- **Refus de la requête** : corps invalide ou plus de 50 prix (`400 INVALID_REQUEST`), aucun prestataire connecté (`409 BILLING_NOT_CONFIGURED`), jeton sans l'un des deux scopes (`403 INSUFFICIENT_SCOPE`), curseur qui n'est pas une place de la liste (`400`).
+- **Hors périmètre** : importer les clients et abonnements du prestataire, l'essai propre d'un prix du prestataire, choisir dans quel produit du catalogue un import va.
+
 ## 6. Webhooks
 
 ```text
@@ -460,11 +510,11 @@ GET /v1/admin/billing/settings
   | `customer_portal` | Customer portal | Écriture |
   | `coupons` | Coupons | Écriture |
   | `webhook_endpoints` | Webhook Endpoints | Écriture |
-  | `products` | Products | Écriture, pour publier le catalogue (§ 5.12) |
+  | `products` | Products | Écriture, pour publier le catalogue (§ 5.12) ; lecture pour importer (§ 5.14) |
   | `prices` | Prices | Écriture, pour publier le catalogue (lecture sinon) |
   | `tax_settings` | Tax settings | Lecture, pour `provider_tax` (§ 5.13) |
 
-  Les trois dernières lignes ne sont pas vérifiées à la connexion : elles ne servent qu'à qui publie ou active `provider_tax`, et un droit qui manque est nommé à ce moment-là (`details.permissions`).
+  Les trois dernières lignes ne sont pas vérifiées à la connexion : elles ne servent qu'à qui publie, importe ou active `provider_tax`, et un droit qui manque est nommé à ce moment-là (`details.permissions`).
 
 - **Déconnecter** (`DELETE /v1/admin/billing/provider`) arrête les nouveaux paiements : les checkouts répondent `BILLING_NOT_CONFIGURED`. La configuration reste opérationnelle pour ses relations (renouvellements, changements, annulations, portail, webhooks), avec sa clé et son endpoint. Rien à déconnecter n'est pas une erreur.
 - **Retirer** une configuration déconnectée supprime chez le prestataire l'endpoint que Pilo a créé, et lui seul, puis efface les secrets ; son adresse de webhook répond `404`. Refusé si elle est active (`409 CONFIGURATION_ACTIVE`) ou tant qu'un abonnement non terminé ou un checkout payable l'utilise (`409 CONFIGURATION_IN_USE`, comptes dans `details.subscriptions` et `details.checkouts`), comme l'exige l'ADR-009. Si la clé a été révoquée chez le prestataire, le retrait se fait quand même et `webhookEndpointLeft: true` signale l'endpoint à supprimer dans le tableau de bord du prestataire. La base refuse aussi, par contrainte, des secrets sur une configuration retirée ou le retrait d'une configuration active.
@@ -496,6 +546,7 @@ PUT|DELETE|GET /v1/admin/billing/prices…
 POST /v1/admin/billing/prices/{id}/publish · POST /v1/admin/billing/prices/publish        (§ 5.12)
 GET|PUT /v1/admin/billing/tax · GET /v1/admin/billing/product-tax-codes
 PUT /v1/admin/billing/product-tax-codes/default · PUT …/product-tax-codes/products/{id}  (§ 5.13)
+GET /v1/admin/billing/provider-catalog · POST /v1/admin/billing/provider-catalog/import  (§ 5.14)
 GET|POST /v1/admin/billing/discounts · GET|PATCH …/discounts/{id} · POST …/discounts/{id}/archive
 POST /v1/admin/billing/discounts/{id}/codes · PATCH …/promotion-codes/{id} · POST …/promotion-codes/{id}/archive
 GET|POST /v1/admin/billing/checkout-links · GET|PATCH …/checkout-links/{id} · POST …/checkout-links/{id}/archive
@@ -509,7 +560,7 @@ POST /v1/admin/billing/payments/{id}/refund   { amount? }
 ```text
 billing_provider_configurations (secrets chiffrés), billing_settings,                 
 billing_price_mappings, billing_retired_price_mappings,
-billing_provider_products, billing_product_tax_codes,
+billing_provider_products, billing_imported_products, billing_product_tax_codes,
 billing_discounts, billing_promotion_codes,
 billing_coupon_mappings, billing_redemptions                                   données d'instance
 billing_customers, billing_checkouts, billing_purchases,

@@ -2,6 +2,8 @@ import { Stripe } from 'stripe';
 import type {
   BillingProvider,
   ProviderAccount,
+  ProviderCatalogEntry,
+  ProviderCatalogPage,
   ProviderCheckoutRequest,
   ProviderCredentials,
   ProviderEvent,
@@ -14,14 +16,20 @@ import type {
   ComparablePrice,
   DiscountState,
   PlanChangeTiming,
+  ProviderCatalogPrice,
+  ProviderCatalogProductDetails,
   ProviderCheckout,
+  ProviderInterval,
+  ProviderPriceShape,
   ProviderPrice,
   ProviderPriceTaxBehavior,
   ProviderSubscription,
   ProviderTaxCode,
   ProviderTaxStatus,
 } from '../../domain/billing.types.js';
+import { PROVIDER_INTERVALS } from '../../domain/billing.constants.js';
 import {
+  BillingInvalidError,
   PriceNotRepresentableError,
   ProductTaxCodeInvalidError,
   ProviderCredentialsInsufficientError,
@@ -32,6 +40,12 @@ import {
   WebhookUrlRejectedError,
 } from '../../domain/errors.js';
 import {
+  STRIPE_CURSOR_PARAM,
+  STRIPE_IMPORTED_PRICE_EXPAND,
+  STRIPE_LISTED_PRICE_EXPAND,
+  STRIPE_METERED_USAGE,
+  STRIPE_PRICE_PAGE_SIZE,
+  STRIPE_TIERED_SCHEME,
   STRIPE_MANAGED_PAYMENTS_CHECKOUT_PARAMS,
   STRIPE_MANAGED_PAYMENTS_FORBIDDEN_PARAMS,
   STRIPE_MANAGED_PAYMENTS_TAX_CODES,
@@ -205,6 +219,67 @@ export class StripeBillingProvider implements BillingProvider {
       throw sanitized(error);
     }
     return toProviderPrice(price);
+  }
+
+  // Products newest first, as Stripe lists them, then each product's prices: one call per
+  // product, one after the other. Nothing is written.
+  async listCatalog(page: { limit: number; after: string | null }): Promise<ProviderCatalogPage> {
+    let products: Stripe.ApiList<Stripe.Product>;
+    try {
+      products = await this.stripe.products.list({
+        limit: page.limit,
+        ...(page.after === null ? {} : { starting_after: page.after }),
+      });
+    } catch (error) {
+      if (
+        error instanceof Stripe.errors.StripeInvalidRequestError &&
+        error.param === STRIPE_CURSOR_PARAM
+      ) {
+        throw new BillingInvalidError('cursor is not a place in this list');
+      }
+      throw readError(error, [STRIPE_PERMISSIONS.products]);
+    }
+    const listed: ProviderCatalogPage['products'] = [];
+    for (const product of products.data) {
+      let prices: Stripe.Price[];
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- sequential: the provider's rate limit
+        prices = await this.stripe.prices
+          .list({
+            product: product.id,
+            limit: STRIPE_PRICE_PAGE_SIZE,
+            expand: STRIPE_LISTED_PRICE_EXPAND,
+          })
+          .autoPagingToArray({ limit: STRIPE_PRICE_SCAN_LIMIT });
+      } catch (error) {
+        throw readError(error, [STRIPE_PERMISSIONS.prices]);
+      }
+      listed.push({ ...toCatalogProduct(product), prices: prices.map(toCatalogPrice) });
+    }
+    return {
+      products: listed,
+      next: products.has_more ? (products.data.at(-1)?.id ?? null) : null,
+    };
+  }
+
+  async retrieveCatalogPrice(externalPriceId: string): Promise<ProviderCatalogEntry | null> {
+    let price: Stripe.Price;
+    try {
+      price = await this.stripe.prices.retrieve(externalPriceId, {
+        expand: STRIPE_IMPORTED_PRICE_EXPAND,
+      });
+    } catch (error) {
+      if (error instanceof Stripe.errors.StripeInvalidRequestError && error.statusCode === 404) {
+        return null;
+      }
+      // The price, read with its product: the key may lack either right.
+      throw readError(error, [STRIPE_PERMISSIONS.prices, STRIPE_PERMISSIONS.products]);
+    }
+    // A price whose product was deleted sells nothing any more.
+    if (typeof price.product === 'string' || price.product.deleted) {
+      return null;
+    }
+    return { product: toCatalogProduct(price.product), price: toCatalogPrice(price) };
   }
 
   // Stripe Tax's settings of the account: `active` once they hold what a calculation needs
@@ -823,6 +898,77 @@ function toProviderPrice(price: Stripe.Price): ProviderPrice {
     active: price.active,
   };
   return { ...comparable, taxBehavior };
+}
+
+function toCatalogProduct(product: Stripe.Product): ProviderCatalogProductDetails {
+  const taxCode = typeof product.tax_code === 'string' ? product.tax_code : product.tax_code?.id;
+  return {
+    externalProductId: product.id,
+    name: product.name,
+    description: product.description || null,
+    active: product.active,
+    taxCode: taxCode ?? null,
+    createdByPilo: typeof product.metadata?.[STRIPE_PRODUCT_METADATA_KEY] === 'string',
+  };
+}
+
+// A price as Stripe holds it, for the import: the six fields `retrievePrice` compares, read by
+// the same function, so that a price described as a plain one always passes the comparison;
+// and what makes a price more than an amount per unit, which those six fields do not say.
+function toCatalogPrice(price: Stripe.Price): ProviderCatalogPrice {
+  const compared = toProviderPrice(price);
+  const interval = price.recurring?.interval;
+  return {
+    externalPriceId: price.id,
+    type: compared.type,
+    amount: price.unit_amount,
+    currency: compared.currency,
+    interval: PROVIDER_INTERVALS.includes(interval as ProviderInterval)
+      ? (interval as ProviderInterval)
+      : null,
+    intervalCount: compared.intervalCount,
+    active: compared.active,
+    taxBehavior: compared.taxBehavior,
+    createdByPilo: typeof price.metadata?.[STRIPE_PRICE_METADATA_KEY] === 'string',
+    shape: priceShape(price),
+  };
+}
+
+function priceShape(price: Stripe.Price): ProviderPriceShape | null {
+  if (price.recurring?.usage_type === STRIPE_METERED_USAGE) {
+    return 'USAGE_BASED';
+  }
+  if (price.billing_scheme === STRIPE_TIERED_SCHEME) {
+    return 'TIERED';
+  }
+  if (price.transform_quantity) {
+    return 'QUANTITY_TRANSFORMED';
+  }
+  if (price.custom_unit_amount) {
+    return 'CUSTOMER_CHOSEN_AMOUNT';
+  }
+  // Without tiers nor a chosen amount, no whole `unit_amount` means a fraction of a minor unit
+  // (`unit_amount_decimal`).
+  if (price.unit_amount === null || price.unit_amount === undefined) {
+    return 'FRACTIONAL_AMOUNT';
+  }
+  const currency = price.currency.toLowerCase();
+  if (Object.keys(price.currency_options ?? {}).some((option) => option !== currency)) {
+    return 'MULTI_CURRENCY';
+  }
+  return null;
+}
+
+// What Stripe refuses of a read: the key's right to it, named; anything else is the provider
+// failing.
+function readError(error: unknown, permissions: string[]): Error {
+  if (error instanceof Stripe.errors.StripePermissionError) {
+    return new ProviderCredentialsInsufficientError(permissions);
+  }
+  if (error instanceof Stripe.errors.StripeAuthenticationError) {
+    return new ProviderCredentialsRejectedError();
+  }
+  return sanitized(error);
 }
 
 // What Stripe refuses of a product: the key's rights, or a tax code it does not know.

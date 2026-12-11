@@ -31,6 +31,13 @@ import type {
   CheckoutLinkRefusal,
   PromotionCodeRefusal,
   PriceNotPublishableReason,
+  ImportedProductState,
+  ImportOutcome,
+  PriceImportRefusal,
+  ProviderCatalogPrice,
+  ProviderCatalogProduct,
+  ProviderCatalogProductDetails,
+  ProviderPriceStatus,
   PriceTaxBehavior,
   ProductTaxCodeState,
   ProviderPrice,
@@ -110,6 +117,19 @@ export interface ProviderProductRepository {
   // In every configuration.
   listForProduct(catalogProductId: string): Promise<ProviderProductState[]>;
   put(product: ProviderProductState): Promise<void>;
+}
+
+// The catalog products that provider products were imported into (#437), per configuration.
+// Never a product Pilo created: those are in ProviderProductRepository.
+export interface ImportedProductRepository {
+  find(
+    providerConfigurationId: string,
+    externalProductId: string,
+  ): Promise<ImportedProductState | null>;
+  list(providerConfigurationId: string): Promise<ImportedProductState[]>;
+  // The stored row: the existing one when another import recorded the provider product first.
+  claim(product: ImportedProductState): Promise<ImportedProductState>;
+  delete(providerConfigurationId: string, externalProductId: string): Promise<void>;
 }
 
 // Product tax codes (#437): the application's default for a provider, and one product's own.
@@ -354,6 +374,13 @@ export interface BillingProvider {
   ): Promise<ProviderSubscription>;
   // null when the provider has no such price.
   retrievePrice(externalPriceId: string): Promise<ProviderPrice | null>;
+  // One page of the products the account holds, each with its prices, whoever made them (#437):
+  // read only, in the provider's own order, `after` being the last product of the previous
+  // page. Throws ProviderCredentialsInsufficientError (products, prices).
+  listCatalog(page: { limit: number; after: string | null }): Promise<ProviderCatalogPage>;
+  // One price of the account with its product, described like the list does; null when the
+  // provider has no such price. Throws ProviderCredentialsInsufficientError (products, prices).
+  retrieveCatalogPrice(externalPriceId: string): Promise<ProviderCatalogEntry | null>;
   // Throws WebhookSignatureError when the signature does not match. Each provider reads its own
   // signature header.
   verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): Promise<ProviderEvent>;
@@ -371,6 +398,17 @@ export interface ProviderCheckoutRequest {
   successUrl: string;
   cancelUrl: string;
   tax: TaxHandling;
+}
+
+export interface ProviderCatalogPage {
+  products: ProviderCatalogProduct[];
+  // The place the next page starts after; null on the last page.
+  next: string | null;
+}
+
+export interface ProviderCatalogEntry {
+  product: ProviderCatalogProductDetails;
+  price: ProviderCatalogPrice;
 }
 
 // What Pilo asks a provider to hold for one catalog price (#437).
@@ -573,6 +611,38 @@ export interface CatalogPublications {
   product(productId: string): Promise<PublishableProduct | null>;
   products(): Promise<PublishableProduct[]>;
 }
+
+// The catalog, written through its own use cases (apps/api bridge) when what a provider already
+// sells is imported (#437): every rule of the catalog applies, and what it refuses is answered
+// as a reason. A product is created not offered and without entitlements.
+export interface CatalogDrafts {
+  // The field of such a price the catalog refuses; null when it can hold it.
+  priceRefusal(price: ComparablePrice): CatalogPriceField | null;
+  // null when the product does not exist.
+  product(productId: string): Promise<{ productId: string; key: string } | null>;
+  createProduct(input: {
+    key: string;
+    name: string;
+    kind: string;
+  }): Promise<
+    | { created: true; productId: string; key: string }
+    | { created: false; reason: 'KEY_TAKEN' | 'INVALID' }
+  >;
+  // `marketKey` null: the product's default price.
+  addPrice(input: { productId: string; marketKey: string | null; price: ComparablePrice }): Promise<
+    | { added: true; priceId: string }
+    | {
+        added: false;
+        reason: 'PRODUCT_NOT_FOUND' | 'MARKET_NOT_FOUND' | 'CADENCE_TAKEN' | 'INVALID';
+      }
+  >;
+  // Takes back a product created a moment ago, with its prices (never one that was sold).
+  discardProduct(productId: string): Promise<void>;
+  // Stops offering a price created a moment ago.
+  withdrawPrice(priceId: string): Promise<void>;
+}
+
+export type CatalogPriceField = 'amount' | 'currency' | 'interval' | 'intervalCount';
 
 // What the catalog would sell an organization now.
 export type CatalogSale =
@@ -778,6 +848,75 @@ export interface PublicationReport {
 export interface PublishInput {
   // One catalog product's prices; every product's when absent.
   productId?: string;
+}
+
+// A provider's price as the admin reads it before importing (#437).
+export interface ProviderCatalogPriceView extends ProviderCatalogPrice {
+  status: ProviderPriceStatus;
+  // The catalog prices mapped to it (identical prices may share one), with their product.
+  linkedTo: { catalogPriceId: string; catalogProductId: string | null }[];
+  importable: boolean;
+  // Why it is not importable.
+  reason: PriceImportRefusal | null;
+}
+
+export interface ProviderCatalogProductView extends ProviderCatalogProductDetails {
+  // The catalog product it was imported into, or that Pilo published it for; null: none yet.
+  catalogProductId: string | null;
+  // Whether its tax code may be sold with the provider as merchant of record.
+  merchantOfRecordEligible: boolean;
+  prices: ProviderCatalogPriceView[];
+}
+
+export interface ProviderCatalogView {
+  items: ProviderCatalogProductView[];
+  next: string | null;
+}
+
+export interface ImportSelection {
+  externalProductId: string;
+  // The key of the catalog product to create; derived from the provider's name when absent.
+  // Ignored when the provider product has a catalog product already.
+  productKey?: string;
+  // Its catalog kind, likewise.
+  kind?: string;
+  prices: { externalPriceId: string; marketKey?: string | null }[];
+}
+
+export interface ImportInput {
+  products: ImportSelection[];
+}
+
+// What importing one provider price did (#437).
+export interface PriceImport {
+  externalProductId: string;
+  externalPriceId: string;
+  outcome: ImportOutcome;
+  // Why a price was SKIPPED.
+  reason: PriceImportRefusal | null;
+  catalogProductId: string | null;
+  catalogPriceId: string | null;
+  mapping: PriceMapping | null;
+  // Why a price FAILED.
+  error: unknown;
+}
+
+// A provider product of the request that has a catalog product once it ends.
+export interface ProductImport {
+  externalProductId: string;
+  catalogProductId: string;
+  productKey: string;
+  // Created by this request: not offered, for the admin to complete.
+  created: boolean;
+  // The provider product's tax code, and whether it is now the catalog product's own.
+  taxCode: string | null;
+  taxCodeRecorded: boolean;
+  merchantOfRecordEligible: boolean;
+}
+
+export interface ImportReport {
+  items: PriceImport[];
+  products: ProductImport[];
 }
 
 export interface SyncProviderProductJob {
@@ -1020,3 +1159,17 @@ export interface Analytics {
   notCollected: Comparison<Money[]>;
   series: AnalyticsPoint[];
 }
+
+// One import request as it goes (#437).
+export interface ImportContext {
+  configuration: ProviderConfiguration;
+  provider: BillingProvider;
+  now: Date;
+  // The current mappings of the configuration, by provider price; kept up to date as the
+  // request goes.
+  linked: Map<string, PriceMapping>;
+  products: Map<string, ProductImport>;
+}
+
+// What importing one price did, before the request names the price.
+export type Imported = Omit<PriceImport, 'externalProductId' | 'externalPriceId'>;

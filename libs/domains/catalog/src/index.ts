@@ -30,6 +30,7 @@ export { CatalogWorkerModule } from './catalog-worker.module.js';
 export { FindPrice } from './application/find-price.js';
 export { DescribeOffer } from './application/describe-offer.js';
 export { DescribePublication } from './application/describe-publication.js';
+export { DraftProducts } from './application/draft-products.js';
 export { FindProducts } from './application/find-products.js';
 export { DescribeCustomersCommerce } from './application/describe-customers-commerce.js';
 export { PrepareBillingChange } from './application/prepare-billing-change.js';

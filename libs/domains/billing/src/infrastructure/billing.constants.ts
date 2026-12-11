@@ -35,6 +35,7 @@ export const BILLING_CONSTRAINTS = {
   configurationTaxCheck: 'billing_provider_configurations_tax_check',
   retiredMappingPrimaryKey: 'billing_retired_price_mappings_pk',
   providerProductPrimaryKey: 'billing_provider_products_pk',
+  importedProductPrimaryKey: 'billing_imported_products_pk',
   uniqueDefaultTaxCode: 'billing_product_tax_codes_default_unique',
   uniqueProductTaxCode: 'billing_product_tax_codes_product_unique',
 } as const;

@@ -1,4 +1,10 @@
-import { dateQueryParam, isOrderedRange, toOpenApiSchema, pageInfoSchema } from '@pilo/http';
+import {
+  dateQueryParam,
+  isOrderedRange,
+  pageInfoSchema,
+  pageQueryShape,
+  toOpenApiSchema,
+} from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
@@ -31,6 +37,12 @@ import {
   CHECKOUT_STATUSES,
   MAX_CHECKOUT_QUANTITY,
   PRICE_MAPPING_ORIGINS,
+  IMPORT_OUTCOMES,
+  IMPORT_SELECTION_MAX,
+  IMPORTED_PRODUCT_KEY_MAX_LENGTH,
+  PRICE_IMPORT_REFUSALS,
+  PROVIDER_INTERVALS,
+  PROVIDER_PRICE_STATUSES,
   PRICE_NOT_PUBLISHABLE_REASONS,
   PRICE_TAX_BEHAVIORS,
   PRODUCT_TAX_CODE_MAX_LENGTH,
@@ -44,6 +56,7 @@ import {
   CHECKOUT_ID_EXAMPLE,
   CONFIGURATION_KEY_EXAMPLE,
   EXTERNAL_PRICE_ID_EXAMPLE,
+  EXTERNAL_PRODUCT_ID_EXAMPLE,
   ORGANIZATION_ID_EXAMPLE,
   PROVIDER_EXAMPLE,
   PRODUCT_ID_EXAMPLE,
@@ -56,6 +69,7 @@ import {
 } from './billing.constants.js';
 import {
   ANALYTICS_PERIODS,
+  PROVIDER_CATALOG_LIST_LIMITS,
   SALES_CHECKOUT_LIST_LIMITS,
 } from '../../application/billing.constants.js';
 
@@ -203,7 +217,7 @@ export const priceMappingResponseSchema = z.object({
   externalPriceId: z.string(),
   origin: z.enum(PRICE_MAPPING_ORIGINS).meta({
     description:
-      "CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the admin linked a price that existed at the provider; Pilo never changes it.",
+      "CREATED: Pilo created the provider's product and price by publishing the catalog price. MANUAL: the price existed at the provider and the admin linked it, by hand or by importing it; Pilo never changes it.",
   }),
   taxBehavior: z.enum(PROVIDER_PRICE_TAX_BEHAVIORS).nullable().meta({
     description:
@@ -242,6 +256,177 @@ export const publicationReportResponseSchema = z.object({
   items: z.array(pricePublicationResponseSchema),
   counts: z.object({
     published: z.number().int(),
+    unchanged: z.number().int(),
+    skipped: z.number().int(),
+    failed: z.number().int(),
+  }),
+});
+
+// Importing what the provider already sells (#437, ADR-023 § 6).
+export const providerCatalogQuerySchema = z.object({
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(PROVIDER_CATALOG_LIST_LIMITS.max)
+    .optional()
+    .meta({
+      description: `Provider products per page, from 1 to ${PROVIDER_CATALOG_LIST_LIMITS.max}. Default ${PROVIDER_CATALOG_LIST_LIMITS.default}. Each costs one call to the provider.`,
+      example: PROVIDER_CATALOG_LIST_LIMITS.default,
+    }),
+  cursor: pageQueryShape.cursor,
+});
+
+const priceImportRefusalSchema = z.enum(PRICE_IMPORT_REFUSALS).meta({
+  description:
+    'Why the price cannot be imported. `ALREADY_LINKED`: a catalog price is mapped to it. `CREATED_BY_PILO`: Pilo created it for a catalog price; publish that price again instead. `PRODUCT_INACTIVE`, `PRICE_INACTIVE`: no longer offered at the provider. The catalog has no price that says the same thing: `USAGE_BASED` (billed on reported usage), `TIERED`, `QUANTITY_TRANSFORMED` (billed per package of units), `CUSTOMER_CHOSEN_AMOUNT`, `FRACTIONAL_AMOUNT` (not a whole number of minor units), `MULTI_CURRENCY` (it holds amounts in other currencies than its own), `INTERVAL_UNSUPPORTED` (billed by the day or the week), `INTERVAL_COUNT_UNSUPPORTED`, `AMOUNT_UNSUPPORTED`, `CURRENCY_UNSUPPORTED`. `TAX_BEHAVIOR_MISMATCH`: the tax handling of the configuration requires another tax behaviour of its prices.',
+});
+
+export const providerCatalogPriceResponseSchema = z.object({
+  externalPriceId: z.string().meta({ example: EXTERNAL_PRICE_ID_EXAMPLE }),
+  type: z.enum(['recurring', 'one_time']),
+  amount: z.number().int().nullable().meta({
+    description:
+      'Minor units for one unit (2900 = 29.00); null when the price has no such amount (tiers, a fraction of a minor unit, an amount the buyer chooses).',
+    example: 2900,
+  }),
+  currency: z.string().meta({ example: 'EUR' }),
+  interval: z.enum(PROVIDER_INTERVALS).nullable().meta({
+    description: 'null for a one-time price. The catalog holds months and years only.',
+  }),
+  intervalCount: z.number().int().meta({ example: 1 }),
+  active: z.boolean(),
+  taxBehavior: z.enum(PROVIDER_PRICE_TAX_BEHAVIORS),
+  status: z.enum(PROVIDER_PRICE_STATUSES).meta({
+    description:
+      'LINKED: mapped to the catalog prices of `linkedTo`, by an import, by hand or by a publication. CREATED_BY_PILO: Pilo created it for a catalog price and no mapping points to it any more. NEW: Pilo knows nothing of it.',
+  }),
+  linkedTo: z.array(
+    z.object({
+      catalogPriceId: z.string().meta({ example: CATALOG_PRICE_ID_EXAMPLE }),
+      productId: z.string().nullable().meta({ example: PRODUCT_ID_EXAMPLE }),
+    }),
+  ),
+  importable: z.boolean(),
+  reason: priceImportRefusalSchema.nullable(),
+});
+
+export const providerCatalogProductResponseSchema = z.object({
+  externalProductId: z.string().meta({ example: EXTERNAL_PRODUCT_ID_EXAMPLE }),
+  name: z.string().meta({ example: 'Pro' }),
+  description: z.string().nullable(),
+  active: z.boolean(),
+  taxCode: z.string().nullable().meta({
+    description: "The provider's product tax code; null: the account's default.",
+    example: PRODUCT_TAX_CODE_EXAMPLE,
+  }),
+  merchantOfRecordEligible: z.boolean().meta({
+    description:
+      'Whether its tax code is one the provider accepts when it sells as merchant of record. The code is the admin’s at the provider: Pilo reports it and never changes it.',
+  }),
+  createdByPilo: z.boolean().meta({
+    description: 'Pilo created this product by publishing a catalog product.',
+  }),
+  productId: z.string().nullable().meta({
+    description:
+      'The catalog product it was imported into, or that Pilo published it for: an import adds its prices to that product. null: an import creates one.',
+    example: PRODUCT_ID_EXAMPLE,
+  }),
+  prices: z.array(providerCatalogPriceResponseSchema),
+});
+
+export const providerCatalogResponseSchema = z.object({
+  items: z.array(providerCatalogProductResponseSchema),
+  pageInfo: pageInfoSchema,
+});
+
+const externalIdSchema = z.string().min(1).max(EXTERNAL_ID_MAX_LENGTH);
+
+export const importProviderCatalogSchema = z
+  .strictObject({
+    products: z
+      .array(
+        z.strictObject({
+          externalProductId: externalIdSchema.meta({ example: EXTERNAL_PRODUCT_ID_EXAMPLE }),
+          productKey: z.string().min(1).max(IMPORTED_PRODUCT_KEY_MAX_LENGTH).optional().meta({
+            description:
+              'The key of the catalog product to create, which never changes afterwards. Absent: derived from the provider’s product name (`Pro plan` → `pro-plan`), numbered when taken. Ignored when the provider product has a catalog product already.',
+            example: 'pro',
+          }),
+          kind: z.string().min(1).max(IMPORTED_PRODUCT_KEY_MAX_LENGTH).optional().meta({
+            description:
+              'The catalog kind of the product to create, which never changes afterwards; `plan` when absent. Ignored when the provider product has a catalog product already.',
+            example: 'plan',
+          }),
+          prices: z
+            .array(
+              z.strictObject({
+                externalPriceId: externalIdSchema.meta({ example: EXTERNAL_PRICE_ID_EXAMPLE }),
+                marketKey: z.string().min(1).nullable().optional().meta({
+                  description:
+                    'The catalog market of the price to create; absent or null: the product’s default price. A product holds one active price per market and cadence.',
+                }),
+              }),
+            )
+            .min(1)
+            .max(IMPORT_SELECTION_MAX),
+        }),
+      )
+      .min(1)
+      .max(IMPORT_SELECTION_MAX),
+  })
+  .refine(
+    (body) =>
+      body.products.reduce((count, product) => count + product.prices.length, 0) <=
+      IMPORT_SELECTION_MAX,
+    { message: `At most ${IMPORT_SELECTION_MAX} prices are imported at once`, path: ['products'] },
+  );
+
+export const priceImportResponseSchema = z.object({
+  externalProductId: z.string().meta({ example: EXTERNAL_PRODUCT_ID_EXAMPLE }),
+  externalPriceId: z.string().meta({ example: EXTERNAL_PRICE_ID_EXAMPLE }),
+  outcome: z.enum(IMPORT_OUTCOMES).meta({
+    description:
+      'IMPORTED: the catalog price was created, in its product, and mapped. UNCHANGED: a catalog price was mapped to it already; nothing was created. SKIPPED: not importable (`reason`); nothing was created. FAILED: `error` says why; nothing of this price is left in the catalog, and the other prices went on.',
+  }),
+  reason: priceImportRefusalSchema.nullable(),
+  productId: z.string().nullable().meta({ example: PRODUCT_ID_EXAMPLE }),
+  catalogPriceId: z.string().nullable().meta({ example: CATALOG_PRICE_ID_EXAMPLE }),
+  mapping: priceMappingResponseSchema.nullable(),
+  error: z
+    .object({
+      code: z.string().meta({ example: 'CATALOG_ENTRY_REFUSED' }),
+      message: z.string(),
+      details: z.record(z.string(), z.unknown()).optional(),
+    })
+    .nullable(),
+});
+
+export const importReportResponseSchema = z.object({
+  items: z.array(priceImportResponseSchema),
+  products: z
+    .array(
+      z.object({
+        externalProductId: z.string().meta({ example: EXTERNAL_PRODUCT_ID_EXAMPLE }),
+        productId: z.string().meta({ example: PRODUCT_ID_EXAMPLE }),
+        productKey: z.string().meta({ example: 'pro' }),
+        created: z.boolean().meta({
+          description:
+            'Created by this request: not offered, without entitlements, for the admin to complete and activate.',
+        }),
+        taxCode: z.string().nullable().meta({ example: PRODUCT_TAX_CODE_EXAMPLE }),
+        taxCodeRecorded: z.boolean().meta({
+          description:
+            "Whether the provider product's tax code is now the catalog product's own product tax code.",
+        }),
+        merchantOfRecordEligible: z.boolean(),
+      }),
+    )
+    .meta({
+      description: 'The catalog product of each provider product a price was imported from.',
+    }),
+  counts: z.object({
+    imported: z.number().int(),
     unchanged: z.number().int(),
     skipped: z.number().int(),
     failed: z.number().int(),
@@ -680,6 +865,12 @@ export const PRICE_MAPPING_LIST_OPENAPI = toOpenApiSchema(
 );
 export const PUBLISH_PRICES_OPENAPI = toOpenApiSchema(publishPricesSchema, 'input');
 export const PUBLICATION_REPORT_OPENAPI = toOpenApiSchema(publicationReportResponseSchema);
+export const PROVIDER_CATALOG_OPENAPI = toOpenApiSchema(providerCatalogResponseSchema);
+export const IMPORT_PROVIDER_CATALOG_OPENAPI = toOpenApiSchema(
+  importProviderCatalogSchema,
+  'input',
+);
+export const IMPORT_REPORT_OPENAPI = toOpenApiSchema(importReportResponseSchema);
 export const SET_TAX_HANDLING_OPENAPI = toOpenApiSchema(setTaxHandlingSchema, 'input');
 export const TAX_HANDLING_RESPONSE_OPENAPI = toOpenApiSchema(taxHandlingResponseSchema);
 export const SET_PRODUCT_TAX_CODE_OPENAPI = toOpenApiSchema(setProductTaxCodeSchema, 'input');

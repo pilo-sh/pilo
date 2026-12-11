@@ -302,6 +302,10 @@ entitlements / billing
 11. Avec une gestion de la taxe, un prix ne se vend que si le prix du prestataire porte le comportement de taxe (`exclusive`, `inclusive`) de la configuration ; changer ce comportement republie les prix, sur demande explicite.
 12. Les codes de taxe des produits sont des données de billing (un défaut pour l'application, un code propre à un produit), jamais du catalogue. Quand le prestataire est le vendeur, un produit n'est publié qu'avec un code qu'il accepte.
 13. La taxe n'est jamais un revenu : l'encaissé du journal est hors taxe, et la taxe calculée par le prestataire est gardée à part.
+14. Ce que le prestataire vend déjà peut être **importé** dans le catalogue (ADR-023 § 6) : un produit du catalogue par produit du prestataire, un prix par prix. Un prix n'est importable que si un prix du catalogue peut dire exactement la même chose ; ce que le catalogue ne sait pas dire (usage mesuré, paliers, montant choisi par l'acheteur, fraction d'unité mineure, période en jours ou en semaines, plusieurs devises) est refusé avec sa raison, jamais approché.
+15. Un produit et un prix importés restent ceux de l'admin chez le prestataire : la correspondance est `MANUAL`, et Pilo ne les renomme, ne les retire ni ne les remplace jamais.
+16. L'import écrit le catalogue par les cas d'usage du catalogue, jamais par ses tables, et exige le droit d'écrire le catalogue en plus de celui de configurer billing. Un produit importé est créé non offert et sans droits : rien ne devient achetable avant que l'admin ne le complète et ne l'active.
+17. Importer est idempotent, et ne laisse jamais dans le catalogue une entrée sans sa correspondance : le prestataire est lu et comparé avant toute écriture, et ce qu'un prix en échec a créé est repris.
 
 ---
 

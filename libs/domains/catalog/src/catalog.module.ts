@@ -15,6 +15,7 @@ import { DeleteProductGroup } from './application/delete-product-group.js';
 import { DeleteProductTranslation } from './application/delete-product-translation.js';
 import { DescribeOrganizationCommerce } from './application/describe-organization-commerce.js';
 import { DescribeOffer } from './application/describe-offer.js';
+import { DraftProducts } from './application/draft-products.js';
 import { DescribePublication } from './application/describe-publication.js';
 import { FindPrice } from './application/find-price.js';
 import { FindProducts } from './application/find-products.js';
@@ -489,6 +490,17 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       ],
     },
     {
+      provide: DraftProducts,
+      useFactory: (
+        products: ProductRepository,
+        createProduct: CreateProduct,
+        addPrice: AddPrice,
+        deleteProduct: DeleteProduct,
+        updatePrice: UpdatePrice,
+      ) => new DraftProducts({ products, createProduct, addPrice, deleteProduct, updatePrice }),
+      inject: [PRODUCT_REPOSITORY, CreateProduct, AddPrice, DeleteProduct, UpdatePrice],
+    },
+    {
       provide: FindProducts,
       useFactory: (products: ProductRepository) => new FindProducts(products),
       inject: [PRODUCT_REPOSITORY],
@@ -615,6 +627,7 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     FindPrice,
     DescribeOffer,
     DescribePublication,
+    DraftProducts,
     FindProducts,
     PrepareBillingChange,
     PrepareBillingSale,

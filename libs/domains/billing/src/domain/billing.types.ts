@@ -23,6 +23,12 @@ import type {
   REVENUE_ENTRY_KINDS,
   BILLING_OUTBOUND_EVENT_TYPES,
   PRICE_MAPPING_ORIGINS,
+  CATALOG_ENTRY_REFUSALS,
+  IMPORT_OUTCOMES,
+  PRICE_IMPORT_REFUSALS,
+  PROVIDER_INTERVALS,
+  PROVIDER_PRICE_SHAPES,
+  PROVIDER_PRICE_STATUSES,
   PRICE_NOT_PUBLISHABLE_REASONS,
   PRICE_TAX_BEHAVIORS,
   PROVIDER_PRICE_TAX_BEHAVIORS,
@@ -558,3 +564,55 @@ export type CheckoutLinkChanges = Partial<
 >;
 
 export type CheckoutLinkRefusal = (typeof CHECKOUT_LINK_REFUSALS)[number];
+
+export type ProviderInterval = (typeof PROVIDER_INTERVALS)[number];
+export type ProviderPriceShape = (typeof PROVIDER_PRICE_SHAPES)[number];
+export type PriceImportRefusal = (typeof PRICE_IMPORT_REFUSALS)[number];
+export type ProviderPriceStatus = (typeof PROVIDER_PRICE_STATUSES)[number];
+export type ImportOutcome = (typeof IMPORT_OUTCOMES)[number];
+export type CatalogEntryRefusal = (typeof CATALOG_ENTRY_REFUSALS)[number];
+
+// A price the provider's account holds, as the provider describes it (#437): whatever made it,
+// and whether or not the catalog could hold one that says the same thing.
+export interface ProviderCatalogPrice {
+  externalPriceId: string;
+  type: 'recurring' | 'one_time';
+  // Minor units for one unit; null when the price has no such amount (tiers, a fraction of a
+  // minor unit, an amount the buyer chooses).
+  amount: number | null;
+  // ISO 4217, upper case.
+  currency: string;
+  // null for a one-time price, and for a period the provider names otherwise.
+  interval: ProviderInterval | null;
+  intervalCount: number;
+  active: boolean;
+  taxBehavior: ProviderPriceTaxBehavior;
+  // It carries the mark Pilo puts on the prices it creates.
+  createdByPilo: boolean;
+  // What it does beyond an amount per unit, once or per period; null: nothing.
+  shape: ProviderPriceShape | null;
+}
+
+export interface ProviderCatalogProductDetails {
+  externalProductId: string;
+  name: string;
+  description: string | null;
+  active: boolean;
+  // How the provider classifies it for tax; null: the account's default.
+  taxCode: string | null;
+  // It carries the mark Pilo puts on the products it creates.
+  createdByPilo: boolean;
+}
+
+export interface ProviderCatalogProduct extends ProviderCatalogProductDetails {
+  prices: ProviderCatalogPrice[];
+}
+
+// The catalog product a provider product was imported into, in one configuration. The provider's
+// product stays the admin's: Pilo never changes it.
+export interface ImportedProductState {
+  providerConfigurationId: string;
+  externalProductId: string;
+  catalogProductId: string;
+  createdAt: Date;
+}

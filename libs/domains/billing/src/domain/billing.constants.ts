@@ -114,6 +114,68 @@ export const PRICE_NOT_PUBLISHABLE_REASONS = [
 // What publishing a catalog price did.
 export const PUBLICATION_OUTCOMES = ['PUBLISHED', 'UNCHANGED', 'SKIPPED', 'FAILED'] as const;
 
+// Importing what the provider already sells into the catalog (#437, ADR-023 § 6).
+// A billing interval a provider may bill at; the catalog holds months and years only.
+export const PROVIDER_INTERVALS = ['day', 'week', 'month', 'year'] as const;
+// What a provider's price does beyond « an amount per unit, once or per period »: the catalog
+// has no such price, so none can say the same thing.
+export const PROVIDER_PRICE_SHAPES = [
+  // Billed on reported usage, not on a quantity.
+  'USAGE_BASED',
+  // The unit amount depends on the quantity.
+  'TIERED',
+  // The quantity is divided before it is billed (packages).
+  'QUANTITY_TRANSFORMED',
+  // The buyer chooses the amount.
+  'CUSTOMER_CHOSEN_AMOUNT',
+  // Not a whole number of minor units.
+  'FRACTIONAL_AMOUNT',
+  // It also holds amounts in other currencies than its own.
+  'MULTI_CURRENCY',
+] as const;
+// Why a provider's price cannot be imported (`reason`).
+export const PRICE_IMPORT_REFUSALS = [
+  // A catalog price is mapped to it already.
+  'ALREADY_LINKED',
+  // Pilo created it for a catalog price: that price is published again, never imported.
+  'CREATED_BY_PILO',
+  'PRODUCT_INACTIVE',
+  'PRICE_INACTIVE',
+  ...PROVIDER_PRICE_SHAPES,
+  // What the catalog cannot hold: a period in days or weeks, too many of them, an amount
+  // beyond its limit, a currency it refuses.
+  'INTERVAL_UNSUPPORTED',
+  'INTERVAL_COUNT_UNSUPPORTED',
+  'AMOUNT_UNSUPPORTED',
+  'CURRENCY_UNSUPPORTED',
+  // The configuration's tax handling requires another tax behaviour of its prices.
+  'TAX_BEHAVIOR_MISMATCH',
+] as const;
+// A provider's price as the catalog knows it: mapped to a catalog price, created by Pilo for
+// one (and no longer mapped), or unknown to Pilo.
+export const PROVIDER_PRICE_STATUSES = ['LINKED', 'CREATED_BY_PILO', 'NEW'] as const;
+export const IMPORT_OUTCOMES = ['IMPORTED', 'UNCHANGED', 'SKIPPED', 'FAILED'] as const;
+// What the catalog refused of an imported product or price (`details.reason`).
+export const CATALOG_ENTRY_REFUSALS = [
+  'PRODUCT_KEY_TAKEN',
+  'PRODUCT_INVALID',
+  'PRODUCT_NOT_FOUND',
+  'MARKET_NOT_FOUND',
+  'PRICE_CADENCE_TAKEN',
+  'PRICE_INVALID',
+] as const;
+// Provider prices one import request may select: each costs two provider calls, made one after
+// the other.
+export const IMPORT_SELECTION_MAX = 50;
+// The catalog's product key (letters, digits, `_`, `.`, `-`; 50 at most), as an import derives
+// one from the provider's product name.
+export const IMPORTED_PRODUCT_KEY_MAX_LENGTH = 50;
+// How many numbered keys are tried when the derived one is taken (`pro`, `pro-2`, …).
+export const IMPORTED_PRODUCT_KEY_ATTEMPTS = 20;
+// The catalog kind of a product an import creates, unless the admin names another.
+export const IMPORTED_PRODUCT_KIND = 'plan';
+export const IMPORTED_PRODUCT_NAME_MAX_LENGTH = 100;
+
 export const COMPARED_PRICE_FIELDS = [
   'type',
   'currency',

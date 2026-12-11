@@ -231,6 +231,33 @@ export const billingProviderProducts = pgTable(
   ],
 );
 
+// The catalog products that provider products were imported into (#437), per configuration:
+// a later import of the same provider product adds its prices to the same catalog product. The
+// provider's product stays the admin's, so it is never a row of billing_provider_products.
+export const billingImportedProducts = pgTable(
+  'billing_imported_products',
+  {
+    providerConfigurationId: text('provider_configuration_id')
+      .notNull()
+      .references(() => billingProviderConfigurations.id),
+    externalProductId: text('external_product_id').notNull(),
+    applicationId: applicationId(),
+    catalogProductId: text('catalog_product_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: BILLING_CONSTRAINTS.importedProductPrimaryKey,
+      columns: [table.providerConfigurationId, table.externalProductId],
+    }),
+    pgPolicy('billing_imported_products_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
 // How a provider classifies the application's products for tax (#437): the default of a
 // provider (no product), and a product's own. The catalog never learns about providers.
 export const billingProductTaxCodes = pgTable(

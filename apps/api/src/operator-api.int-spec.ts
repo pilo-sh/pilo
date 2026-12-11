@@ -1578,6 +1578,7 @@ const fillEveryTable = async (applicationId: string, tag: string) => {
   await of('billing_price_mappings', provider);
   await of('billing_retired_price_mappings', { ...provider, origin: 'MANUAL' });
   await of('billing_provider_products', provider);
+  await of('billing_imported_products', { ...provider, catalog_product_id: id('prd') });
   await of('billing_product_tax_codes', { id: id('btc'), provider: 'stripe' });
   await of('billing_checkout_links', { promotion_code_id: id('prm') });
   await of('billing_checkouts', { ...provider, id: id('chk'), organization_id: joined });

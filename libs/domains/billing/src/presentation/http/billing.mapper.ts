@@ -15,6 +15,8 @@ import type {
   CheckoutLinkView,
   ResolvedCheckoutLink,
   ProductTaxCodesView,
+  ImportReport,
+  ProviderCatalogProductView,
   PublicationReport,
   TaxHandlingView,
 } from '../../application/billing.types.js';
@@ -51,6 +53,7 @@ import {
   CheckoutLinkArchivedError,
   CheckoutLinkNotFoundError,
   CheckoutLinkUnusableError,
+  CatalogEntryRefusedError,
   ProviderCredentialsRejectedError,
   ProviderCredentialsInsufficientError,
   WebhookUrlRejectedError,
@@ -81,6 +84,9 @@ import type {
   CheckoutResponse,
   PriceMappingResponse,
   PricePublicationResponse,
+  ImportReportResponse,
+  PriceImportResponse,
+  ProviderCatalogProductResponse,
   ProductTaxCodesResponse,
   PublicationReportResponse,
   TaxHandlingResponse,
@@ -349,6 +355,11 @@ export function toBillingHttpError(error: unknown): unknown {
       details: { taxCode: error.taxCode },
     });
   }
+  if (error instanceof CatalogEntryRefusedError) {
+    return new HttpError(422, BILLING_ERROR_CODES.catalogEntryRefused, error.message, {
+      details: { reason: error.reason },
+    });
+  }
   if (error instanceof ProductTaxCodeRequiredError) {
     return new HttpError(422, BILLING_ERROR_CODES.productTaxCodeRequired, error.message, {
       details: { productId: error.catalogProductId, taxCode: error.taxCode },
@@ -514,6 +525,73 @@ export function toPublicationReportResponse(report: PublicationReport): Publicat
     }),
     counts: {
       published: count('PUBLISHED'),
+      unchanged: count('UNCHANGED'),
+      skipped: count('SKIPPED'),
+      failed: count('FAILED'),
+    },
+  };
+}
+
+function toItemError(error: unknown): PriceImportResponse['error'] {
+  const failure = error === null ? null : toBillingHttpError(error);
+  return failure instanceof HttpError
+    ? {
+        code: failure.code,
+        message: failure.message,
+        ...(failure.details === undefined ? {} : { details: failure.details }),
+      }
+    : null;
+}
+
+export function toProviderCatalogProductResponse(
+  product: ProviderCatalogProductView,
+): ProviderCatalogProductResponse {
+  const { catalogProductId, prices, ...details } = product;
+  return {
+    ...details,
+    productId: catalogProductId,
+    // Named field by field: what the adapter reads to classify a price (its shape, Pilo's mark)
+    // is not part of the contract.
+    prices: prices.map((price) => ({
+      externalPriceId: price.externalPriceId,
+      type: price.type,
+      amount: price.amount,
+      currency: price.currency,
+      interval: price.interval,
+      intervalCount: price.intervalCount,
+      active: price.active,
+      taxBehavior: price.taxBehavior,
+      status: price.status,
+      linkedTo: price.linkedTo.map((linked) => ({
+        catalogPriceId: linked.catalogPriceId,
+        productId: linked.catalogProductId,
+      })),
+      importable: price.importable,
+      reason: price.reason,
+    })),
+  };
+}
+
+export function toImportReportResponse(report: ImportReport): ImportReportResponse {
+  const count = (outcome: PriceImportResponse['outcome']) =>
+    report.items.filter((item) => item.outcome === outcome).length;
+  return {
+    items: report.items.map((item) => ({
+      externalProductId: item.externalProductId,
+      externalPriceId: item.externalPriceId,
+      outcome: item.outcome,
+      reason: item.reason,
+      productId: item.catalogProductId,
+      catalogPriceId: item.catalogPriceId,
+      mapping: item.mapping ? toPriceMappingResponse(item.mapping) : null,
+      error: toItemError(item.error),
+    })),
+    products: report.products.map(({ catalogProductId, ...product }) => ({
+      ...product,
+      productId: catalogProductId,
+    })),
+    counts: {
+      imported: count('IMPORTED'),
       unchanged: count('UNCHANGED'),
       skipped: count('SKIPPED'),
       failed: count('FAILED'),
