@@ -6,6 +6,8 @@ Accepted with Issue #375. Amends ADR-015 § 3 (the hosted offer's shape) and § 
 
 **Note (2026-12-09, #387):** § 8 is added: an operated instance has nothing instance-level. It withdraws the last point of § 3 (the operator's password sign-in in cloud mode).
 
+**Note (2026-12-11, #442):** § 9 is added: the operator API gains groups of applications, so that a role is given once for every application of a team. It extends § 5; the workspace itself stays in the platform (§ 1, § 6).
+
 ## Context
 
 ADR-015 left the hosted offer to "a separate layer outside this repository". Its first version (v0.2.9, December 2026) was built in three pieces:
@@ -106,6 +108,23 @@ Added with Issue #387, after the first day of the cloud mode: the console of an 
 - **The worker cannot disagree with the API about the mode** (#401). The API, which holds the operator key or does not, records the mode with the instance (`instance_mode`) at each start; the worker runs only when its own configuration says the same, and stops when that changes. A forgotten `INSTANCE_MODE` stops the worker instead of giving it the self-hosted policy (`docs/DEPLOY.md` → Environment contract).
 - **Self-hosting is unchanged**, but for `/sign-in/operator`, an address added for the cloud mode (#383) that no longer names a page in either mode.
 
+### 9. Groups of applications
+
+Added with Issue #442. On Pilo's cloud a developer's applications belong to a *workspace* (§ 6): one invitation gives access to every application of the workspace, present and future, and removing a member is one operation. With § 5 alone the platform had to copy each member's role into each application, one call per application: a removal that failed half-way left an access open, and an application created later had to be shared with everyone again.
+
+- **What enters the core is a neutral group, not the workspace.** A group is the operator's opaque id for it (`externalId`, the format of a person's) and a display copy of a name, nothing else. Its members, their invitations, its plans, its quotas, its own name and slug, and whatever a group stands for (a workspace, a team, a company) stay in the platform (§ 1, rule 13). The core knows only what it must enforce: who holds which of the existing roles (`owner`, `admin`, `read-only`) in which applications. A platform that has no workspace never creates a group; an operator of another cloud may use groups for anything else.
+- **An application belongs to at most one group.** The operator sets it at creation (`POST /v1/operator/applications` with `group` instead of `owner`) or moves the application later (`PATCH /v1/operator/applications/{applicationId}`). The instance's default application never belongs to a group.
+- **One source of truth.** A principal's role in a group is their role in every application of the group, those it holds and those it will hold. For a grouped application the role is computed from the group at each request, by the same read that gives a direct application its role (`effectiveApplicationsOf`, `libs/domains/admins`): the admin guard, `GET /v1/admin/me`, the console's list of admins and the operator's listing all ask it. No row is copied into the application, so nothing can drift; a role left in a grouped application itself is never read. Giving, changing or removing a role in a grouped application itself is refused (`409 APPLICATION_GROUPED`): the operator acts on the group.
+- **Nothing can be stale.** A role change in a group applies to the open sessions of the person at their next request, in every application of the group. Removing a person from a group is one transaction: their role there, every console session and every unspent one-time sign-in token of theirs end together, whatever else they still administer (they sign in again through the operator); a person left without any application or group is removed.
+- **Moving an application** is one transaction under the lock of the admins' roles:
+  - *into a group*, which must have an owner (`409 GROUP_HAS_NO_OWNER`): the roles held in the application itself are removed in the same transaction; whoever must keep access is given a role in the group first;
+  - *from a group to another*: nothing is copied; the roles are the new group's from the next request;
+  - *out of any group*: the owners of the group it leaves become owners of the application itself, in the same transaction, and nobody else keeps a role there, so the application keeps an owner and no old role comes back.
+- **"An application keeps an owner" becomes "a group that holds an application keeps an owner".** Its last owner is neither demoted nor removed, from the group or as a whole (`409 GROUP_SOLE_OWNER`, `409 PRINCIPAL_SOLE_OWNER`), and an application enters only a group that has an owner. Every change of a role, a group or a grouping takes the advisory lock the console's and the operator's role changes already take (`ADMIN_ROSTER_LOCK`): two owners demoting each other at once are serialized, and one of them is refused. A group is deleted only once it holds no application (`409 GROUP_NOT_EMPTY`): deleting a group never deletes an application nor leaves one without its roles.
+- **No change of access behind the operator's back.** On an operated instance the console's admin management does not exist (§ 8); where it exists, a grouped application refuses it too (`409 APPLICATION_GROUPED`).
+- **The console needs nothing new.** `GET /v1/admin/me` keeps answering each application with the role that applies there; for a grouped application it is the group's.
+- **Self-hosting is unchanged.** Without the operator key the routes do not exist, and an instance without a group answers as before.
+
 ## Options considered
 
 | Option | For | Against |
@@ -116,6 +135,9 @@ Added with Issue #387, after the first day of the cloud mode: the console of an 
 | Everything in this repository under a commercial `ee/` directory | simplest: one repository, one pipeline | the platform's logic is public, protected by a licence only |
 | Keep v0.2.9's shape and link identities by email | no new work | the email of a developer would open an operator's account; two sign-in pages remain |
 | Keep the `cloud.*` SQL functions under the new console (#325) | already written and deployed; no HTTP surface | the platform stays a database client: a role to grant at the host, a path to the database, SQL states as a contract |
+| Groups: the workspace (members, invitations, plans) in the core (#442) | one call for everything | the offer enters the core (§ 1, rule 13); a self-hosted instance carries concepts it never uses |
+| Groups: the platform copies each member's role into each application (#442) | no change to the core | a removal is one call per application and can fail half-way with an access left open; an application created later must be shared again; copies drift |
+| Groups: a neutral group whose roles are read at each request (chosen, § 9) | one operation per member; future applications covered; one source of truth | a second place a role can come from, said once in one read |
 
 ## Consequences
 

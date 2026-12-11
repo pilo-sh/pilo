@@ -16,7 +16,7 @@ In cloud mode a developer manages an application, never the instance (ADR-022 §
 
 - **no first run** and no setup page;
 - **no password of the instance:** no admin sign-in form (`/sign-in` is the developer's, with their platform account), and no "change my password" page. A developer's password is the platform's;
-- **no admin management:** the Admins page lists who has access to the open application, and with which role, and offers nothing to add, change or remove. Who has access is the platform's to decide, through the operator API; the console's contract below gives it no route for that;
+- **no admin management:** the Admins page lists who has access to the open application, and with which role, and offers nothing to add, change or remove. For an application in a group (ADR-022 § 9) that list is the group's people with their role in the group, and `GET /v1/admin/me` gives the same role in `applications[].role`: the console reads it as for any application. Who has access is the platform's to decide, through the operator API; the console's contract below gives it no route for that;
 - **no health of the instance:** the overview shows the application's own setup and sales, never the state of the API or the database;
 - **no setting of the instance:** letting webhooks reach private addresses is not offered;
 - **no "instance" in its words:** the messages that name the instance name the application, in every language the console has.
@@ -72,7 +72,7 @@ JSON in, JSON out. `account` is `{ "id": string, "email": string, "firstName": s
 - **`POST /sign-up/code`** sends a new code to an address whose sign-up waits for one, and answers the next wait.
 - **`POST /sign-up/verify`** confirms the address and opens the platform's session.
 - **`GET /session`** tells the console whether the browser already holds a platform session: it is the first call of a visitor the instance does not know.
-- **`POST /applications`** creates the application on the instance, owned by the caller. The slug follows the instance's rule: lowercase letters, digits and dashes, 1 to 63 characters, no dash first or last; the console checks that much before calling. The instance also refuses the words the console uses for its own pages (`new`, `sign-in`, `settings`…): the platform answers `422 invalid` for them.
+- **`POST /applications`** creates the application on the instance, owned by the caller. The slug follows the instance's rule: lowercase letters, digits and dashes, 1 to 63 characters, no dash first or last; the console checks that much before calling. The instance also refuses the words the console uses for its own pages (`new`, `sign-in`, `settings`, `workspaces`, `invitations`…): the platform answers `422 invalid` for them.
 - **`POST /console-session`** answers a one-time token for this instance, for the developer the session belongs to. The platform obtains it from the instance's operator API (ADR-022 § 5). `409 no_application` means the developer is signed in to the platform and owns no application yet, so the instance does not know them: the console takes it as "create an application", not as a failure.
 - **The developer's account** (`/account/*`, #402) is the platform's alone, like the credentials:
   - **`PATCH /account`** changes the first name, and the platform passes it on to the instance (the name the console shows for the signed-in person).
