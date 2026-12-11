@@ -136,6 +136,398 @@
         ]
       }
     },
+    "/v1/admin/audit-log": {
+      "get": {
+        "description": "Every admin operation on the application (success or failure, refusals for a missing scope included), with who acted: an admin in the console (`admin_session`), an admin API key and the admin who created it (`admin_key`), or the transitional admin token and admin secret. Paginated (`limit`, `cursor`); filtered by `actor`, `event`, `action` and a [`from`, `to`) range. Events recorded before this route existed name no application and are not listed.",
+        "operationId": "AuditLogController_list",
+        "parameters": [
+          {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "One route, exactly: its method and its path as declared.",
+            "schema": {
+              "example": "POST /v1/admin/catalog/products",
+              "type": "string",
+              "pattern": "^[A-Z]{3,7} \\/[A-Za-z0-9/:{}*._-]{0,255}$"
+            }
+          },
+          {
+            "name": "actor",
+            "required": false,
+            "in": "query",
+            "description": "An admin's id (what they did, and what the admin keys they created did) or an admin key's id (what that key did).",
+            "schema": {
+              "example": "adm_01jabcdefghjkmnpqrstvwxyz0",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:@|-]{1,255}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "`pageInfo.nextCursor` of the previous page; absent for the first page.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "event",
+            "required": false,
+            "in": "query",
+            "description": "One event, exactly.",
+            "schema": {
+              "example": "admin_key.created",
+              "type": "string",
+              "pattern": "^[a-z][a-z_.]{0,63}$"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Recorded at or after this date or instant.",
+            "schema": {
+              "example": "2026-11-01",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page, from 1 to 100. Default 100.",
+            "schema": {
+              "example": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Recorded before this date or instant.",
+            "schema": {
+              "example": "2026-11-01",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                },
+                {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "aud_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                          },
+                          "occurredAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "event": {
+                            "type": "string",
+                            "example": "admin.operation"
+                          },
+                          "action": {
+                            "type": "string",
+                            "example": "POST /v1/admin/catalog/products"
+                          },
+                          "resource": {
+                            "example": "/v1/admin/catalog/products",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "result": {
+                            "type": "string",
+                            "enum": [
+                              "success",
+                              "failure"
+                            ]
+                          },
+                          "status": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "example": 201
+                          },
+                          "requestId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "actor": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "credential": {
+                                    "type": "string",
+                                    "description": "`admin_session` (an admin in the console), `admin_key` (an admin API key), `admin_token`, `admin_secret`, `api_key`, `operator`.",
+                                    "example": "admin_key"
+                                  },
+                                  "subject": {
+                                    "description": "The admin: who signed in, or who created the admin key.",
+                                    "example": "adm_01jabcdefghjkmnpqrstvwxyz0",
+                                    "type": "string"
+                                  },
+                                  "actor": {
+                                    "description": "For an admin key, its visible prefix; for an admin token, the acting service.",
+                                    "example": "pak_k3m9x2pq",
+                                    "type": "string"
+                                  },
+                                  "tokenId": {
+                                    "description": "The console session's id, the admin key's id or the admin token's `jti`.",
+                                    "example": "adk_01jbz3k6w0q8m2v4t6y8a0c2e4",
+                                    "type": "string"
+                                  },
+                                  "issuer": {
+                                    "type": "string"
+                                  },
+                                  "clientId": {
+                                    "type": "string"
+                                  },
+                                  "audience": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "credential"
+                                ],
+                                "additionalProperties": false,
+                                "description": "Who acted, as their credential says. Never a secret."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "requiredScope": {
+                            "description": "The scope that authorized it, or the one that lacked when refused.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "details": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {},
+                            "description": "What the event records beside, chosen by the route: ids, scopes, counts. Never a secret."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "occurredAt",
+                          "event",
+                          "action",
+                          "resource",
+                          "result",
+                          "status",
+                          "requestId",
+                          "actor",
+                          "requiredScope",
+                          "details"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "pageInfo": {
+                      "type": "object",
+                      "properties": {
+                        "nextCursor": {
+                          "description": "Pass as `cursor` for the next page; null on the last page.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "nextCursor"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "pageInfo"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.audit.read"
+            ]
+          }
+        ],
+        "summary": "Read the application's security audit log, newest first",
+        "tags": [
+          "Admin · Audit"
+        ]
+      }
+    },
     "/v1/admin/api-keys": {
       "post": {
         "description": "The `secret` is returned only in this response; only its hash is stored. Each requested scope must be delegable by the admin token: `admin.api-keys.grant.<scope>` (ADR-013), otherwise `403 INSUFFICIENT_SCOPE`. A data scope (`data.<collection>.read|write`, ADR-014) also needs an existing, non-deprecated collection of the instance, otherwise `400 INVALID_REQUEST`.",
@@ -375,7 +767,7 @@
             }
           },
           "403": {
-            "description": "Error.\n\nThe admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "Error.\n\nThe admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -563,7 +955,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -672,7 +1064,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2264,7 +2656,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2500,7 +2892,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2802,7 +3194,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2985,7 +3377,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3109,6 +3501,732 @@
         "summary": "Remove an admin",
         "tags": [
           "Admin · Admins"
+        ]
+      }
+    },
+    "/v1/admin/admin-keys": {
+      "post": {
+        "description": "With a console session only. The `secret` (`pak_…`) is returned only in this response; only its hash is stored. Each requested scope must be one your role in the application holds, otherwise `403 INSUFFICIENT_SCOPE` and nothing is created; without `scopes`, the key holds the read scopes your role holds. The key is accepted as `Authorization: Bearer` on the admin routes of this application only, and at each request it may use only its scopes that your role then holds: it stops working when you lose every role in the application.",
+        "operationId": "AdminKeysAdminController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "What the key is used for.",
+                    "example": "MCP server, read only"
+                  },
+                  "scopes": {
+                    "description": "The admin scopes the key holds, each one your role in the application holds (otherwise `403 INSUFFICIENT_SCOPE`). Absent: the read scopes your role holds. A key never holds the scopes of the admins, of the admin keys or of creating and revoking API keys. At each request the key may use only those its creator's role then holds.",
+                    "example": [
+                      "admin.catalog.read",
+                      "admin.billing.read"
+                    ],
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "admin.catalog.read",
+                        "admin.catalog.write",
+                        "admin.billing.read",
+                        "admin.billing.configure",
+                        "admin.subscriptions.read",
+                        "admin.subscriptions.manage",
+                        "admin.identity.read",
+                        "admin.identity.write",
+                        "admin.organizations.read",
+                        "admin.organizations.write",
+                        "admin.api-keys.read",
+                        "admin.usage.read",
+                        "admin.usage.manage",
+                        "admin.content.read",
+                        "admin.content.write",
+                        "admin.email.read",
+                        "admin.email.write",
+                        "admin.webhooks.read",
+                        "admin.webhooks.manage",
+                        "admin.data.read",
+                        "admin.data.write",
+                        "admin.audit.read"
+                      ]
+                    }
+                  },
+                  "expiresAt": {
+                    "description": "Optional expiry, in the future: the key is refused afterwards.",
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Key created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "example": "adk_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "prefix": {
+                      "type": "string",
+                      "description": "Visible beginning of the key.",
+                      "example": "pak_k3m9x2pq"
+                    },
+                    "scopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The admin scopes the key was created with."
+                    },
+                    "usableScopes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "What the key may use now: its scopes that its creator's role in the application holds now. Empty unless `status` is `active`."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "expired",
+                        "revoked",
+                        "creator_removed"
+                      ],
+                      "description": "`active`; `expired`; `revoked`; `creator_removed`: its creator holds no role in the application any more, so the key is refused (revoke it)."
+                    },
+                    "createdBy": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "example": "adm_01jabcdefghjkmnpqrstvwxyz0"
+                            },
+                            "email": {
+                              "type": "string",
+                              "example": "owner@example.com"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "email",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The admin who created it; null once they are gone from the instance."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "lastUsedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Last request it authenticated, to within five minutes."
+                    },
+                    "revokedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "secret": {
+                      "type": "string",
+                      "description": "The admin key. Returned only once: store it securely.",
+                      "example": "pak_k3m9x2pq..."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "prefix",
+                    "scopes",
+                    "usableScopes",
+                    "status",
+                    "createdBy",
+                    "createdAt",
+                    "expiresAt",
+                    "lastUsedAt",
+                    "revokedAt",
+                    "secret"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.\n\nThe admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-session": [
+              "admin.admin-keys.manage"
+            ]
+          }
+        ],
+        "summary": "Create an admin API key for the application",
+        "tags": [
+          "Admin · Admin keys"
+        ]
+      },
+      "get": {
+        "description": "With a console session only. Never a secret. Each key says what it may use now (`usableScopes`, its scopes within its creator's role now) and whether it is usable (`status`).",
+        "operationId": "AdminKeysAdminController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "adk_01jbz3k6w0q8m2v4t6y8a0c2e4"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "prefix": {
+                            "type": "string",
+                            "description": "Visible beginning of the key.",
+                            "example": "pak_k3m9x2pq"
+                          },
+                          "scopes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The admin scopes the key was created with."
+                          },
+                          "usableScopes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "What the key may use now: its scopes that its creator's role in the application holds now. Empty unless `status` is `active`."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "expired",
+                              "revoked",
+                              "creator_removed"
+                            ],
+                            "description": "`active`; `expired`; `revoked`; `creator_removed`: its creator holds no role in the application any more, so the key is refused (revoke it)."
+                          },
+                          "createdBy": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "example": "adm_01jabcdefghjkmnpqrstvwxyz0"
+                                  },
+                                  "email": {
+                                    "type": "string",
+                                    "example": "owner@example.com"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "email",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The admin who created it; null once they are gone from the instance."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "expiresAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "lastUsedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Last request it authenticated, to within five minutes."
+                          },
+                          "revokedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "prefix",
+                          "scopes",
+                          "usableScopes",
+                          "status",
+                          "createdBy",
+                          "createdAt",
+                          "expiresAt",
+                          "lastUsedAt",
+                          "revokedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-session": [
+              "admin.admin-keys.read"
+            ]
+          }
+        ],
+        "summary": "List the application's admin API keys, newest first (revoked keys included)",
+        "tags": [
+          "Admin · Admin keys"
+        ]
+      }
+    },
+    "/v1/admin/admin-keys/{id}": {
+      "delete": {
+        "description": "With a console session only. Immediate and irreversible, whoever created the key. It stays listed with its revocation date. A key of another application answers `404 ADMIN_KEY_NOT_FOUND`, like an unknown one.",
+        "operationId": "AdminKeysAdminController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "adk_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Key revoked."
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-session": [
+              "admin.admin-keys.manage"
+            ]
+          }
+        ],
+        "summary": "Revoke an admin API key",
+        "tags": [
+          "Admin · Admin keys"
         ]
       }
     },
@@ -13591,7 +14709,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -13803,7 +14921,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -14161,7 +15279,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -14390,7 +15508,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -14656,7 +15774,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -14803,7 +15921,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15113,7 +16231,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15260,7 +16378,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15406,7 +16524,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15644,7 +16762,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -16139,7 +17257,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -16283,7 +17401,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -17187,7 +18305,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -17296,7 +18414,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -17553,7 +18671,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -17722,7 +18840,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -17831,7 +18949,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -18008,7 +19126,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -18225,7 +19343,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -18756,7 +19874,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -18937,7 +20055,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -19106,7 +20224,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -19215,7 +20333,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -19383,7 +20501,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -19580,7 +20698,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -19761,7 +20879,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20066,7 +21184,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20264,7 +21382,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20529,7 +21647,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -20725,7 +21843,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -21030,7 +22148,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -21183,7 +22301,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -26922,7 +28040,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27049,7 +28167,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27289,7 +28407,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27542,7 +28660,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -27832,7 +28950,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -28015,7 +29133,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -28275,7 +29393,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -28562,7 +29680,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -28869,7 +29987,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -29178,7 +30296,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -29454,7 +30572,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -29679,7 +30797,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -36280,7 +37398,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -36533,7 +37651,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -36757,7 +37875,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -37495,7 +38613,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -38004,7 +39122,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -38475,7 +39593,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -39078,7 +40196,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -39222,7 +40340,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -39520,7 +40638,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -40024,7 +41142,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -40280,7 +41398,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -40935,7 +42053,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -41320,7 +42438,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -41650,7 +42768,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -41845,7 +42963,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -42097,7 +43215,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -42375,7 +43493,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -42586,7 +43704,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -42841,7 +43959,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -42985,7 +44103,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -43296,7 +44414,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -43490,7 +44608,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -43713,7 +44831,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -44022,7 +45140,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -44184,7 +45302,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -45194,7 +46312,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -45808,7 +46926,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -46460,7 +47578,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -47098,7 +48216,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -47545,7 +48663,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -47919,7 +49037,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -48804,7 +49922,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -49029,7 +50147,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -49576,7 +50694,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -49798,7 +50916,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -51472,7 +52590,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -51697,7 +52815,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -51915,7 +53033,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -52164,7 +53282,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -52355,7 +53473,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -52567,7 +53685,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -52768,7 +53886,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -53004,7 +54122,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -53302,7 +54420,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -53471,7 +54589,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -53622,7 +54740,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -53854,7 +54972,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -54101,7 +55219,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -54465,7 +55583,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -54723,7 +55841,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -57380,7 +58498,7 @@
             }
           },
           "403": {
-            "description": "Error.\n\nThe admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "Error.\n\nThe admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -57688,7 +58806,7 @@
             }
           },
           "403": {
-            "description": "Error.\n\nThe admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "Error.\n\nThe admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -57962,7 +59080,7 @@
             }
           },
           "403": {
-            "description": "Error.\n\nThe admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "Error.\n\nThe admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -58288,7 +59406,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -58676,7 +59794,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -58773,7 +59891,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -59035,7 +60153,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -59301,7 +60419,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -59588,7 +60706,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -59880,7 +60998,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -60047,7 +61165,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -60273,7 +61391,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -60531,7 +61649,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -60865,7 +61983,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -61998,7 +63116,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -62211,7 +63329,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -63158,7 +64276,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -64633,7 +65751,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -65124,7 +66242,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -65541,7 +66659,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -66055,7 +67173,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -66549,7 +67667,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -66876,7 +67994,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -67246,7 +68364,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -67536,7 +68654,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -67803,7 +68921,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -68117,7 +69235,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -68420,7 +69538,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -68800,7 +69918,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -69142,7 +70260,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -69959,7 +71077,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -70276,7 +71394,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -70830,7 +71948,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -71429,7 +72547,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -71722,7 +72840,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -72018,7 +73136,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -72307,7 +73425,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -72588,7 +73706,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -72917,7 +74035,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -73163,7 +74281,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -73369,7 +74487,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -73653,7 +74771,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -73933,7 +75051,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -74258,7 +75376,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -74440,7 +75558,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -74689,7 +75807,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -75090,7 +76208,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -75326,7 +76444,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -75771,7 +76889,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -76178,7 +77296,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -76381,7 +77499,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -76565,7 +77683,7 @@
             }
           },
           "403": {
-            "description": "The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).",
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
             "content": {
               "application/json": {
                 "schema": {
@@ -76657,7 +77775,7 @@
   },
   "info": {
     "title": "Pilo API",
-    "description": "API of a Pilo instance. `/v1/admin/*` routes serve the instance's console (ADR-015): they require the console session of an admin whose role holds the scope each route lists; `/v1/operator/*` routes exist only on an instance configured with an operator key, and require it (ADR-022); other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
+    "description": "API of a Pilo instance. `/v1/admin/*` routes serve the instance's console (ADR-015): they require the console session of an admin whose role holds the scope each route lists, or an admin API key of one application holding it (ADR-024); `/v1/operator/*` routes exist only on an instance configured with an operator key, and require it (ADR-022); other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
     "version": "0.1.0",
     "contact": {}
   },
@@ -76771,6 +77889,14 @@
       "description": "Runtime API keys and their delegation (`admin.api-keys.grant.*`). `admin.api-keys.read` / `admin.api-keys.manage`."
     },
     {
+      "name": "Admin · Admin keys",
+      "description": "The application's admin API keys (`pak_…`, ADR-024): bearer credentials of the admin API for one application, bounded by their creator's role at each request. Created, listed and revoked with a console session only. `admin.admin-keys.read` / `admin.admin-keys.manage` (owners and admins)."
+    },
+    {
+      "name": "Admin · Audit",
+      "description": "The application's security audit events (ADR-024 § 8). `admin.audit.read` (owners and admins)."
+    },
+    {
       "name": "Admin · Usage",
       "description": "Meters, sources, pricing versions, credits, usage settings. `admin.usage.read` / `admin.usage.manage`."
     },
@@ -76800,9 +77926,9 @@
     "securitySchemes": {
       "admin-token": {
         "scheme": "bearer",
-        "bearerFormat": "JWT",
+        "bearerFormat": "Admin API key or JWT",
         "type": "http",
-        "description": "Transitional, until its removal (ADR-015 § 5). Admin access token (RFC 9068, `typ: at+jwt`): issuer fixed by the release, audience bound to this instance, lifetime of at most 10 minutes. The security requirement of each route lists the scope it requires."
+        "description": "A bearer credential of the admin API. An admin API key (`pak_…`, ADR-024), created by an owner or admin of one application from the console (`POST /v1/admin/admin-keys`): it acts for that application only (an `x-pilo-application` naming another one answers 401, like an unknown key), and at each request it may use only its scopes that its creator's role there then holds. It never opens a route marked session-only, a route about the instance as a whole, managing the application's admins or admin keys, nor creating or revoking runtime API keys (`403 ADMIN_KEY_NOT_ALLOWED`). Transitional, until its removal (ADR-015 § 5): an admin access token (RFC 9068, `typ: at+jwt`), issuer fixed by the release, audience bound to this instance, lifetime of at most 10 minutes. The security requirement of each route lists the scope it requires."
       },
       "admin-session": {
         "type": "apiKey",
@@ -79083,6 +80209,8 @@
         "Admin · Identity",
         "Admin · Organizations",
         "Admin · API keys",
+        "Admin · Admin keys",
+        "Admin · Audit",
         "Admin · Usage",
         "Admin · Content",
         "Admin · Email",

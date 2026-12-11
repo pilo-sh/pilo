@@ -1531,6 +1531,17 @@ const fillEveryTable = async (applicationId: string, tag: string) => {
   await of('project_settings', { default_visibility: 'organization' });
 
   await of('api_keys', { id: id('key') });
+  // Created by one of its admins, when it has one.
+  await of('admin_api_keys', {
+    id: id('adk'),
+    created_by:
+      (
+        await rows(
+          `select admin_id from admin_memberships where application_id = $1 order by admin_id limit 1`,
+          [applicationId],
+        )
+      )[0]?.admin_id ?? null,
+  });
   await of('usage_sources', { key: id('source') });
   await of('usage_source_credentials', { api_key_id: id('key'), source_key: id('source') });
   await of('usage_meters');
