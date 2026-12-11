@@ -3,7 +3,7 @@ import { Button } from '@shadcnstack/react/components/button';
 import { Input } from '@shadcnstack/react/components/input';
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { DataTable } from '@/components/patterns/DataTable';
@@ -13,6 +13,7 @@ import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { useCan } from '@/lib/roles';
+import { ImportSheet } from './ImportSheet';
 import { PublicationReportAlert } from './PublicationReportAlert';
 import { PaymentsLayout } from './PaymentsLayout';
 import { usePriceLinkEditor } from './payments.editor';
@@ -36,9 +37,10 @@ import { ProviderErrorAlert } from './ProviderErrorAlert';
 // (Pilo creates the provider's product and price, docs/BILLING.md § 5.12), one by one or the whole
 // catalog at once, or linked by hand to a price that exists there. A linked price whose tax
 // behaviour differs from the tax setting is marked: it cannot be sold until published again.
-export function PaymentPricesPage() {
+export function PaymentPricesPage({ sheet }: { sheet?: 'import' }) {
   const { t, te, locale } = useI18n();
   const canWrite = useCan('write');
+  const navigate = useNavigate();
   const provider = useBillingProvider();
   const products = useCatalogProducts();
   const markets = useCatalogMarkets();
@@ -195,6 +197,9 @@ export function PaymentPricesPage() {
       : []),
   ];
 
+  if (sheet === 'import' && provider.data && !editable) {
+    return <Navigate to={routePath('paymentPrices')} replace />;
+  }
   const unpublished = rows?.some((row) => !row.mapping);
   const refused = [publishAll.error, publish.error].find((one) => one instanceof ApiError);
   const lacking = refused instanceof ApiError ? refused.permissions : undefined;
@@ -202,12 +207,21 @@ export function PaymentPricesPage() {
   return (
     <PaymentsLayout
       actions={
-        editable && unpublished ? (
-          <Button size="sm" disabled={publishAll.isPending} onClick={() => publishAll.mutate()}>
-            {publishAll.isPending
-              ? t('payments.prices.publishing')
-              : t('payments.prices.publishAll', { provider: name })}
-          </Button>
+        editable ? (
+          <div className="flex gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link to={routePath('paymentImport')}>
+                {t('payments.import.open', { provider: name })}
+              </Link>
+            </Button>
+            {unpublished && (
+              <Button size="sm" disabled={publishAll.isPending} onClick={() => publishAll.mutate()}>
+                {publishAll.isPending
+                  ? t('payments.prices.publishing')
+                  : t('payments.prices.publishAll', { provider: name })}
+              </Button>
+            )}
+          </div>
         ) : undefined
       }
     >
@@ -264,6 +278,9 @@ export function PaymentPricesPage() {
             </p>
           )}
         </>
+      )}
+      {sheet === 'import' && editable && (
+        <ImportSheet provider={name} onClose={() => void navigate(routePath('paymentPrices'))} />
       )}
       {unlinking && (
         <ConfirmDialog

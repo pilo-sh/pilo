@@ -503,7 +503,12 @@ function instanceAnswer(backends: Backends, call: StubCall): StubAnswer {
     return refusal(404, 'NOT_ON_OPERATED_INSTANCE');
   }
   if (principal && backends.billing) {
-    const billing = billingAnswer(backends.billing, route, body);
+    const billing = billingAnswer(
+      backends.billing,
+      route,
+      body,
+      Object.fromEntries(new URL(call.url, 'http://stub').searchParams),
+    );
     if (billing) return billing;
   }
   // The application's own reads need a session.

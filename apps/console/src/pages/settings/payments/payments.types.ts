@@ -214,3 +214,67 @@ export interface ConnectForm {
 export interface ItemsAnswer<T> {
   items: T[];
 }
+
+// The provider's own catalog, read to import from it (docs/BILLING.md § 5.14). LINKED: a catalog
+// price is linked to it; CREATED_BY_PILO: Pilo published it; NEW: neither.
+export type ProviderPriceStatus = 'LINKED' | 'CREATED_BY_PILO' | 'NEW';
+export interface ProviderCatalogPrice {
+  externalPriceId: string;
+  type: 'recurring' | 'one_time';
+  // null: no whole unit amount.
+  amount: number | null;
+  currency: string;
+  interval: 'day' | 'week' | 'month' | 'year' | null;
+  intervalCount: number;
+  active: boolean;
+  taxBehavior: 'unspecified' | 'exclusive' | 'inclusive';
+  status: ProviderPriceStatus;
+  linkedTo: { catalogPriceId: string; productId: string }[];
+  importable: boolean;
+  // Why it cannot be imported (ALREADY_LINKED, TIERED…), null when it can.
+  reason: string | null;
+}
+export interface ProviderCatalogProduct {
+  externalProductId: string;
+  name: string;
+  description: string | null;
+  active: boolean;
+  taxCode: string | null;
+  merchantOfRecordEligible: boolean | null;
+  createdByPilo: boolean;
+  // The catalog product it was imported into or published from; null: an import creates one.
+  productId: string | null;
+  prices: ProviderCatalogPrice[];
+}
+export interface ProviderCatalogPage {
+  items: ProviderCatalogProduct[];
+  pageInfo: { nextCursor: string | null };
+}
+
+export interface ProviderCatalogImportInput {
+  products: { externalProductId: string; prices: { externalPriceId: string }[] }[];
+}
+export type ImportOutcome = 'IMPORTED' | 'UNCHANGED' | 'SKIPPED' | 'FAILED';
+export interface ImportItem {
+  externalProductId: string;
+  externalPriceId: string;
+  outcome: ImportOutcome;
+  reason: string | null;
+  productId: string | null;
+  catalogPriceId: string | null;
+  error: { code: string; message: string; details?: { reason?: string } } | null;
+}
+export interface ImportedProduct {
+  externalProductId: string;
+  productId: string;
+  productKey: string;
+  created: boolean;
+  taxCode: string | null;
+  taxCodeRecorded: boolean;
+  merchantOfRecordEligible: boolean | null;
+}
+export interface ImportReport {
+  items: ImportItem[];
+  products: ImportedProduct[];
+  counts: Record<'imported' | 'unchanged' | 'skipped' | 'failed', number>;
+}

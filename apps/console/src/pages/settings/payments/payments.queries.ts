@@ -1,7 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { CATALOG_QUERY_KEY } from '@/pages/catalog/catalog.constants';
 import { del, get, post, put } from '@/lib/api';
 import { queryClient } from '@/lib/query-client.constants';
-import { BILLING_API, BILLING_QUERY_KEYS } from './payments.constants';
+import { BILLING_API, BILLING_QUERY_KEYS, PROVIDER_CATALOG_PAGE_SIZE } from './payments.constants';
 import type {
   BillingProvider,
   BillingProviderInput,
@@ -13,6 +14,9 @@ import type {
   PaymentConnection,
   PriceMapping,
   ProductTaxCodes,
+  ImportReport,
+  ProviderCatalogImportInput,
+  ProviderCatalogPage,
   PublicationReport,
   RetiredPaymentConnection,
   TaxSettings,
@@ -210,5 +214,35 @@ export function useSaveTaxCode() {
         { taxCode: input.taxCode },
       ),
     onSuccess: (codes) => queryClient.setQueryData(BILLING_QUERY_KEYS.productTaxCodes, codes),
+  });
+}
+
+// The provider's own products and prices, newest first, a page at a time: read only while the
+// import sheet is open, so each page's calls to the provider are made on demand.
+export function useProviderCatalog(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: BILLING_QUERY_KEYS.providerCatalog,
+    queryFn: ({ pageParam }) =>
+      get<ProviderCatalogPage>(BILLING_API.providerCatalog, {
+        cursor: pageParam,
+        limit: PROVIDER_CATALOG_PAGE_SIZE,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
+    enabled,
+  });
+}
+
+// Imports the chosen prices: catalog products and prices are created, already linked. A run
+// stopped half way kept what it imported: the lists are read again either way.
+export function useImportProviderCatalog() {
+  return useMutation({
+    mutationFn: (input: ProviderCatalogImportInput) =>
+      post<ImportReport>(BILLING_API.providerCatalogImport, input),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.all }),
+        queryClient.invalidateQueries({ queryKey: CATALOG_QUERY_KEY }),
+      ]),
   });
 }

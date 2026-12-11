@@ -79,6 +79,7 @@ export const settingsRoutes: RouteObject[] = [
     element: <PaymentProviderPage sheet="connect" />,
   },
   { path: ROUTES.paymentPrices, element: <PaymentPricesPage /> },
+  { path: ROUTES.paymentImport, element: <PaymentPricesPage sheet="import" /> },
   { path: ROUTES.paymentTax, element: <TaxSettingsPage /> },
   { path: ROUTES.webhookEvents, element: <WebhookEventsPage /> },
   { path: ROUTES.billingSettings, element: <BillingSettingsPage /> },
