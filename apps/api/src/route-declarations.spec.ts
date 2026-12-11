@@ -62,7 +62,7 @@ const ADMIN_SESSION_ROUTES = [
   'PUT /admin/session/password',
 ];
 const CONSOLE_AUDIENCES = ['admin', 'admin-session', 'admin-public'];
-// The operator API (ADR-022 § 5): the operator key alone, on an instance that has one.
+// The operator API (ADR-022 §§ 5 and 9): the operator key alone, on an instance that has one.
 const OPERATOR_ROUTES = [
   'POST /operator/applications',
   'DELETE /operator/applications/:applicationId',
@@ -72,6 +72,13 @@ const OPERATOR_ROUTES = [
   'POST /operator/principals/:externalId/sessions',
   'PATCH /operator/principals/:externalId',
   'DELETE /operator/principals/:externalId',
+  'PATCH /operator/applications/:applicationId',
+  'PUT /operator/groups/:groupExternalId',
+  'GET /operator/groups/:groupExternalId',
+  'DELETE /operator/groups/:groupExternalId',
+  'GET /operator/groups/:groupExternalId/principals',
+  'PUT /operator/groups/:groupExternalId/principals/:externalId',
+  'DELETE /operator/groups/:groupExternalId/principals/:externalId',
 ];
 // The routes about the instance as a whole (ADR-022 § 8): they do not exist on an operated
 // instance, whose people manage an application. Its first run, signing in with a password and
