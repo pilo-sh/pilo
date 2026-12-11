@@ -73,3 +73,10 @@ export interface Page<T> {
   items: T[];
   pageInfo: { nextCursor: string | null };
 }
+
+// The admin a console session stands for, as a route a session alone opens reads them.
+export interface ConsoleAdminIdentity {
+  id: string;
+  email: string;
+  name: string;
+}

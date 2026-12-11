@@ -4,9 +4,16 @@ export { toCsv } from './csv.js';
 export { HttpError } from './http-error.js';
 export { ApiIdempotencyKeyHeader, IdempotencyKey, idempotencyKeyOf } from './idempotency.js';
 export { AuditTrailOf } from './audit-trail.js';
+export { ConsoleAdmin, HeldAdminScopes } from './admin-credential.js';
 export {
   ADMIN_ACCOUNT_LOCAL,
   ADMIN_AREAS,
+  ADMIN_KEY_LOCAL,
+  ADMIN_KEY_NOT_ALLOWED_CODE,
+  ADMIN_KEY_REFUSED_SCOPES,
+  ADMIN_KEY_SCOPES,
+  ADMIN_SCOPES_LOCAL,
+  ROUTE_SESSION_ONLY_METADATA,
   ADMIN_SESSION_SECURITY_SCHEME,
   AUDIT_DETAILS_LOCAL,
   AUDIT_EVENT_LOCAL,
@@ -42,6 +49,7 @@ export type {
   AdminArea,
   AuditTrail,
   AuditTrailDetails,
+  ConsoleAdminIdentity,
   AdminScopeName,
   RuntimeArea,
   RuntimeGrants,
@@ -73,7 +81,9 @@ export {
   AdminSessionRoute,
   AdminScope,
   AdminAlsoRequires,
+  AdminSessionOnly,
   additionalScopesOf,
+  isSessionOnly,
   DataRoute,
   InstanceLevel,
   OperatorRoute,
