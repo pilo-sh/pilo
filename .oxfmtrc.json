@@ -11,6 +11,7 @@
     "apps/api/openapi.json",
     "**/.output/**",
     "sdks/typescript/src/generated/**",
+    "sdks/mcp/src/generated/**",
     "sdks/**/testdata/**"
   ]
 }

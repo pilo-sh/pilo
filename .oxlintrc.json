@@ -15,7 +15,8 @@
     ".nx/**",
     "**/migrations/**",
     "**/.output/**",
-    "sdks/typescript/src/generated/**"
+    "sdks/typescript/src/generated/**",
+    "sdks/mcp/src/generated/**"
   ],
   "rules": {
     // reflect-metadata (NestJS entrypoints) and the console's style sheet are imported for their side effect.

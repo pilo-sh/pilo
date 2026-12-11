@@ -1,0 +1,34 @@
+{
+  "name": "@pilo-sh/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "MCP server of a Pilo application: lets a coding assistant read, and on request manage, one application through the admin API",
+  "license": "MIT",
+  "bin": {
+    "pilo-mcp": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.lib.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "cd ../.. && vitest run --project unit sdks/mcp"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.5.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "nx": {
+    "name": "mcp"
+  }
+}

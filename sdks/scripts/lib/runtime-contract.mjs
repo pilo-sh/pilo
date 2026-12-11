@@ -63,7 +63,7 @@ export function runtimeContract(document) {
 
 // The named schemas the runtime operations reference, and the ones those reference: nothing
 // another audience would declare is carried along.
-function schemasOf(paths, declared) {
+export function schemasOf(paths, declared) {
   const used = new Set();
   const visit = (value) => {
     if (Array.isArray(value)) return value.forEach(visit);
