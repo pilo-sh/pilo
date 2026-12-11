@@ -4,6 +4,8 @@ import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import {
   ADMIN_REPOSITORY,
   ADMIN_APPLICATION_DIRECTORY,
+  ADMIN_KEY_REPOSITORY,
+  ADMIN_KEY_SECRETS,
   ADMIN_ROSTER,
   APPLICATION_GROUP_DIRECTORY,
   CURRENT_APPLICATION_GROUPING,
@@ -16,6 +18,8 @@ import {
 } from './application/admins.constants.js';
 import type {
   AdminApplicationDirectory,
+  AdminKeyRepository,
+  AdminKeySecrets,
   AdminRepository,
   AdminRoster,
   AdminSessionRepository,
@@ -27,7 +31,14 @@ import type {
   PrincipalRoster,
   SecretTokens,
 } from './application/admins.types.js';
+import { AuthenticateAdminKey } from './application/authenticate-admin-key.js';
 import { AuthenticateAdminSession } from './application/authenticate-admin-session.js';
+import { CreateAdminKey } from './application/create-admin-key.js';
+import { ListAdminKeys } from './application/list-admin-keys.js';
+import { RevokeAdminKey } from './application/revoke-admin-key.js';
+import { CryptoAdminKeySecrets } from './infrastructure/crypto-admin-key-secrets.js';
+import { PostgresAdminKeyRepository } from './infrastructure/postgres-admin-key.repository.js';
+import { AdminKeysAdminController } from './presentation/http/admin-keys-admin.controller.js';
 import { ChangeAdminRole } from './application/change-admin-role.js';
 import { ChangeOwnPassword } from './application/change-own-password.js';
 import { CompleteSetup } from './application/complete-setup.js';
@@ -87,10 +98,43 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
   controllers: [
     AdminSessionController,
     AdminsAdminController,
+    AdminKeysAdminController,
     OperatorController,
     OperatorGroupsController,
   ],
   providers: [
+    {
+      provide: ADMIN_KEY_REPOSITORY,
+      useFactory: (db: Database) => new PostgresAdminKeyRepository(db),
+      inject: [DATABASE],
+    },
+    { provide: ADMIN_KEY_SECRETS, useClass: CryptoAdminKeySecrets },
+    {
+      provide: CreateAdminKey,
+      useFactory: (keys: AdminKeyRepository, secrets: AdminKeySecrets) =>
+        new CreateAdminKey(keys, secrets),
+      inject: [ADMIN_KEY_REPOSITORY, ADMIN_KEY_SECRETS],
+    },
+    {
+      provide: ListAdminKeys,
+      useFactory: (keys: AdminKeyRepository, admins: AdminRepository) =>
+        new ListAdminKeys(keys, admins),
+      inject: [ADMIN_KEY_REPOSITORY, ADMIN_REPOSITORY],
+    },
+    {
+      provide: RevokeAdminKey,
+      useFactory: (keys: AdminKeyRepository) => new RevokeAdminKey(keys),
+      inject: [ADMIN_KEY_REPOSITORY],
+    },
+    {
+      provide: AuthenticateAdminKey,
+      useFactory: (
+        keys: AdminKeyRepository,
+        secrets: AdminKeySecrets,
+        applications: AdminApplicationDirectory,
+      ) => new AuthenticateAdminKey(keys, secrets, applications),
+      inject: [ADMIN_KEY_REPOSITORY, ADMIN_KEY_SECRETS, ADMIN_APPLICATION_DIRECTORY],
+    },
     {
       provide: ADMIN_REPOSITORY,
       useFactory: (db: Database) => new PostgresAdminRepository(db),
@@ -344,6 +388,6 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
       inject: [ADMIN_REPOSITORY, ADMIN_SESSION_REPOSITORY, SECRET_TOKENS],
     },
   ],
-  exports: [AuthenticateAdminSession, IssueSetupToken, ListOwnApplications],
+  exports: [AuthenticateAdminKey, AuthenticateAdminSession, IssueSetupToken, ListOwnApplications],
 })
 export class AdminsModule {}

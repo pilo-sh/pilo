@@ -1,8 +1,9 @@
-import { pageInfoSchema, toOpenApiSchema } from '@pilo/http';
+import { ADMIN_KEY_SCOPES, pageInfoSchema, toOpenApiSchema } from '@pilo/http';
 import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
   ADMIN_EMAIL_MAX_LENGTH,
+  ADMIN_KEY_NAME_MAX_LENGTH,
   ADMIN_NAME_MAX_LENGTH,
   ADMIN_PASSWORD_MAX_LENGTH,
   ADMIN_PASSWORD_MIN_LENGTH,
@@ -16,6 +17,10 @@ import {
 import {
   ADMIN_EMAIL_EXAMPLE,
   ADMIN_ID_EXAMPLE,
+  ADMIN_KEY_ID_EXAMPLE,
+  ADMIN_KEY_PREFIX_EXAMPLE,
+  ADMIN_KEY_SECRET_EXAMPLE,
+  ADMIN_KEY_STATUSES,
   APPLICATION_ID_EXAMPLE,
   APPLICATION_SLUG_EXAMPLE,
   EXTERNAL_ID_EXAMPLE,
@@ -330,6 +335,73 @@ export const openedPrincipalSessionResponseSchema = z.object({
   }),
   expiresAt: z.iso.datetime().meta({ description: 'One minute after it was opened.' }),
 });
+
+// Admin API keys (ADR-024).
+const adminKeyScopeSchema = z.enum(ADMIN_KEY_SCOPES as [string, ...string[]]);
+
+export const createAdminKeySchema = z.strictObject({
+  name: z.string().trim().min(1).max(ADMIN_KEY_NAME_MAX_LENGTH).meta({
+    description: 'What the key is used for.',
+    example: 'MCP server, read only',
+  }),
+  scopes: z
+    .array(adminKeyScopeSchema)
+    .min(1)
+    .optional()
+    .meta({
+      description:
+        "The admin scopes the key holds, each one your role in the application holds (otherwise `403 INSUFFICIENT_SCOPE`). Absent: the read scopes your role holds. A key never holds the scopes of the admins, of the admin keys or of creating and revoking API keys. At each request the key may use only those its creator's role then holds.",
+      example: ['admin.catalog.read', 'admin.billing.read'],
+    }),
+  expiresAt: z.iso
+    .datetime()
+    .optional()
+    .meta({ description: 'Optional expiry, in the future: the key is refused afterwards.' }),
+});
+
+export const adminKeyResponseSchema = z.object({
+  id: z.string().meta({ example: ADMIN_KEY_ID_EXAMPLE }),
+  name: z.string(),
+  prefix: z
+    .string()
+    .meta({ description: 'Visible beginning of the key.', example: ADMIN_KEY_PREFIX_EXAMPLE }),
+  scopes: z.array(z.string()).meta({ description: 'The admin scopes the key was created with.' }),
+  usableScopes: z.array(z.string()).meta({
+    description:
+      "What the key may use now: its scopes that its creator's role in the application holds now. Empty unless `status` is `active`.",
+  }),
+  status: z.enum(ADMIN_KEY_STATUSES).meta({
+    description:
+      '`active`; `expired`; `revoked`; `creator_removed`: its creator holds no role in the application any more, so the key is refused (revoke it).',
+  }),
+  createdBy: z
+    .object({
+      id: z.string().meta({ example: ADMIN_ID_EXAMPLE }),
+      email: z.string().meta({ example: ADMIN_EMAIL_EXAMPLE }),
+      name: z.string(),
+    })
+    .nullable()
+    .meta({ description: 'The admin who created it; null once they are gone from the instance.' }),
+  createdAt: z.iso.datetime(),
+  expiresAt: z.iso.datetime().nullable(),
+  lastUsedAt: z.iso.datetime().nullable().meta({
+    description: 'Last request it authenticated, to within five minutes.',
+  }),
+  revokedAt: z.iso.datetime().nullable(),
+});
+
+export const createdAdminKeyResponseSchema = adminKeyResponseSchema.extend({
+  secret: z.string().meta({
+    description: 'The admin key. Returned only once: store it securely.',
+    example: ADMIN_KEY_SECRET_EXAMPLE,
+  }),
+});
+
+export const adminKeyListResponseSchema = z.object({ items: z.array(adminKeyResponseSchema) });
+
+export const CREATE_ADMIN_KEY_OPENAPI = toOpenApiSchema(createAdminKeySchema, 'input');
+export const CREATED_ADMIN_KEY_RESPONSE_OPENAPI = toOpenApiSchema(createdAdminKeyResponseSchema);
+export const ADMIN_KEY_LIST_RESPONSE_OPENAPI = toOpenApiSchema(adminKeyListResponseSchema);
 
 export const CREATE_APPLICATION_OPENAPI = toOpenApiSchema(createApplicationSchema, 'input');
 export const MOVE_APPLICATION_OPENAPI = toOpenApiSchema(moveApplicationSchema, 'input');

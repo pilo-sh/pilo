@@ -60,3 +60,35 @@ export interface ApplicationGroupState {
   createdAt: Date;
   updatedAt: Date;
 }
+
+// An admin API key (ADR-024): a bearer credential of the admin API for one application, created
+// by one of its admins. The application stays in persistence, like a runtime key's.
+export interface AdminKeyState {
+  id: string;
+  name: string;
+  // Visible beginning of the secret (e.g. `pak_k3m9x2pq`), to recognize a key in a list.
+  prefix: string;
+  // SHA-256 of the secret: the secret itself is never stored.
+  hash: string;
+  // The admin scopes it was created with; what it may use is narrowed, at each request, by its
+  // creator's role then.
+  scopes: string[];
+  // The admin who created it: their role in the application bounds the key at each request. None
+  // once that person is removed from the instance: the key is then refused.
+  createdBy: string | null;
+  createdAt: Date;
+  expiresAt: Date | null;
+  lastUsedAt: Date | null;
+  revokedAt: Date | null;
+}
+
+export interface CreateAdminKeyState {
+  id: string;
+  name: string;
+  prefix: string;
+  hash: string;
+  scopes: readonly string[];
+  createdBy: string;
+  expiresAt?: Date | null;
+  now: Date;
+}

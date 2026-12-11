@@ -11,7 +11,11 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { ADMIN_ROLES } from '../domain/admins.constants.js';
-import { ADMIN_CONSTRAINTS, CURRENT_ADMIN_SETTING } from './admins.constants.js';
+import {
+  ADMIN_CONSTRAINTS,
+  CURRENT_ADMIN_SETTING,
+  PRESENTED_HASH_SETTING,
+} from './admins.constants.js';
 
 // Private to the admins domain. Not tenant-owned: the instance's admins stand above its
 // organizations, so no organization_id / RLS policy applies (ADR-015 § 4).
@@ -190,3 +194,43 @@ export const adminSetupTokens = pgTable('admin_setup_tokens', {
   tokenHash: text('token_hash').primaryKey(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 });
+
+// The application's admin API keys (ADR-024): application-owned like a runtime API key, with the
+// same two policies. The admin who created a key bounds it at each request; once that person is
+// removed from the instance the key names nobody and is refused, but stays listed for the audit.
+export const adminApiKeys = pgTable(
+  'admin_api_keys',
+  {
+    id: text('id').primaryKey(),
+    applicationId: text('application_id')
+      .notNull()
+      .default(sql`current_application_id()`),
+    name: text('name').notNull(),
+    prefix: text('prefix').notNull(),
+    hash: text('hash').notNull(),
+    // The only authority of the key, narrowed by its creator's role at each request: no default.
+    scopes: text('scopes').array().notNull(),
+    createdBy: text('created_by').references(() => admins.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (table) => [
+    unique(ADMIN_CONSTRAINTS.uniqueAdminKeyHash).on(table.hash),
+    index(ADMIN_CONSTRAINTS.adminKeyApplicationIndex).on(table.applicationId, table.createdAt),
+    index(ADMIN_CONSTRAINTS.adminKeyCreatorIndex).on(table.createdBy),
+    // The rows of the current application only.
+    pgPolicy('admin_api_keys_application', {
+      for: 'all',
+      using: sql`${table.applicationId} = current_application_id()`,
+      withCheck: sql`${table.applicationId} = current_application_id()`,
+    }),
+    // The key whose secret a request presents, found by the hash of that secret whatever its
+    // application: holding the secret is what names the application. Read only.
+    pgPolicy('admin_api_keys_presented', {
+      for: 'select',
+      using: sql`${table.hash} = ${sql.raw(`current_setting('${PRESENTED_HASH_SETTING}', true)`)}`,
+    }),
+  ],
+);

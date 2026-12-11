@@ -1,5 +1,10 @@
 import type { z } from 'zod';
+import type { ADMIN_KEY_STATUSES } from './admins.constants.js';
 import type {
+  adminKeyListResponseSchema,
+  adminKeyResponseSchema,
+  createAdminKeySchema,
+  createdAdminKeyResponseSchema,
   adminListResponseSchema,
   adminResponseSchema,
   adminMeResponseSchema,
@@ -52,3 +57,9 @@ export type PutGroupBody = z.output<typeof putGroupSchema>;
 export type GroupResponse = z.infer<typeof groupResponseSchema>;
 export type GroupDetailsResponse = z.infer<typeof groupDetailsResponseSchema>;
 export type GroupPrincipalsResponse = z.infer<typeof groupPrincipalsResponseSchema>;
+
+export type CreateAdminKeyBody = z.output<typeof createAdminKeySchema>;
+export type AdminKeyResponse = z.infer<typeof adminKeyResponseSchema>;
+export type CreatedAdminKeyResponse = z.infer<typeof createdAdminKeyResponseSchema>;
+export type AdminKeyListResponse = z.infer<typeof adminKeyListResponseSchema>;
+export type AdminKeyStatus = (typeof ADMIN_KEY_STATUSES)[number];
