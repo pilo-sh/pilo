@@ -54,6 +54,8 @@ function connected(billing: Partial<StubBilling> = {}): Backends {
     defaultTaxCode: null,
     taxCodes: {},
     publishFailures: {},
+    providerProducts: [],
+    importFailures: {},
     ...billing,
   };
   return backends;
@@ -188,5 +190,125 @@ describe('the tax settings', () => {
         'Connect a payment provider in the Provider tab first: tax is set for each connected account.',
       ),
     ).toBeTruthy();
+  });
+});
+
+const providerPrice = (externalPriceId: string, amount: number, reason: string | null = null) => ({
+  externalPriceId,
+  type: 'recurring' as const,
+  amount,
+  currency: 'eur',
+  interval: 'month' as const,
+  intervalCount: 1,
+  active: true,
+  taxBehavior: 'unspecified' as const,
+  reason,
+});
+
+// What the Stripe account already sells: Starter (one price, one tiered), Team (linked by hand),
+// Legacy (archived), Business on the next page.
+function selling(billing: Partial<StubBilling> = {}): Backends {
+  return connected({
+    providerProducts: [
+      {
+        externalProductId: 'prod_starter',
+        name: 'Starter',
+        active: true,
+        prices: [providerPrice('price_starter', 500), providerPrice('price_tiers', 0, 'TIERED')],
+      },
+      {
+        externalProductId: 'prod_team_stripe',
+        name: 'Team plan',
+        active: true,
+        prices: [providerPrice('price_by_hand', 4900)],
+      },
+      {
+        externalProductId: 'prod_business',
+        name: 'Business',
+        active: true,
+        prices: [providerPrice('price_business', 9900)],
+      },
+    ],
+    ...billing,
+  });
+}
+
+describe('importing what the provider already sells', () => {
+  it('imports the chosen prices into products that are not offered yet', async () => {
+    const backends = selling();
+    const view = await openConsole('/default/payments/prices', backends);
+    await view.user.click(await screen.findByRole('link', { name: 'Import from Stripe' }));
+    const sheet = await screen.findByRole('dialog');
+    expect(await within(sheet).findByText('Starter')).toBeTruthy();
+    expect(within(sheet).getByText('Imported products are not offered yet')).toBeTruthy();
+    expect(within(sheet).getByText('Priced in tiers.')).toBeTruthy();
+    expect(within(sheet).getByText('Already linked to a catalog price.')).toBeTruthy();
+    expect(within(sheet).getByRole('checkbox', { name: /price_tiers/ })).toHaveProperty(
+      'disabled',
+      true,
+    );
+
+    await view.user.click(within(sheet).getByRole('checkbox', { name: /price_starter/ }));
+    await view.user.click(within(sheet).getByRole('button', { name: 'Import 1 price' }));
+    expect(await within(sheet).findByText('1 price imported')).toBeTruthy();
+    expect(within(sheet).getByText(/1 product created, not offered yet/)).toBeTruthy();
+    expect(backends.callsTo('POST /v1/admin/billing/provider-catalog/import')[0]?.body).toEqual({
+      products: [
+        { externalProductId: 'prod_starter', prices: [{ externalPriceId: 'price_starter' }] },
+      ],
+    });
+    expect(backends.billing?.products.find((one) => one.id === 'prd_prod_starter')?.active).toBe(
+      false,
+    );
+    // The list is read again: the price is now linked.
+    await waitFor(() =>
+      expect(within(sheet).getAllByText('Already linked to a catalog price.')).toHaveLength(2),
+    );
+  });
+
+  it('reads the next page of products on demand', async () => {
+    const backends = selling();
+    const view = await openConsole('/default/payments/prices/import', backends);
+    const sheet = await screen.findByRole('dialog');
+    await within(sheet).findByText('Starter');
+    expect(within(sheet).queryByText('Business')).toBeNull();
+    await view.user.click(within(sheet).getByRole('button', { name: 'Load more' }));
+    expect(await within(sheet).findByText('Business')).toBeTruthy();
+    expect(backends.callsTo('GET /v1/admin/billing/provider-catalog')).toHaveLength(2);
+  });
+
+  it('words a price the catalog refused, and the others go on', async () => {
+    const backends = selling({
+      importFailures: {
+        price_business: { code: 'CATALOG_ENTRY_REFUSED', reason: 'PRODUCT_KEY_TAKEN' },
+      },
+    });
+    const view = await openConsole('/default/payments/prices/import', backends);
+    const sheet = await screen.findByRole('dialog');
+    await view.user.click(await within(sheet).findByRole('checkbox', { name: /price_starter/ }));
+    await view.user.click(within(sheet).getByRole('button', { name: 'Load more' }));
+    await view.user.click(await within(sheet).findByRole('checkbox', { name: /price_business/ }));
+    await view.user.click(within(sheet).getByRole('button', { name: 'Import 2 prices' }));
+    expect(await within(sheet).findByText('1 price imported · 1 failed')).toBeTruthy();
+    expect(
+      within(sheet).getByText(
+        'Business · €99.00 / month: A catalog product already uses this key.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('names the rights a key lacks to read the provider’s products', async () => {
+    const backends = selling();
+    backends.fail('GET /v1/admin/billing/provider-catalog', {
+      status: 422,
+      body: {
+        code: 'PROVIDER_CREDENTIALS_INSUFFICIENT',
+        message: '',
+        details: { permissions: ['products'] },
+      },
+    });
+    await openConsole('/default/payments/prices/import', backends);
+    const sheet = await screen.findByRole('dialog');
+    expect(await within(sheet).findByText('Missing in Stripe: Products (write).')).toBeTruthy();
   });
 });

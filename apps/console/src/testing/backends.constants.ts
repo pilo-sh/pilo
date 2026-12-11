@@ -29,6 +29,8 @@ export const TWO_FACTOR_MAX_MISSES = 5;
 // The stub's payments (testing/billing.ts): its connection, the tax codes it knows, its clock.
 export const STUB_BILLING_CONFIGURATION = 'bpc_stub';
 export const STUB_BILLING_NOW = '2026-12-10T12:00:00.000Z';
+// How many of the provider's products a page of its catalog lists.
+export const STUB_PROVIDER_PAGE_SIZE = 2;
 export const STUB_TAX_CODES = [
   { code: 'txcd_10000000', name: 'General services', merchantOfRecordEligible: false },
   { code: 'txcd_10103001', name: 'SaaS, business use', merchantOfRecordEligible: true },

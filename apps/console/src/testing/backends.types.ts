@@ -97,6 +97,33 @@ export interface StubPriceMapping {
   createdAt: string;
 }
 
+// A price in the provider's own catalog (docs/BILLING.md § 5.14), as the import lists it.
+export interface StubProviderPrice {
+  externalPriceId: string;
+  type: 'recurring' | 'one_time';
+  amount: number | null;
+  currency: string;
+  interval: 'day' | 'week' | 'month' | 'year' | null;
+  intervalCount: number;
+  active: boolean;
+  taxBehavior: 'unspecified' | 'exclusive' | 'inclusive';
+  // Why the catalog cannot say it (TIERED…): set by the test, null when it can.
+  reason: string | null;
+}
+
+export interface StubProviderProduct {
+  externalProductId: string;
+  name: string;
+  active: boolean;
+  prices: StubProviderPrice[];
+}
+
+// One product's prices in an import's body, as the stub reads it.
+export interface StubImportSelection {
+  externalProductId?: unknown;
+  prices?: { externalPriceId?: unknown }[];
+}
+
 // The instance's payments with a connected provider (docs/BILLING.md § 5.12, § 5.13).
 export interface StubBilling {
   products: StubCatalogProduct[];
@@ -110,6 +137,10 @@ export interface StubBilling {
   taxCodes: Record<string, string>;
   // Catalog prices whose publication fails, with the error code.
   publishFailures: Record<string, string>;
+  // The provider's own products, newest first, and the prices whose import fails (code, and
+  // the catalog's reason for CATALOG_ENTRY_REFUSED).
+  providerProducts: StubProviderProduct[];
+  importFailures: Record<string, { code: string; reason?: string }>;
 }
 
 export interface BackendsOptions {

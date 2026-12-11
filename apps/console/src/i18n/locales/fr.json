@@ -896,11 +896,15 @@
       "once": "{amount} une fois",
       "per": {
         "month": "{amount} / mois",
-        "year": "{amount} / an"
+        "year": "{amount} / an",
+        "day": "{amount} / jour",
+        "week": "{amount} / semaine"
       },
       "every": {
         "month": "{amount} tous les {count} mois",
-        "year": "{amount} tous les {count} ans"
+        "year": "{amount} tous les {count} ans",
+        "day": "{amount} tous les {count} jours",
+        "week": "{amount} toutes les {count} semaines"
       },
       "notPayable": "Non payable",
       "link": "Lier",
@@ -1126,6 +1130,58 @@
         "product": "{name}",
         "option": "{name} ({code})",
         "notEligible": "{name} ({code}) · non éligible"
+      }
+    },
+    "import": {
+      "open": "Importer depuis {provider}",
+      "title": "Importer depuis {provider}",
+      "lead": "Choisissez les prix {provider} que vous vendez déjà : Pilo crée les produits et les prix correspondants dans le catalogue, déjà liés.",
+      "noteTitle": "Les produits importés ne sont pas encore proposés",
+      "note": "Ils ne donnent aucun droit tant que vous ne les avez pas complétés dans le catalogue (ce qu’ils donnent, leur description), puis activés. Pilo ne modifie ni n’archive jamais rien dans {provider}.",
+      "submit": "Importer {count} prix | Importer {count} prix",
+      "submitNone": "Importer",
+      "empty": "Aucun produit dans {provider} pour l’instant.",
+      "noPrice": "Aucun prix.",
+      "archived": "Archivé",
+      "inCatalog": "Dans le catalogue",
+      "noAmount": "Montant variable ({currency})",
+      "limit": "{max} prix au plus par import : importez ceux-ci, puis choisissez les suivants.",
+      "imported": "{count} prix importé | {count} prix importés",
+      "unchanged": "{count} déjà lié | {count} déjà liés",
+      "skipped": "{count} ignoré | {count} ignorés",
+      "failed": "{count} en échec | {count} en échec",
+      "created": "{count} produit créé, pas encore proposé : complétez-le dans le catalogue, puis activez-le. | {count} produits créés, pas encore proposés : complétez-les dans le catalogue, puis activez-les.",
+      "reasons": {
+        "ALREADY_LINKED": "Déjà lié à un prix du catalogue.",
+        "CREATED_BY_PILO": "Publié par Pilo : republiez plutôt le prix du catalogue.",
+        "PRODUCT_INACTIVE": "Le produit est archivé.",
+        "PRICE_INACTIVE": "Le prix est archivé.",
+        "USAGE_BASED": "Facturé à l’usage déclaré.",
+        "TIERED": "Tarifé par paliers.",
+        "QUANTITY_TRANSFORMED": "Facturé par paquets d’unités.",
+        "CUSTOMER_CHOSEN_AMOUNT": "Le client choisit le montant.",
+        "FRACTIONAL_AMOUNT": "Le montant n’est pas un nombre entier de centimes.",
+        "MULTI_CURRENCY": "Aussi tarifé dans d’autres devises.",
+        "INTERVAL_UNSUPPORTED": "Facturé au jour ou à la semaine : le catalogue facture au mois ou à l’année.",
+        "INTERVAL_COUNT_UNSUPPORTED": "Intervalle de facturation au-delà de ce qu’accepte le catalogue.",
+        "AMOUNT_UNSUPPORTED": "Montant au-delà de ce qu’accepte le catalogue.",
+        "CURRENCY_UNSUPPORTED": "Devise que le catalogue n’accepte pas.",
+        "TAX_BEHAVIOR_MISMATCH": "Son comportement de taxe diffère des réglages de taxe."
+      },
+      "errors": {
+        "PROVIDER_PRICE_NOT_FOUND": "{provider} n’a plus ce prix.",
+        "PRICE_MISMATCH": "Le prix a changé dans {provider} depuis la lecture de la liste : rechargez-la.",
+        "PRICE_TAX_BEHAVIOR_MISMATCH": "Son comportement de taxe diffère des réglages de taxe.",
+        "CATALOG_ENTRY_REFUSED": "Le catalogue a refusé l’entrée.",
+        "other": "L’import a échoué."
+      },
+      "refused": {
+        "PRODUCT_KEY_TAKEN": "Un produit du catalogue utilise déjà cette clé.",
+        "PRODUCT_INVALID": "Le catalogue a refusé le produit.",
+        "PRODUCT_NOT_FOUND": "Le produit du catalogue n’existe plus.",
+        "MARKET_NOT_FOUND": "Le marché n’existe plus.",
+        "PRICE_CADENCE_TAKEN": "Le produit du catalogue a déjà un prix pour cette périodicité.",
+        "PRICE_INVALID": "Le catalogue a refusé le prix."
       }
     }
   },

@@ -45,6 +45,7 @@ export const ROUTES = {
   paymentSettings: '/payments',
   paymentConnect: '/payments/connect',
   paymentPrices: '/payments/prices',
+  paymentImport: '/payments/prices/import',
   paymentTax: '/payments/tax',
   organizationSettings: '/organizations',
   accounts: '/customers/accounts',

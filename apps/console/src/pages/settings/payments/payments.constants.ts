@@ -23,6 +23,8 @@ export const BILLING_API = {
   prices: '/v1/admin/billing/prices',
   publish: '/v1/admin/billing/prices/publish',
   tax: '/v1/admin/billing/tax',
+  providerCatalog: '/v1/admin/billing/provider-catalog',
+  providerCatalogImport: '/v1/admin/billing/provider-catalog/import',
   productTaxCodes: '/v1/admin/billing/product-tax-codes',
   webhookEvents: '/v1/admin/billing/webhook-events',
   settings: '/v1/admin/billing/settings',
@@ -36,6 +38,7 @@ export const BILLING_QUERY_KEYS = {
   connections: ['billing', 'connections'],
   prices: ['billing', 'prices'],
   tax: ['billing', 'tax'],
+  providerCatalog: ['billing', 'provider-catalog'],
   productTaxCodes: ['billing', 'product-tax-codes'],
   webhookEvents: ['billing', 'webhook-events'],
   settings: ['billing', 'settings'],
@@ -158,3 +161,8 @@ export const BILLING_URL_PLACEHOLDERS = {
 
 // A form the console refused before sending, worded as the API's own refusal.
 export const INVALID_FORM = new ApiError({ status: 400, code: 'INVALID_REQUEST', fields: [] });
+
+// Importing from the provider's catalog (docs/BILLING.md § 5.14): products read per page (each
+// costs the API a call to the provider), and at most this many prices per import.
+export const PROVIDER_CATALOG_PAGE_SIZE = 20;
+export const IMPORT_MAX_PRICES = 50;

@@ -14,6 +14,7 @@ import type {
   CatalogMarketSummary,
   CatalogProductSummary,
   CatalogPrice,
+  ProviderCatalogPrice,
   ConnectForm,
   PaymentUsage,
   PriceMapping,
@@ -162,4 +163,20 @@ export function priceRows(
         (a.price.market ?? '').localeCompare(b.price.market ?? '') ||
         cadenceRank(a.price) - cadenceRank(b.price),
     );
+}
+
+// A provider's price as people read it: it may bill by the day or week, or have no whole amount.
+export function providerPriceLabel(
+  t: Translate,
+  locale: ConsoleLocale,
+  price: ProviderCatalogPrice,
+): string {
+  const amount =
+    price.amount === null
+      ? t('payments.import.noAmount', { currency: price.currency.toUpperCase() })
+      : formatMoney(locale, price.amount, price.currency);
+  if (price.type === 'one_time' || !price.interval) return t('payments.prices.once', { amount });
+  return price.intervalCount > 1
+    ? t(`payments.prices.every.${price.interval}`, { amount, count: price.intervalCount })
+    : t(`payments.prices.per.${price.interval}`, { amount });
 }

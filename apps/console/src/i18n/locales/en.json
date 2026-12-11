@@ -896,11 +896,15 @@
       "once": "{amount} once",
       "per": {
         "month": "{amount} / month",
-        "year": "{amount} / year"
+        "year": "{amount} / year",
+        "day": "{amount} / day",
+        "week": "{amount} / week"
       },
       "every": {
         "month": "{amount} every {count} months",
-        "year": "{amount} every {count} years"
+        "year": "{amount} every {count} years",
+        "day": "{amount} every {count} days",
+        "week": "{amount} every {count} weeks"
       },
       "notPayable": "Not payable",
       "link": "Link",
@@ -1126,6 +1130,58 @@
         "product": "{name}",
         "option": "{name} ({code})",
         "notEligible": "{name} ({code}) · not eligible"
+      }
+    },
+    "import": {
+      "open": "Import from {provider}",
+      "title": "Import from {provider}",
+      "lead": "Choose the {provider} prices you already sell: Pilo creates the matching catalog products and prices, already linked.",
+      "noteTitle": "Imported products are not offered yet",
+      "note": "They give no entitlement until you complete them in the catalog (what they give, their description), then activate them. Pilo never changes or archives anything in {provider}.",
+      "submit": "Import {count} price | Import {count} prices",
+      "submitNone": "Import",
+      "empty": "No product in {provider} yet.",
+      "noPrice": "No price.",
+      "archived": "Archived",
+      "inCatalog": "In the catalog",
+      "noAmount": "Variable amount ({currency})",
+      "limit": "{max} prices at most per import: import these, then choose the next ones.",
+      "imported": "{count} price imported | {count} prices imported",
+      "unchanged": "{count} already linked | {count} already linked",
+      "skipped": "{count} skipped | {count} skipped",
+      "failed": "{count} failed | {count} failed",
+      "created": "{count} product created, not offered yet: complete it in the catalog, then activate it. | {count} products created, not offered yet: complete them in the catalog, then activate them.",
+      "reasons": {
+        "ALREADY_LINKED": "Already linked to a catalog price.",
+        "CREATED_BY_PILO": "Published by Pilo: publish the catalog price again instead.",
+        "PRODUCT_INACTIVE": "The product is archived.",
+        "PRICE_INACTIVE": "The price is archived.",
+        "USAGE_BASED": "Billed on reported usage.",
+        "TIERED": "Priced in tiers.",
+        "QUANTITY_TRANSFORMED": "Billed per package of units.",
+        "CUSTOMER_CHOSEN_AMOUNT": "The customer chooses the amount.",
+        "FRACTIONAL_AMOUNT": "The amount is not a whole number of cents.",
+        "MULTI_CURRENCY": "Also priced in other currencies.",
+        "INTERVAL_UNSUPPORTED": "Billed by the day or week: the catalog bills by month or year.",
+        "INTERVAL_COUNT_UNSUPPORTED": "Billing interval beyond what the catalog accepts.",
+        "AMOUNT_UNSUPPORTED": "Amount beyond what the catalog accepts.",
+        "CURRENCY_UNSUPPORTED": "Currency the catalog does not accept.",
+        "TAX_BEHAVIOR_MISMATCH": "Its tax behaviour differs from the tax settings."
+      },
+      "errors": {
+        "PROVIDER_PRICE_NOT_FOUND": "{provider} no longer has this price.",
+        "PRICE_MISMATCH": "The price changed in {provider} since the list was read: reload it.",
+        "PRICE_TAX_BEHAVIOR_MISMATCH": "Its tax behaviour differs from the tax settings.",
+        "CATALOG_ENTRY_REFUSED": "The catalog refused the entry.",
+        "other": "The import failed."
+      },
+      "refused": {
+        "PRODUCT_KEY_TAKEN": "A catalog product already uses this key.",
+        "PRODUCT_INVALID": "The catalog refused the product.",
+        "PRODUCT_NOT_FOUND": "The catalog product is gone.",
+        "MARKET_NOT_FOUND": "The market is gone.",
+        "PRICE_CADENCE_TAKEN": "The catalog product already has a price for this cadence.",
+        "PRICE_INVALID": "The catalog refused the price."
       }
     }
   },

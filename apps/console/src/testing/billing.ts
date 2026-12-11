@@ -1,5 +1,6 @@
 import { STUB_BILLING_CONFIGURATION, STUB_BILLING_NOW, STUB_TAX_CODES } from './backends.constants';
 import type { StubAnswer, StubBilling, StubPriceMapping } from './backends.types';
+import { importCatalog, providerCatalog } from './billing-import';
 
 // The stub's payments with a connected provider (docs/BILLING.md § 5.12, § 5.13): publishing the
 // catalog, the tax setting and the product tax codes, with the API's refusals the screens word.
@@ -66,6 +67,7 @@ export function billingAnswer(
   billing: StubBilling,
   route: string,
   body: Record<string, unknown>,
+  query: Record<string, string> = {},
 ): StubAnswer | undefined {
   switch (route) {
     case 'GET /v1/admin/billing/provider':
@@ -131,6 +133,17 @@ export function billingAnswer(
             }),
         );
       return answer(200, { items, counts });
+    }
+    case 'GET /v1/admin/billing/provider-catalog':
+      return answer(200, providerCatalog(billing, query['cursor']));
+    case 'POST /v1/admin/billing/provider-catalog/import': {
+      const selection = Array.isArray(body['products']) ? body['products'] : [];
+      const total = selection.reduce(
+        (sum: number, one: { prices?: unknown[] }) => sum + (one.prices?.length ?? 0),
+        0,
+      );
+      const report = total > 0 && total <= 50 ? importCatalog(billing, selection) : undefined;
+      return report ? answer(200, report) : refusal(400, 'INVALID_REQUEST');
     }
     case 'GET /v1/admin/billing/tax':
       return answer(200, taxView(billing));
