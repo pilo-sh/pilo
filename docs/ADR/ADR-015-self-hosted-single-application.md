@@ -8,6 +8,8 @@ Accepted with Issue #109 (vision note: `docs/VISION.md`). Supersedes ADR-007 (ge
 
 **Note (2026-12-09):** ADR-022 amends § 3 and § 4: an instance serves several applications in Pilo's cloud (one when self-hosted), and the hosted offer is a private platform behind the console's cloud mode.
 
+**Note (2026-12-11):** ADR-024 amends § 4: an owner or admin creates admin API keys for one application, scoped, revocable, and bounded by their role at each request.
+
 ## Context
 
 ADR-007 made Platform a product that Pilo deploys and operates as one dedicated instance per customer, and ADR-012 gave every deployment to Pilo Control. Most of the recent complexity followed from that model:
