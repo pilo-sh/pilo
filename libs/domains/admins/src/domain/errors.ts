@@ -170,3 +170,25 @@ export class ApplicationGroupedError extends Error {
     this.name = 'ApplicationGroupedError';
   }
 }
+
+export class AdminKeyInvalidError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AdminKeyInvalidError';
+  }
+}
+
+export class AdminKeyNotFoundError extends Error {
+  constructor(readonly adminKeyId: string) {
+    super('Admin key not found');
+    this.name = 'AdminKeyNotFoundError';
+  }
+}
+
+// The creator's role in the application does not hold every scope asked for the key (ADR-024 § 3).
+export class AdminKeyScopeNotGrantableError extends Error {
+  constructor(readonly scopes: readonly string[]) {
+    super(`Your role cannot give these scopes to an admin key: ${scopes.join(', ')}`);
+    this.name = 'AdminKeyScopeNotGrantableError';
+  }
+}

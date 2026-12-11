@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type {
+  AuthenticateAdminKey,
   AuthenticateAdminSession,
   AuthenticatedAdmin,
   ListOwnApplications,
@@ -13,6 +14,7 @@ import type { AdminApplication } from '@pilo/admins';
 import {
   ROUTE_AUDIENCE_METADATA,
   ROUTE_INSTANCE_LEVEL_METADATA,
+  ROUTE_SESSION_ONLY_METADATA,
   ROUTE_ADDITIONAL_SCOPES_METADATA,
   ROUTE_SCOPE_METADATA,
 } from '@pilo/http';
@@ -104,6 +106,35 @@ function guard(
     ),
   };
   const audit = { record: vi.fn(async (_event: unknown) => undefined) };
+  // One admin key of the default application, created by an admin whose role there the test sets
+  // (ADMIN_KEY_ROLE): null once they hold none, which the use case answers as an unknown key.
+  const adminKeys = {
+    role: 'admin' as AdminApplication['role'] | null,
+    scopes: ['admin.catalog.read', 'admin.catalog.write', 'admin.billing.configure'],
+    execute: vi.fn(
+      async (_input: { secret: string; applicationId?: string }) => undefined as unknown,
+    ),
+  };
+  adminKeys.execute.mockImplementation(async ({ secret, applicationId }) => {
+    if (
+      secret !== 'pak_valid' ||
+      adminKeys.role === null ||
+      (applicationId !== undefined && applicationId !== 'app_00000000000000000000000000')
+    ) {
+      return null;
+    }
+    const scopes = adminKeys.scopes;
+    return {
+      adminKey: {
+        toState: () => ({ id: 'adk_1', prefix: 'pak_valid', createdBy: 'adm_creator', scopes }),
+        scopesWithin: (allowed: readonly string[]) =>
+          scopes.filter((scope) => allowed.includes(scope)),
+      },
+      applicationId: 'app_00000000000000000000000000',
+      createdBy: 'adm_creator',
+      creatorRole: adminKeys.role,
+    };
+  });
   const adminTokens = {
     verify: vi.fn(async (token: string) =>
       token === 'admin-token'
@@ -160,12 +191,14 @@ function guard(
   };
   return {
     apiKeys,
+    adminKeys,
     adminTokens,
     audit,
     sessions,
     guard: new InstanceAuthGuard(
       new Reflector(),
       apiKeys as unknown as AuthenticateApiKey,
+      adminKeys as unknown as AuthenticateAdminKey,
       adminTokens as unknown as AdminTokenVerifier,
       sessions as unknown as AuthenticateAdminSession,
       ownApplications as unknown as ListOwnApplications,
@@ -855,5 +888,186 @@ describe('InstanceAuthGuard: instance-level routes (ADR-022 § 8)', () => {
         ),
       ),
     ).resolves.toBe(true);
+  });
+});
+
+const withApplication = (applicationId: string): RequestShape => ({
+  headers: { 'x-pilo-application': applicationId },
+});
+
+describe('InstanceAuthGuard: admin API keys (ADR-024)', () => {
+  it("opens an admin route holding the route's scope, for the key's application", async () => {
+    const { guard: instance } = guard();
+    const locals: Record<string, unknown> = {};
+    await expect(
+      instance.canActivate(contextFor(admin('admin.catalog.write'), 'pak_valid', {}, locals)),
+    ).resolves.toBe(true);
+    expect(locals).toMatchObject({
+      applicationId: 'app_00000000000000000000000000',
+      adminKey: { id: 'adk_1', prefix: 'pak_valid', createdBy: 'adm_creator' },
+      adminScopes: ['admin.catalog.read', 'admin.catalog.write', 'admin.billing.configure'],
+      // A key delegates nothing to a new runtime key.
+      grantableRuntimeScopes: { scopes: [], everyDataScope: false },
+    });
+  });
+
+  it('refuses a scope the key lacks, and records who: the key and its creator', async () => {
+    const { guard: instance, audit } = guard();
+    await expect(
+      instance.canActivate(contextFor(admin('admin.organizations.read'), 'pak_valid')),
+    ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'admin.access_denied',
+        requiredScope: 'admin.organizations.read',
+        applicationId: 'app_00000000000000000000000000',
+        actor: {
+          credential: 'admin_key',
+          subject: 'adm_creator',
+          actor: 'pak_valid',
+          tokenId: 'adk_1',
+        },
+      }),
+    );
+  });
+
+  it("narrows the key to its creator's role now: demoted, then without any role", async () => {
+    const { guard: instance, adminKeys } = guard();
+    adminKeys.role = 'read-only';
+    await expect(
+      instance.canActivate(contextFor(admin('admin.catalog.read'), 'pak_valid')),
+    ).resolves.toBe(true);
+    await expect(
+      instance.canActivate(contextFor(admin('admin.catalog.write'), 'pak_valid')),
+    ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
+    adminKeys.role = null;
+    await expect(
+      instance.canActivate(contextFor(admin('admin.catalog.read'), 'pak_valid')),
+    ).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
+  });
+
+  it('answers a request naming another application like an unknown key', async () => {
+    const { guard: instance, adminKeys } = guard();
+    const route = admin('admin.catalog.read');
+    await expect(
+      instance.canActivate(
+        contextFor(route, 'pak_valid', {}, {}, withApplication(OTHER_APPLICATION)),
+      ),
+    ).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
+    expect(adminKeys.execute).toHaveBeenLastCalledWith({
+      secret: 'pak_valid',
+      applicationId: OTHER_APPLICATION,
+    });
+    await expect(instance.canActivate(contextFor(route, 'pak_unknown'))).rejects.toMatchObject({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+    });
+    await expect(
+      instance.canActivate(
+        contextFor(route, 'pak_valid', {}, {}, withApplication('app_00000000000000000000000000')),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it('refuses the deny-list whatever the key holds, and records it', async () => {
+    const { guard: instance, adminKeys, audit } = guard();
+    // Even a key that holds them (a row changed by hand) and an owner as its creator.
+    adminKeys.role = 'owner';
+    adminKeys.scopes = [
+      'admin.admins.read',
+      'admin.admins.manage',
+      'admin.admin-keys.read',
+      'admin.admin-keys.manage',
+      'admin.api-keys.manage',
+      'admin.api-keys.read',
+      'admin.webhooks.manage',
+      'admin.billing.configure',
+    ];
+    const refused = [
+      admin('admin.admins.read'),
+      admin('admin.admins.manage'),
+      admin('admin.admin-keys.read'),
+      admin('admin.api-keys.manage'),
+      // A route acting in a refused area beside its own.
+      {
+        ...admin('admin.billing.configure'),
+        [ROUTE_ADDITIONAL_SCOPES_METADATA]: ['admin.api-keys.manage'],
+      },
+      // About the instance as a whole, on a self-hosted instance.
+      { ...admin('admin.webhooks.manage'), [ROUTE_INSTANCE_LEVEL_METADATA]: true },
+    ];
+    for (const route of refused) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(instance.canActivate(contextFor(route, 'pak_valid'))).rejects.toMatchObject({
+        status: 403,
+        code: 'ADMIN_KEY_NOT_ALLOWED',
+      });
+    }
+    expect(audit.record).toHaveBeenCalledTimes(refused.length);
+    // Listing the runtime API keys shows no secret: open.
+    await expect(
+      instance.canActivate(contextFor(admin('admin.api-keys.read'), 'pak_valid')),
+    ).resolves.toBe(true);
+  });
+
+  it('reads no bearer credential on a route a console session alone opens', async () => {
+    const { guard: instance, adminKeys, adminTokens } = guard();
+    const sessionOnly = {
+      ...admin('admin.admin-keys.manage'),
+      [ROUTE_SESSION_ONLY_METADATA]: true,
+    };
+    for (const credential of ['pak_valid', ADMIN_SECRET, 'admin-token']) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        instance.canActivate(contextFor(sessionOnly, credential, {}, {}, { method: 'POST' })),
+      ).rejects.toMatchObject({ status: 401 });
+    }
+    expect(adminKeys.execute).not.toHaveBeenCalled();
+    expect(adminTokens.verify).not.toHaveBeenCalled();
+    // The console session of an admin opens it, with their role's scopes.
+    const locals: Record<string, unknown> = {};
+    await expect(
+      instance.canActivate(
+        contextFor(
+          sessionOnly,
+          undefined,
+          {},
+          locals,
+          withSession('session-admin', {
+            method: 'POST',
+            headers: { 'x-csrf-token': 'csrf-admin' },
+          }),
+        ),
+      ),
+    ).resolves.toBe(true);
+    expect(locals.adminScopes).toContain('admin.admin-keys.manage');
+    // Never a read-only admin's.
+    await expect(
+      instance.canActivate(
+        contextFor(
+          sessionOnly,
+          undefined,
+          {},
+          {},
+          withSession('session-read-only', {
+            method: 'POST',
+            headers: { 'x-csrf-token': 'csrf-read-only' },
+          }),
+        ),
+      ),
+    ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
+  });
+
+  it('never opens the runtime, operator or session routes', async () => {
+    const { guard: instance } = guard(ADMIN_SECRET, undefined, OPERATOR_KEY);
+    await expect(
+      instance.canActivate(contextFor(runtime('usage.write'), 'pak_valid')),
+    ).rejects.toMatchObject({ status: 401 });
+    await expect(instance.canActivate(contextFor(operator, 'pak_valid'))).rejects.toMatchObject({
+      status: 401,
+    });
+    await expect(
+      instance.canActivate(contextFor({ [ROUTE_AUDIENCE_METADATA]: 'admin-session' }, 'pak_valid')),
+    ).rejects.toMatchObject({ status: 401 });
   });
 });

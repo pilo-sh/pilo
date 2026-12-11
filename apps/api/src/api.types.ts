@@ -3,6 +3,9 @@ import type { z } from 'zod';
 import type { ErrorDetails } from '@pilo/http';
 import type { ADMIN_PRINCIPAL_SHAPES } from './api.constants.js';
 import type {
+  auditEventResponseSchema,
+  auditLogQuerySchema,
+  auditLogResponseSchema,
   adminTokenClaimsSchema,
   adminTrustPolicySchema,
   consoleSettingsResponseSchema,
@@ -24,6 +27,9 @@ export type AdminTrustPolicy = z.output<typeof adminTrustPolicySchema>;
 export type ConsoleSettingsResponse = z.output<typeof consoleSettingsResponseSchema>;
 
 export type AdminTokenClaims = z.output<typeof adminTokenClaimsSchema>;
+export type AuditLogQuery = z.output<typeof auditLogQuerySchema>;
+export type AuditEventResponse = z.infer<typeof auditEventResponseSchema>;
+export type AuditLogResponse = z.infer<typeof auditLogResponseSchema>;
 
 export type AdminPrincipalShape = (typeof ADMIN_PRINCIPAL_SHAPES)[number];
 
@@ -38,6 +44,13 @@ export interface AdminPrincipal {
   audience: string;
   tokenId: string;
   scopes: readonly string[];
+}
+
+// The admin API key a request presented (ADR-024), as the guard leaves it for the audit.
+export interface PresentedAdminKeyIdentity {
+  id: string;
+  prefix: string;
+  createdBy: string;
 }
 
 // The keys of the trust policy's issuer, as last obtained.

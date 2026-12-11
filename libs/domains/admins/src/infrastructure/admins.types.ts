@@ -1,9 +1,10 @@
 import type { DatabaseTransaction } from '@pilo/database';
 import type { AdminRole } from '../domain/admins.types.js';
-import type { adminMemberships, admins, adminSessions } from './admins.schema.js';
+import type { adminApiKeys, adminMemberships, admins, adminSessions } from './admins.schema.js';
 
 export type AdminRow = typeof admins.$inferSelect;
 export type AdminSessionRow = typeof adminSessions.$inferSelect;
+export type AdminKeyRow = typeof adminApiKeys.$inferSelect;
 // A membership as written: its application is the current one (the column's default).
 export type MembershipRow = Omit<typeof adminMemberships.$inferInsert, 'applicationId'>;
 

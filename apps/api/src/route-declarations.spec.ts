@@ -6,11 +6,14 @@ import { ModulesContainer } from '@nestjs/core';
 import { loadApiConfig } from '@pilo/config';
 import {
   ADMIN_AREAS,
+  ADMIN_KEY_REFUSED_SCOPES,
+  ADMIN_KEY_SCOPES,
   DATA_SCOPE_TEMPLATES,
   ROUTE_AUDIENCE_METADATA,
   ROUTE_ADDITIONAL_SCOPES_METADATA,
   ROUTE_INSTANCE_LEVEL_METADATA,
   ROUTE_SCOPE_METADATA,
+  ROUTE_SESSION_ONLY_METADATA,
   RUNTIME_AREAS,
   RUNTIME_GRANT_SCOPE_PREFIX,
 } from '@pilo/http';
@@ -33,6 +36,7 @@ interface DeclaredRoute {
   scope: unknown;
   additionalScopes: unknown;
   instanceLevel: unknown;
+  sessionOnly: unknown;
 }
 
 // The only routes reachable without a credential (ADR-013 § 1): the console's static files hold no
@@ -100,6 +104,28 @@ const INSTANCE_LEVEL_ROUTES = [
   'DELETE /admin/admins/:id',
   'PUT /admin/webhooks/settings',
 ];
+// The admin routes a console session alone opens (ADR-024 § 6): creating, listing and revoking the
+// admin API keys. No bearer credential is read there.
+const SESSION_ONLY_ROUTES = [
+  'POST /admin/admin-keys',
+  'GET /admin/admin-keys',
+  'DELETE /admin/admin-keys/:id',
+];
+// The admin routes no admin API key opens, whatever its scopes (ADR-024 § 5): who administers the
+// application, the admin keys, creating and revoking runtime API keys, and what is about the
+// instance as a whole. A new one is a deliberate change.
+const ADMIN_KEY_REFUSED_ROUTES = [
+  'GET /admin/admins',
+  'POST /admin/admins',
+  'PATCH /admin/admins/:id',
+  'DELETE /admin/admins/:id',
+  'POST /admin/admin-keys',
+  'GET /admin/admin-keys',
+  'DELETE /admin/admin-keys/:id',
+  'POST /admin/api-keys',
+  'DELETE /admin/api-keys/:id',
+  'PUT /admin/webhooks/settings',
+];
 // Middleware Express runs outside Nest's routing, in order: Nest's response hook, the request id,
 // the console page rewrite (#323, routes only to the console's own route), the body parsers, Nest's
 // error handler. Nothing else may be mounted with app.use (ADR-013 § 7).
@@ -151,6 +177,7 @@ const runtimeRoute = (method: string, path: string, scope: string): DeclaredRout
   scope,
   additionalScopes: undefined,
   instanceLevel: undefined,
+  sessionOnly: undefined,
 });
 
 const joinPath = (...parts: unknown[]) =>
@@ -198,6 +225,7 @@ beforeAll(async () => {
           scope: Reflect.getMetadata(ROUTE_SCOPE_METADATA, handler),
           additionalScopes: Reflect.getMetadata(ROUTE_ADDITIONAL_SCOPES_METADATA, handler),
           instanceLevel: Reflect.getMetadata(ROUTE_INSTANCE_LEVEL_METADATA, handler),
+          sessionOnly: Reflect.getMetadata(ROUTE_SESSION_ONLY_METADATA, handler),
         });
       }
     }
@@ -305,6 +333,40 @@ describe('route declarations', () => {
       instanceLevel.filter(
         (route) =>
           route.instanceLevel !== true || !CONSOLE_AUDIENCES.includes(route.audience as string),
+      ),
+    ).toEqual([]);
+  });
+
+  it('opens the listed admin routes to a console session only', () => {
+    const sessionOnly = routes.filter((route) => route.sessionOnly !== undefined);
+    expect(sessionOnly.map((route) => route.route).toSorted()).toEqual(
+      SESSION_ONLY_ROUTES.toSorted(),
+    );
+    expect(
+      sessionOnly.filter((route) => route.sessionOnly !== true || route.audience !== 'admin'),
+    ).toEqual([]);
+  });
+
+  it('keeps admin API keys off the listed routes, and only them (ADR-024 § 5)', () => {
+    const refused = routes.filter(
+      (route) =>
+        route.audience === 'admin' &&
+        (route.instanceLevel === true ||
+          route.sessionOnly === true ||
+          [route.scope, ...((route.additionalScopes as unknown[] | undefined) ?? [])].some(
+            (scope) => ADMIN_KEY_REFUSED_SCOPES.includes(scope as string),
+          )),
+    );
+    expect(refused.map((route) => route.route).toSorted()).toEqual(
+      ADMIN_KEY_REFUSED_ROUTES.toSorted(),
+    );
+    // Every other admin route requires scopes an admin key may hold.
+    expect(
+      routes.filter(
+        (route) =>
+          route.audience === 'admin' &&
+          !refused.includes(route) &&
+          !(ADMIN_KEY_SCOPES as readonly unknown[]).includes(route.scope),
       ),
     ).toEqual([]);
   });

@@ -59,6 +59,12 @@ export const AUDITED_AUDIENCES: readonly string[] = [
 ];
 // Who acted on the operator API, for the security audit log: the operator key names nobody.
 export const OPERATOR_ACTOR: AuditActor = { credential: 'operator' };
+// Filters of the application's security audit log (ADR-024 § 8): an admin's or an admin key's id,
+// an event name, a route as recorded (`POST /v1/admin/catalog/products`).
+export const AUDIT_LOG_ACTOR_PATTERN = /^[A-Za-z0-9._:@|-]{1,255}$/;
+export const AUDIT_LOG_EVENT_PATTERN = /^[a-z][a-z_.]{0,63}$/;
+export const AUDIT_LOG_ACTION_PATTERN = /^[A-Z]{3,7} \/[A-Za-z0-9/:{}*._-]{0,255}$/;
+export const AUDIT_LOG_EXAMPLE_ACTOR = 'adm_01jabcdefghjkmnpqrstvwxyz0';
 // Methods that change nothing: no CSRF token required.
 export const SAFE_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS'];
 
@@ -328,6 +334,16 @@ export const OPENAPI_TAG_GROUPS = [
         name: 'Admin · API keys',
         description:
           'Runtime API keys and their delegation (`admin.api-keys.grant.*`). `admin.api-keys.read` / `admin.api-keys.manage`.',
+      },
+      {
+        name: 'Admin · Admin keys',
+        description:
+          "The application's admin API keys (`pak_…`, ADR-024): bearer credentials of the admin API for one application, bounded by their creator's role at each request. Created, listed and revoked with a console session only. `admin.admin-keys.read` / `admin.admin-keys.manage` (owners and admins).",
+      },
+      {
+        name: 'Admin · Audit',
+        description:
+          "The application's security audit events (ADR-024 § 8). `admin.audit.read` (owners and admins).",
       },
       {
         name: 'Admin · Usage',

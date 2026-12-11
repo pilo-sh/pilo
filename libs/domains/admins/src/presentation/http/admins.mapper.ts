@@ -1,5 +1,7 @@
 import { type AuditTrailDetails, HttpError } from '@pilo/http';
 import type {
+  AdminKeyCreator,
+  ListedAdminKey,
   AdminApplication,
   ApplicationGroupDetails,
   AuthenticatedAdmin,
@@ -10,8 +12,12 @@ import type {
   OpenedAdminSession,
 } from '../../application/admins.types.js';
 import type { Admin } from '../../domain/admin.js';
+import type { AdminKey } from '../../domain/admin-key.js';
 import type { ApplicationGroupState } from '../../domain/admins.types.js';
 import {
+  AdminKeyInvalidError,
+  AdminKeyNotFoundError,
+  AdminKeyScopeNotGrantableError,
   AdminCredentialsInvalidError,
   AdminEmailTakenError,
   AdminInvalidError,
@@ -34,8 +40,11 @@ import {
   PrincipalNotFoundError,
   PrincipalSoleOwnerError,
 } from '../../domain/errors.js';
+import { adminKeyScopesFor } from './admin-key-scopes.js';
 import { ADMIN_ERROR_CODES } from './admins.constants.js';
 import type {
+  AdminKeyResponse,
+  AdminKeyStatus,
   AdminMeResponse,
   AdminResponse,
   AdminSessionResponse,
@@ -44,6 +53,51 @@ import type {
   MovedApplicationResponse,
   PrincipalApplicationsResponse,
 } from './admins.types.js';
+
+// An admin key as listed (ADR-024 § 7): never its hash. What it may use is its scopes within
+// `usableWithin`, what its creator's role in the application lets a key use now (null once they
+// hold no role there); nothing for a key that is not usable.
+export function toAdminKeyResponse(
+  adminKey: AdminKey,
+  creator: AdminKeyCreator | null,
+  usableWithin: readonly string[] | null,
+  now: Date,
+): AdminKeyResponse {
+  const { id, name, prefix, scopes, createdAt, expiresAt, lastUsedAt, revokedAt } =
+    adminKey.toState();
+  const status: AdminKeyStatus = !adminKey.isActive
+    ? 'revoked'
+    : !adminKey.isUsableAt(now)
+      ? 'expired'
+      : usableWithin === null
+        ? 'creator_removed'
+        : 'active';
+  return {
+    id,
+    name,
+    prefix,
+    scopes,
+    usableScopes:
+      status === 'active' && usableWithin !== null ? adminKey.scopesWithin(usableWithin) : [],
+    status,
+    createdBy: creator,
+    createdAt: createdAt.toISOString(),
+    expiresAt: expiresAt?.toISOString() ?? null,
+    lastUsedAt: lastUsedAt?.toISOString() ?? null,
+    revokedAt: revokedAt?.toISOString() ?? null,
+  };
+}
+
+// A key of the list, with its creator's role there now.
+export function toListedAdminKeyResponse(listed: ListedAdminKey, now: Date): AdminKeyResponse {
+  const { adminKey, creator, creatorRole } = listed;
+  return toAdminKeyResponse(
+    adminKey,
+    creator,
+    creatorRole === null ? null : adminKeyScopesFor(creatorRole),
+    now,
+  );
+}
 
 // The admin a session stands for, as the guard and the audit see it.
 export function toAuthenticatedAdmin(opened: OpenedAdminSession): AuthenticatedAdmin {
@@ -185,6 +239,15 @@ export function toPrincipalDeletionAudit(deleted: DeletedPrincipal): AuditTrailD
 }
 
 export function toAdminsHttpError(error: unknown): unknown {
+  if (error instanceof AdminKeyNotFoundError) {
+    return new HttpError(404, ADMIN_ERROR_CODES.adminKeyNotFound, error.message);
+  }
+  if (error instanceof AdminKeyScopeNotGrantableError) {
+    return new HttpError(403, ADMIN_ERROR_CODES.insufficientScope, error.message);
+  }
+  if (error instanceof AdminKeyInvalidError) {
+    return new HttpError(400, ADMIN_ERROR_CODES.invalidRequest, error.message);
+  }
   if (error instanceof ApplicationNotFoundError) {
     return new HttpError(404, ADMIN_ERROR_CODES.applicationNotFound, error.message);
   }

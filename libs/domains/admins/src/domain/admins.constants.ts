@@ -88,3 +88,14 @@ export const APPLICATION_GROUP_NAME_MAX_LENGTH = 100;
 export const PRINCIPAL_DEFAULT_ROLE = 'read-only';
 // A one-time sign-in token is exchanged at once by the console.
 export const SIGN_IN_TOKEN_LIFETIME_MS = MINUTE_MS;
+
+// Admin API keys (ADR-024): `pak_<40 random chars>`, a prefix of their own so that a secret
+// scanner, a log redactor and the instance guard tell them apart from runtime keys (`sk_`). The
+// same 40 Crockford base32 characters (200 bits) as a runtime key; the first ones stay visible.
+export const ADMIN_KEY_ID_PREFIX = 'adk';
+export const ADMIN_KEY_SECRET_PREFIX = 'pak_';
+export const ADMIN_KEY_RANDOM_LENGTH = 40;
+export const ADMIN_KEY_VISIBLE_LENGTH = 12;
+export const ADMIN_KEY_NAME_MAX_LENGTH = 100;
+// A read scope ends so (ADR-013 § 4): what a key holds when its creator names no scope.
+export const ADMIN_READ_SCOPE_SUFFIX = '.read';

@@ -17,6 +17,7 @@ import {
   OPERATOR_SECURITY_SCHEME,
   ROUTE_AUDIENCE_METADATA,
   ROUTE_INSTANCE_LEVEL_METADATA,
+  ROUTE_SESSION_ONLY_METADATA,
   RUNTIME_FORBIDDEN_DESCRIPTION,
 } from './http.constants.js';
 import type {
@@ -62,11 +63,13 @@ function scopedController(
       const additional = additionalScopesOf(handler);
       const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
       const tag = tagOf?.(scope);
+      // A route a console session alone opens documents that credential only (AdminSessionOnly).
+      const sessionOnly = isSessionOnly(handler);
       if (descriptor) {
         applyDecorators(
           ...(tag ? [ApiTags(tag)] : []),
           SetMetadata(ROUTE_SCOPE_METADATA, scope),
-          ApiSecurity(scheme, [scope, ...additional]),
+          ApiSecurity(sessionOnly ? ADMIN_SESSION_SECURITY_SCHEME : scheme, [scope, ...additional]),
           ApiResponse({
             status: 403,
             description: forbiddenDescription,
@@ -106,6 +109,19 @@ export function AdminScope(scope: AdminScopeName): MethodDecorator {
 // stays in its controller's area for the API reference and the audit.
 export function AdminAlsoRequires(...scopes: AdminScopeName[]): MethodDecorator {
   return SetMetadata(ROUTE_ADDITIONAL_SCOPES_METADATA, scopes);
+}
+
+// An admin route that a console session alone opens (ADR-024 § 6): the instance guard reads no
+// bearer credential there, so neither an admin API key, an admin token nor the admin secret opens
+// it, whatever its scopes. For what creates, lists or revokes the credentials of the admin API
+// itself: a credential never makes or unmakes another one. The route declarations spec lists them.
+export function AdminSessionOnly(): MethodDecorator {
+  return SetMetadata(ROUTE_SESSION_ONLY_METADATA, true);
+}
+
+// Whether a route handler opens to a console session only.
+export function isSessionOnly(handler: object): boolean {
+  return Reflect.getMetadata(ROUTE_SESSION_ONLY_METADATA, handler) === true;
 }
 
 // The scopes a route handler requires beside its own; none for most routes.

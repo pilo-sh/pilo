@@ -36,3 +36,8 @@ export const ADMIN_RATE_LIMITS = {
   },
 };
 export const ADMIN_APPLICATION_DIRECTORY = Symbol('ADMIN_APPLICATION_DIRECTORY');
+export const ADMIN_KEY_REPOSITORY = Symbol('ADMIN_KEY_REPOSITORY');
+export const ADMIN_KEY_SECRETS = Symbol('ADMIN_KEY_SECRETS');
+// `lastUsedAt` of an admin key is refreshed at most this often, as a runtime key's: authentication
+// does not write on every call.
+export const ADMIN_KEY_LAST_USED_REFRESH_MS = 5 * 60 * 1000;

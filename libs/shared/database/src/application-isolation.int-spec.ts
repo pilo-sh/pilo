@@ -17,7 +17,7 @@ describe('application isolation', () => {
   const OTHER = 'app_50000000000000000000000000';
   // Tables whose rows open across applications, for reading only: a presented API key (#324),
   // a person's own admin memberships (#326).
-  const ACROSS_APPLICATIONS = new Set(['admin_memberships', 'api_keys']);
+  const ACROSS_APPLICATIONS = new Set(['admin_api_keys', 'admin_memberships', 'api_keys']);
   const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
   let owner: Pool;
 

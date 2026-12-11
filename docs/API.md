@@ -49,6 +49,7 @@ Recommended readable prefixes when applicable:
 
 ```text
 sub_
+adk_   admin API key
 usr_   account
 ses_   session
 org_   organization
@@ -202,11 +203,12 @@ API requests require authenticated service/user context as defined by the route.
 All credentials use `Authorization: Bearer <credential>`:
 
 - admin routes (`/v1/admin/*`) require an **admin access token** (ADR-013): a JWT (RFC 9068, `typ: at+jwt`) issued by the issuer of the release's trust policy, for this instance only (`aud` is a single value, exactly `<audience prefix><INSTANCE_ID>`; a list is refused), valid at most 10 minutes, holding the scope the route requires. Each route lists its scope in the OpenAPI contract: reading routes require the area's read scope (`admin.billing.read`), the others its write scope (`admin.billing.configure`). A missing or invalid token answers `401 UNAUTHENTICATED` without saying which check failed; a valid token without the scope answers `403 INSUFFICIENT_SCOPE`. Transitional: until the delegation issuer exists, the instance admin secret (`ADMIN_SECRET`, when configured) is still accepted with every admin scope;
+- admin routes also accept an **admin API key** (`pak_…`, ADR-024) of one application, created from a console session (`POST /v1/admin/admin-keys`, below). It acts for its own application: without `x-pilo-application` that one, and a request naming another answers `401 UNAUTHENTICATED` like an unknown key. At each request it may use its scopes that its creator's role there then allows (`403 INSUFFICIENT_SCOPE` otherwise). Whatever it holds, it never opens a route about the instance as a whole, managing admins, the admin keys, nor creating or revoking runtime API keys: `403 ADMIN_KEY_NOT_ALLOWED`. It never opens the runtime, operator or session routes (`401`);
 - runtime routes require an API key (`sk_…`) created through `POST /v1/admin/api-keys` with the **scopes** it holds and an optional `expiresAt`. Each runtime route lists its scope in the OpenAPI contract; a key without it answers `403 INSUFFICIENT_SCOPE`. The key is returned once; only its hash is stored. Revoked and expired keys answer `401`. A key holds only the scopes it lists: never "every scope", and never a scope added to the catalog after it was created;
 - reporting usage (`POST /v1/usage-events`) also requires the key to be linked to a usage source: the source comes from the key (`docs/USAGE.md` → Sources d'usage);
 - operator routes (`/v1/operator/*`, ADR-022 § 5) require the instance's operator key (`OPERATOR_API_KEY`). On an instance without one they do not exist: `404 NOT_FOUND`, like an unknown path. A missing or wrong key answers `401 UNAUTHENTICATED`. They require no scope and are listed in `docs/DEPLOY.md` → Operator API;
 - some admin routes are about the instance as a whole, not about one application: its first run, its admins' passwords, managing its admins, its own settings. On an operated instance (one with an operator key, ADR-022 § 8) they do not exist: `404 NOT_ON_OPERATED_INSTANCE`, whatever is presented. The OpenAPI contract documents that answer on each of them, and `docs/DEPLOY.md` → Operated instance lists them;
-- an API key never grants admin access, and neither an admin token nor the admin secret grants runtime access; the operator key grants neither, and none of the other credentials opens the operator API;
+- an API key never grants admin access, an admin API key grants nothing but the admin API of its application, and neither an admin token nor the admin secret grants runtime access; the operator key grants neither, and none of the other credentials opens the operator API;
 - only `/health/*` is public.
 
 Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sign-out`…) also require the person's session token in `X-Session-Token`: the API key authenticates the caller (the customer's backend), the session token the person. Session tokens are issued by `POST /v1/auth/sign-in` and `POST /v1/auth/sign-up/verify`; the caller keeps them (for Pilo, in the BFF's httpOnly cookie) and never shows them to Pilo's logs.
@@ -234,7 +236,23 @@ admin.usage.read / manage             meters, sources, pricing versions, credits
 admin.content.read / write            early access, contact
 admin.email.read / write              email settings, templates, test sends
 admin.data.read / write               application data collections (ADR-014)
+admin.admin-keys.read / manage        the application's admin API keys (console session only, ADR-024)
+admin.audit.read                      the application's security audit log (ADR-024 § 8)
 ```
+
+`admin.admin-keys.*` and `admin.audit.read` are held by owners and admins, not read-only admins. No admin API key ever holds `admin.admins.*`, `admin.admin-keys.*` or `admin.api-keys.manage`.
+
+**Admin API keys** (ADR-024, #449). Routes `/v1/admin/admin-keys`, with a console session only (a bearer credential is never read there):
+
+```text
+POST   /v1/admin/admin-keys        { name, scopes?, expiresAt? }   201 { id, name, prefix, secret, scopes, usableScopes, status, createdBy, createdAt, expiresAt, lastUsedAt, revokedAt }
+GET    /v1/admin/admin-keys                                        200 { items: [ …the same without secret, newest first, revoked included ] }
+DELETE /v1/admin/admin-keys/{id}                                   204; 404 ADMIN_KEY_NOT_FOUND
+```
+
+`scopes` lists admin scopes, each held by your role in the application (`403 INSUFFICIENT_SCOPE` otherwise, and nothing is created); an admin key may never hold `admin.admins.*`, `admin.admin-keys.*`, `admin.api-keys.manage` nor a delegation scope (`400 INVALID_REQUEST`). Without `scopes`, the key holds the read scopes of your role. `expiresAt` must be in the future. The `secret` is returned once (`Cache-Control: no-store`). `usableScopes` is what the key may use now (its scopes within its creator's role now), and `status` is `active`, `expired`, `revoked` or `creator_removed` (its creator holds no role in the application any more). `createdBy` is `{ id, email, name }`, or `null` once its creator was removed from the instance.
+
+**Audit log** (ADR-024 § 8). `GET /v1/admin/audit-log` (`admin.audit.read`) lists the application's security audit events, newest first, paginated as below, with the filters `actor` (an admin id: their operations and their admin keys'; or an admin key id), `event` (`admin_key.created`…), `action` (`GET /v1/admin/catalog/products`…), `from` (inclusive) and `to` (exclusive). Each item: `{ id, occurredAt, event, action, resource, result, status, requestId, requiredScope, actor, details }`, where `actor` is `{ credential, subject?, tokenId?, actor?, … }` or `null`. Events that concern the instance (operator operations, sign-ins), and those recorded before admin API keys existed, carry no application and are not listed.
 
 A route that acts in a second area requires that area's scope **beside** its own, and lists both in its security requirement: every listed scope is needed. `POST /v1/admin/billing/provider-catalog/import` creates catalog products and prices, so it requires `admin.catalog.write` beside `admin.billing.configure`; a token holding one of the two answers `403 INSUFFICIENT_SCOPE`, and the audit records the scope it lacked.
 

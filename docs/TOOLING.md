@@ -39,7 +39,7 @@ How an assistant installs them: copy a skill's folder into the project's `.claud
 
 `@pilo-sh/mcp`: a local stdio server, TypeScript, on the official MCP SDK (`@modelcontextprotocol/server` 2.x). It calls the **admin API** of one application through a client generated from `apps/api/openapi.json` for the admin audience only (`sdks/scripts/lib/admin-contract.mjs`, run by `pnpm sdks:generate` and checked by the CI's generation step); the public SDKs stay runtime-only. Its tools, scopes, configuration and security notes are in [`sdks/mcp/README.md`](../sdks/mcp/README.md).
 
-**It has no safe credential yet.** The admin API accepts, as a bearer credential, either a delegated admin token whose issuer was withdrawn (ADR-015 § 5), or the transitional instance-wide `ADMIN_SECRET`, which holds every admin scope and cannot be revoked without a redeploy. A developer of a cloud (operated) instance has neither. The server is therefore usable only against a disposable local instance until the core has a per-application, scoped, revocable admin credential; what that credential would need is specified in the README (*What is missing in the core*). Nothing here decides it.
+**It authenticates with an admin API key** (`pak_…`, ADR-024): created from the console by an owner or admin of one application, for that application only, holding an explicit subset of admin scopes (read-only by default) bounded by its creator's role at each request, revocable alone, and recorded in the audit log as its own actor. It never manages admins, admin keys or runtime keys, nor anything about the instance as a whole. It works the same on a self-hosted and a cloud (operated) instance, so the server is no longer limited to a local instance; never give it `ADMIN_SECRET`. How to create one is in the README (*Credential*). A CLI calling the admin API takes the same key.
 
 ## Publication
 
@@ -47,4 +47,4 @@ Not done, and only on the owner's decision. `.github/workflows/sdk-publish.yml` 
 
 - **MCP server**: an npm package `@pilo-sh/mcp` (the manifest's `private` removed and its version set to the release's, as the workflow does for the SDK; `bin` `pilo-mcp`, so `npx -y @pilo-sh/mcp` works), a step in the workflow with the same publish token, and optionally a source mirror (a new public repository and deploy key). Its runtime dependencies are `@modelcontextprotocol/server` and `zod`.
 - **Skills**: a mirror target (a public `skills` repository, or a `skills/` folder in an existing mirror) written by the same workflow, and optionally a plugin manifest for clients that install skills from a repository.
-- Both only once the core credential above exists: a published MCP server without a credential to give it would push people towards `ADMIN_SECRET`.
+- The core credential they need exists (admin API keys, ADR-024); publishing stays the owner's decision.

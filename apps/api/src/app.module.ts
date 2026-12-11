@@ -3,12 +3,12 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AdminsModule } from '@pilo/admins';
 import { ApiKeysModule } from '@pilo/api-keys';
-import { AuditModule } from '@pilo/audit';
+import { AUDIT_LOG_READER, AuditModule, PostgresAuditLogReader } from '@pilo/audit';
 import type { ApiConfig } from '@pilo/config';
 import { CatalogModule } from '@pilo/catalog';
 import { ContactModule } from '@pilo/contact';
 import { DataModule } from '@pilo/data';
-import { DatabaseModule } from '@pilo/database';
+import { DATABASE, type Database, DatabaseModule } from '@pilo/database';
 import { EarlyAccessModule } from '@pilo/early-access';
 import { EncryptionModule } from '@pilo/encryption';
 import { IdentityModule } from '@pilo/identity';
@@ -22,6 +22,7 @@ import { BillingModule } from '@pilo/billing';
 import { RateLimitModule } from '@pilo/rate-limit';
 import { WebhooksModule } from '@pilo/webhooks';
 import { AdminAuditInterceptor } from './admin-audit.interceptor.js';
+import { AuditLogController } from './audit-log.controller.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import { ApiDocs } from './api-docs.js';
 import { ApiDocsController } from './api-docs.controller.js';
@@ -74,6 +75,7 @@ export class AppModule {
         ...(config.apiDocsEnabled ? [ApiDocsController] : []),
         ConsoleController,
         ConsoleSettingsController,
+        AuditLogController,
       ],
       providers: [
         { provide: API_CONFIG, useValue: config },
@@ -88,6 +90,12 @@ export class AppModule {
             ),
         },
         AuthenticationFailures,
+        // Reads the application's events with the business pool: the audit's own pool writes.
+        {
+          provide: AUDIT_LOG_READER,
+          useFactory: (db: Database) => new PostgresAuditLogReader(db),
+          inject: [DATABASE],
+        },
         { provide: ADMIN_TRUST_POLICY, useValue: adminTrustPolicy },
         {
           provide: AdminTokenVerifier,

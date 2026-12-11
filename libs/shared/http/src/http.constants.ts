@@ -26,6 +26,7 @@ export const HTTP_ERROR_CODES = {
   apiKeyRequired: 'API_KEY_REQUIRED',
   clientIpRequired: 'CLIENT_IP_REQUIRED',
   sessionRequired: 'SESSION_REQUIRED',
+  unauthenticated: 'UNAUTHENTICATED',
 } as const;
 
 // Validation messages list the first issues only.
@@ -100,6 +101,9 @@ export const ROUTE_ADDITIONAL_SCOPES_METADATA = 'platform:route-additional-scope
 // A route about the instance as a whole, not about one application (ADR-022 § 8): it does not
 // exist on an operated instance.
 export const ROUTE_INSTANCE_LEVEL_METADATA = 'platform:route-instance-level';
+// An admin route a console session alone opens (ADR-024 § 6): no bearer credential is read there,
+// neither an admin key, an admin token nor the admin secret.
+export const ROUTE_SESSION_ONLY_METADATA = 'platform:route-session-only';
 // What such a route answers there, to everyone.
 export const NOT_ON_OPERATED_INSTANCE_CODE = 'NOT_ON_OPERATED_INSTANCE';
 export const NOT_ON_OPERATED_INSTANCE_DESCRIPTION =
@@ -112,6 +116,11 @@ export const OPERATOR_SECURITY_SCHEME = 'operator-key';
 // Where the instance guard, or the sign-in that opened it, leaves the admin a console session stands
 // for (Express response locals), for the audit.
 export const ADMIN_ACCOUNT_LOCAL = 'adminAccount';
+// Where the instance guard leaves the admin scopes the request's admin credential holds for its
+// application (Express response locals): its role's for a console session.
+export const ADMIN_SCOPES_LOCAL = 'adminScopes';
+// Where the instance guard leaves the admin API key a request presented (ADR-024), for the audit.
+export const ADMIN_KEY_LOCAL = 'adminKey';
 
 // Admin scopes by area (ADR-013 § 4): reading routes (GET) require the area's read scope, the
 // others its write scope, unless a route declares its own with AdminScope.
@@ -131,11 +140,38 @@ export const ADMIN_AREAS = {
   webhooks: { read: 'admin.webhooks.read', write: 'admin.webhooks.manage' },
   // Application data collections (ADR-014).
   data: { read: 'admin.data.read', write: 'admin.data.write' },
+  // The application's admin API keys (ADR-024): created, listed and revoked with a console session
+  // only, never with a bearer credential.
+  adminKeys: { read: 'admin.admin-keys.read', write: 'admin.admin-keys.manage' },
+  // The application's security audit log (ADR-024): read only, one scope for the area.
+  audit: { read: 'admin.audit.read', write: 'admin.audit.read' },
 } as const;
+
+// What an admin API key never holds nor uses, whatever its creator's role (ADR-024 § 5): who
+// administers the application (its admins and their roles), and the credentials themselves
+// (admin keys of any kind, creating or revoking runtime API keys). Listing the runtime API keys
+// stays open: it shows no secret. The instance guard refuses these routes to a key before it reads
+// the key's scopes, so a key holding one (a row changed by hand) still opens nothing.
+export const ADMIN_KEY_REFUSED_SCOPES: readonly string[] = [
+  ADMIN_AREAS.admins.read,
+  ADMIN_AREAS.admins.write,
+  ADMIN_AREAS.adminKeys.read,
+  ADMIN_AREAS.adminKeys.write,
+  ADMIN_AREAS.apiKeys.write,
+];
+
+// Every admin scope an admin API key may hold (ADR-024 § 3), once, in catalog order: the admin
+// scopes of the catalog but the refused ones. Never a delegation scope (`admin.api-keys.grant.*`):
+// a key delegates nothing.
+export const ADMIN_KEY_SCOPES = [
+  ...new Set(Object.values(ADMIN_AREAS).flatMap((area) => [area.read, area.write])),
+].filter((scope) => !ADMIN_KEY_REFUSED_SCOPES.includes(scope));
 
 // Response of an admin route to a valid admin token without the route's scope.
 export const ADMIN_FORBIDDEN_DESCRIPTION =
-  'The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).';
+  'The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).';
+// What an admin API key is answered on a route no key opens, whatever its scopes (ADR-024 § 5).
+export const ADMIN_KEY_NOT_ALLOWED_CODE = 'ADMIN_KEY_NOT_ALLOWED';
 
 // Runtime scopes by area (ADR-013 § 8), held by API keys. Single-scope areas use it for both.
 export const RUNTIME_AREAS = {
@@ -205,6 +241,8 @@ export const ADMIN_AREA_TAGS: Record<string, string> = {
   email: 'Admin · Email',
   data: 'Admin · Data',
   webhooks: 'Admin · Webhooks',
+  'admin-keys': 'Admin · Admin keys',
+  audit: 'Admin · Audit',
 };
 export const ADMIN_SCOPE_PATTERN = /^admin\.([a-z-]+)\.[a-z]+$/;
 

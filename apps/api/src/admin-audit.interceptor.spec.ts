@@ -7,7 +7,7 @@ import { firstValueFrom, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AdminAuditInterceptor } from './admin-audit.interceptor.js';
 
-function adminContext(): ExecutionContext {
+function adminContext(locals: Record<string, unknown> = {}): ExecutionContext {
   // Each context needs its own handler: route metadata is defined on it.
   // oxlint-disable-next-line consistent-function-scoping
   const handler = () => undefined;
@@ -21,7 +21,7 @@ function adminContext(): ExecutionContext {
   return {
     getHandler: () => handler,
     getClass: () => Object,
-    switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({ locals: {} }) }),
+    switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({ locals }) }),
   } as unknown as ExecutionContext;
 }
 
@@ -41,6 +41,33 @@ describe('AdminAuditInterceptor (ADR-013 § 10)', () => {
         status: 200,
         requiredScope: 'admin.billing.read',
         actor: { credential: 'admin_secret' },
+        // The admin secret acts for the default application.
+        applicationId: 'app_00000000000000000000000000',
+      }),
+    );
+  });
+
+  it("records an admin API key as its own actor, for the key's application (ADR-024)", async () => {
+    const audit = { record: vi.fn(async () => undefined) };
+    const interceptor = new AdminAuditInterceptor(new Reflector(), audit as AuditLog);
+    await firstValueFrom(
+      interceptor.intercept(
+        adminContext({
+          adminKey: { id: 'adk_1', prefix: 'pak_abcdefgh', createdBy: 'adm_1' },
+          applicationId: 'app_70000000000000000000000000',
+        }),
+        handled({ ok: true }),
+      ),
+    );
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actor: {
+          credential: 'admin_key',
+          subject: 'adm_1',
+          actor: 'pak_abcdefgh',
+          tokenId: 'adk_1',
+        },
+        applicationId: 'app_70000000000000000000000000',
       }),
     );
   });
@@ -109,6 +136,8 @@ describe('AdminAuditInterceptor (ADR-013 § 10)', () => {
       actor: { credential: 'operator' },
       requiredScope: null,
       details: { externalId: 'user-1' },
+      // The operator API is about the instance: no application's admins read it.
+      applicationId: null,
     });
     await expect(
       firstValueFrom(

@@ -10,8 +10,11 @@ import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import {
   ADMIN_CSRF_HEADER,
+  ADMIN_KEY_SECRET_PREFIX,
   ADMIN_ROLE_SCOPES,
+  AuthenticateAdminKey,
   AuthenticateAdminSession,
+  adminKeyScopesFor,
   ListOwnApplications,
   ADMIN_APPLICATION_HEADER,
   adminSessionTokenOf,
@@ -22,6 +25,10 @@ import { AUDIT_EVENTS, AUDIT_LOG, type AuditActor, type AuditLog } from '@pilo/a
 import type { ApiConfig } from '@pilo/config';
 import {
   ADMIN_ACCOUNT_LOCAL,
+  ADMIN_KEY_LOCAL,
+  ADMIN_KEY_NOT_ALLOWED_CODE,
+  ADMIN_KEY_REFUSED_SCOPES,
+  ADMIN_SCOPES_LOCAL,
   ROUTE_SCOPE_METADATA,
   API_KEY_ID_LOCAL,
   APPLICATION_ID_LOCAL,
@@ -30,6 +37,7 @@ import {
   ROUTE_AUDIENCE_METADATA,
   ROUTE_INSTANCE_LEVEL_METADATA,
   additionalScopesOf,
+  isSessionOnly,
   GRANTABLE_RUNTIME_SCOPES_LOCAL,
   grantableRuntimeScopes,
   resolveRouteScope,
@@ -38,7 +46,7 @@ import {
   type RuntimeGrants,
 } from '@pilo/http';
 import { DEFAULT_APPLICATION_ID } from '@pilo/database';
-import { adminActorOf, adminSessionActorOf } from './admin-actor.js';
+import { adminActorOf, adminKeyActorOf, adminSessionActorOf } from './admin-actor.js';
 import { AdminTokenVerifier } from './admin-token-verifier.js';
 import {
   ADMIN_PRINCIPAL_LOCAL,
@@ -77,6 +85,15 @@ function notOnOperatedInstance(): HttpError {
   );
 }
 
+// An admin API key on a route no admin key opens, whatever its scopes (ADR-024 § 5).
+function adminKeyNotAllowed(): HttpError {
+  return new HttpError(
+    403,
+    ADMIN_KEY_NOT_ALLOWED_CODE,
+    'An admin API key cannot call this route: sign in to the console',
+  );
+}
+
 function insufficientScope(): HttpError {
   return new HttpError(
     403,
@@ -106,6 +123,7 @@ export class InstanceAuthGuard implements CanActivate {
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(AuthenticateApiKey) private readonly authenticateApiKey: AuthenticateApiKey,
+    @Inject(AuthenticateAdminKey) private readonly authenticateAdminKey: AuthenticateAdminKey,
     @Inject(AdminTokenVerifier) private readonly adminTokens: AdminTokenVerifier,
     @Inject(AuthenticateAdminSession) private readonly adminSessions: AuthenticateAdminSession,
     @Inject(ListOwnApplications) private readonly ownApplications: ListOwnApplications,
@@ -152,10 +170,11 @@ export class InstanceAuthGuard implements CanActivate {
     }
     const token = bearerToken(request);
     if (audience !== 'runtime') {
-      // Transitional (ADR-013 § 13): an admin token or the admin secret still opens admin routes
-      // until they are removed (ADR-015 § 5).
-      return audience === 'admin' && token
-        ? this.authorizeAdmin(context, token, response)
+      // A bearer credential on an admin route: an admin API key (ADR-024), or, transitional
+      // (ADR-013 § 13), an admin token or the admin secret until they are removed (ADR-015 § 5).
+      // A route a console session alone opens reads no bearer credential.
+      return audience === 'admin' && token && !isSessionOnly(context.getHandler())
+        ? this.authorizeAdmin(context, token, request, response)
         : this.authorizeSession(context, audience, request, response);
     }
     if (!token) {
@@ -276,9 +295,10 @@ export class InstanceAuthGuard implements CanActivate {
     const scopes = ADMIN_ROLE_SCOPES[membership.role];
     const missing = this.missingAdminScope(context, scopes);
     if (missing !== null) {
-      await this.recordAccessDenied(context, adminSessionActorOf(admin), missing);
+      await this.recordAccessDenied(context, adminSessionActorOf(admin), missing, applicationId);
       throw insufficientScope();
     }
+    response.locals[ADMIN_SCOPES_LOCAL] = scopes;
     const grants: RuntimeGrants = { scopes: grantableRuntimeScopes(scopes), everyDataScope: false };
     response.locals[GRANTABLE_RUNTIME_SCOPES_LOCAL] = grants;
     return true;
@@ -293,19 +313,28 @@ export class InstanceAuthGuard implements CanActivate {
   private async authorizeAdmin(
     context: ExecutionContext,
     token: string,
+    request: Request,
     response: Response,
   ): Promise<boolean> {
     const scope = this.requiredScope(context);
     // Transitional (ADR-013 § 13): the admin secret holds every admin scope until the delegation
     // issuer exists.
     const adminSecret = this.isAdminSecret(token);
+    if (!adminSecret && token.startsWith(ADMIN_KEY_SECRET_PREFIX)) {
+      return this.authorizeAdminKey(context, token, request, response);
+    }
     const principal = adminSecret ? undefined : await this.adminTokens.verify(token);
     if (!adminSecret && !principal) {
       throw unauthenticated();
     }
     const missing = principal ? this.missingAdminScope(context, principal.scopes) : null;
     if (scope === undefined || missing !== null) {
-      await this.recordAccessDenied(context, adminActorOf(principal), missing ?? scope);
+      await this.recordAccessDenied(
+        context,
+        adminActorOf(principal),
+        missing ?? scope,
+        DEFAULT_APPLICATION_ID,
+      );
       throw insufficientScope();
     }
     if (principal) {
@@ -321,6 +350,65 @@ export class InstanceAuthGuard implements CanActivate {
     return true;
   }
 
+  // An admin API key (ADR-024): a bearer credential of one application's admin API. The key is
+  // found by the hash of its secret, compared again in constant time, and must be usable; the
+  // request acts for its application, which a request naming another one (x-pilo-application)
+  // never reaches: the answer is then that of an unknown key. Its creator's role in that
+  // application, read now, bounds what it may use: its own scopes within those the role lets a key
+  // use, nothing when the creator holds no role there any more (unknown key too). Some routes open
+  // to no key whatever its scopes (the deny-list, ADR-024 § 5); the others need every scope they
+  // require among the usable ones. A key delegates nothing to a new runtime key.
+  private async authorizeAdminKey(
+    context: ExecutionContext,
+    token: string,
+    request: Request,
+    response: Response,
+  ): Promise<boolean> {
+    const presented = await this.authenticateAdminKey.execute({
+      secret: token,
+      applicationId: request.header(ADMIN_APPLICATION_HEADER),
+    });
+    if (!presented) {
+      throw unauthenticated();
+    }
+    const { adminKey, applicationId, createdBy, creatorRole } = presented;
+    const { id, prefix } = adminKey.toState();
+    const actor = adminKeyActorOf({ id, prefix, createdBy });
+    if (this.refusesAdminKeys(context)) {
+      await this.recordAccessDenied(context, actor, this.requiredScope(context), applicationId);
+      throw adminKeyNotAllowed();
+    }
+    const usable = adminKey.scopesWithin(adminKeyScopesFor(creatorRole));
+    const missing = this.missingAdminScope(context, usable);
+    if (missing !== null) {
+      await this.recordAccessDenied(context, actor, missing, applicationId);
+      throw insufficientScope();
+    }
+    response.locals[ADMIN_KEY_LOCAL] = { id, prefix, createdBy };
+    response.locals[APPLICATION_ID_LOCAL] = applicationId;
+    response.locals[ADMIN_SCOPES_LOCAL] = usable;
+    const grants: RuntimeGrants = { scopes: [], everyDataScope: false };
+    response.locals[GRANTABLE_RUNTIME_SCOPES_LOCAL] = grants;
+    return true;
+  }
+
+  // The deny-list of admin keys (ADR-024 § 5), whatever the key holds: a route about the instance
+  // as a whole (ADR-022 § 8), a route a console session alone opens, and every route requiring a
+  // refused scope (the admins and their roles, the admin keys, creating and revoking runtime API
+  // keys), its own or one beside it. A route declaring no scope is refused to everyone anyway.
+  private refusesAdminKeys(context: ExecutionContext): boolean {
+    const handler = context.getHandler();
+    const scope = this.requiredScope(context);
+    return (
+      this.isInstanceLevel(context) ||
+      isSessionOnly(handler) ||
+      scope === undefined ||
+      [scope, ...additionalScopesOf(handler)].some((required) =>
+        ADMIN_KEY_REFUSED_SCOPES.includes(required),
+      )
+    );
+  }
+
   // Comparing fixed-length digests keeps the comparison constant-time whatever the input.
   private isAdminSecret(token: string): boolean {
     return (
@@ -333,6 +421,7 @@ export class InstanceAuthGuard implements CanActivate {
     context: ExecutionContext,
     actor: AuditActor,
     scope: string | undefined,
+    applicationId: string,
   ): Promise<void> {
     const http = context.switchToHttp();
     const request = http.getRequest<Request>();
@@ -350,6 +439,7 @@ export class InstanceAuthGuard implements CanActivate {
         actor,
         requiredScope: scope ?? null,
         details: {},
+        applicationId,
       });
     } catch (error) {
       this.logger.error({

@@ -2,6 +2,26 @@
 // Regenerate with `pnpm sdks:generate`.
 
 export interface paths {
+    "/v1/admin/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the application's security audit log, newest first
+         * @description Every admin operation on the application (success or failure, refusals for a missing scope included), with who acted: an admin in the console (`admin_session`), an admin API key and the admin who created it (`admin_key`), or the transitional admin token and admin secret. Paginated (`limit`, `cursor`); filtered by `actor`, `event`, `action` and a [`from`, `to`) range. Events recorded before this route existed name no application and are not listed.
+         */
+        get: operations["AuditLogController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/api-keys": {
         parameters: {
             query?: never;
@@ -2131,6 +2151,147 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    AuditLogController_list: {
+        parameters: {
+            query?: {
+                /** @description One route, exactly: its method and its path as declared. */
+                action?: string;
+                /** @description An admin's id (what they did, and what the admin keys they created did) or an admin key's id (what that key did). */
+                actor?: string;
+                /** @description `pageInfo.nextCursor` of the previous page; absent for the first page. */
+                cursor?: string;
+                /** @description One event, exactly. */
+                event?: string;
+                /** @description Recorded at or after this date or instant. */
+                from?: string;
+                /** @description Items per page, from 1 to 100. Default 100. */
+                limit?: number;
+                /** @description Recorded before this date or instant. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @example aud_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            id: string;
+                            /** Format: date-time */
+                            occurredAt: string;
+                            /** @example admin.operation */
+                            event: string;
+                            /** @example POST /v1/admin/catalog/products */
+                            action: string;
+                            /** @example /v1/admin/catalog/products */
+                            resource: string | null;
+                            /** @enum {string} */
+                            result: "success" | "failure";
+                            /** @example 201 */
+                            status: number;
+                            requestId: string | null;
+                            actor: {
+                                /**
+                                 * @description `admin_session` (an admin in the console), `admin_key` (an admin API key), `admin_token`, `admin_secret`, `api_key`, `operator`.
+                                 * @example admin_key
+                                 */
+                                credential: string;
+                                /**
+                                 * @description The admin: who signed in, or who created the admin key.
+                                 * @example adm_01jabcdefghjkmnpqrstvwxyz0
+                                 */
+                                subject?: string;
+                                /**
+                                 * @description For an admin key, its visible prefix; for an admin token, the acting service.
+                                 * @example pak_k3m9x2pq
+                                 */
+                                actor?: string;
+                                /**
+                                 * @description The console session's id, the admin key's id or the admin token's `jti`.
+                                 * @example adk_01jbz3k6w0q8m2v4t6y8a0c2e4
+                                 */
+                                tokenId?: string;
+                                issuer?: string;
+                                clientId?: string;
+                                audience?: string;
+                            } | null;
+                            /** @description The scope that authorized it, or the one that lacked when refused. */
+                            requiredScope: string | null;
+                            /** @description What the event records beside, chosen by the route: ids, scopes, counts. Never a secret. */
+                            details: {
+                                [key: string]: unknown;
+                            };
+                        }[];
+                        pageInfo: {
+                            /** @description Pass as `cursor` for the next page; null on the last page. */
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
     ApiKeysAdminController_list: {
         parameters: {
             query?: never;
@@ -2184,7 +2345,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2307,7 +2468,7 @@ export interface operations {
             /**
              * @description Error.
              *
-             *     The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).
+             *     The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).
              */
             403: {
                 headers: {
@@ -2364,7 +2525,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2450,7 +2611,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2510,7 +2671,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2603,7 +2764,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2723,7 +2884,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2809,7 +2970,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2913,7 +3074,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2986,7 +3147,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3120,7 +3281,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3193,7 +3354,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3266,7 +3427,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3362,7 +3523,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3547,7 +3708,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3621,7 +3782,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3752,7 +3913,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3808,7 +3969,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3906,7 +4067,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3994,7 +4155,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4068,7 +4229,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4147,7 +4308,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4241,7 +4402,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4342,7 +4503,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4404,7 +4565,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4492,7 +4653,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4566,7 +4727,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4642,7 +4803,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4730,7 +4891,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4797,7 +4958,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4908,7 +5069,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5008,7 +5169,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5113,7 +5274,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5183,7 +5344,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5298,7 +5459,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5373,7 +5534,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5512,7 +5673,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5572,7 +5733,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5671,7 +5832,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5785,7 +5946,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5859,7 +6020,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6006,7 +6167,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6124,7 +6285,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6254,7 +6415,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6358,7 +6519,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6480,7 +6641,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6598,7 +6759,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6692,7 +6853,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6784,7 +6945,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6898,7 +7059,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6991,7 +7152,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7138,7 +7299,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7357,7 +7518,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7504,7 +7665,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7578,7 +7739,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7786,7 +7947,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7891,7 +8052,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8058,7 +8219,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8172,7 +8333,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8357,7 +8518,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8507,7 +8668,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8641,7 +8802,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8723,7 +8884,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8828,7 +8989,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8917,7 +9078,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9018,7 +9179,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9092,7 +9253,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9228,7 +9389,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9314,7 +9475,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9419,7 +9580,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9531,7 +9692,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9653,7 +9814,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9729,7 +9890,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9988,7 +10149,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10179,7 +10340,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10387,7 +10548,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10592,7 +10753,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10759,7 +10920,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -10894,7 +11055,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11125,7 +11286,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11207,7 +11368,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11373,7 +11534,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11455,7 +11616,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11548,7 +11709,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11641,7 +11802,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11752,7 +11913,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11838,7 +11999,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11931,7 +12092,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12042,7 +12203,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12129,7 +12290,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12234,7 +12395,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12322,7 +12483,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12435,7 +12596,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12498,7 +12659,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12600,7 +12761,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12694,7 +12855,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12834,7 +12995,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12942,7 +13103,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13050,7 +13211,7 @@ export interface operations {
             /**
              * @description Error.
              *
-             *     The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).
+             *     The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).
              */
             403: {
                 headers: {
@@ -13279,7 +13440,7 @@ export interface operations {
             /**
              * @description Error.
              *
-             *     The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).
+             *     The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).
              */
             403: {
                 headers: {
@@ -13406,7 +13567,7 @@ export interface operations {
             /**
              * @description Error.
              *
-             *     The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`).
+             *     The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).
              */
             403: {
                 headers: {
@@ -13482,7 +13643,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13599,7 +13760,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13724,7 +13885,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13813,7 +13974,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13904,7 +14065,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14024,7 +14185,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14130,7 +14291,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14200,7 +14361,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14298,7 +14459,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14425,7 +14586,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14554,7 +14715,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14705,7 +14866,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14786,7 +14947,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15075,7 +15236,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15178,7 +15339,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15350,7 +15511,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15471,7 +15632,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15629,7 +15790,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15786,7 +15947,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15919,7 +16080,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16056,7 +16217,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16168,7 +16329,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16268,7 +16429,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16401,7 +16562,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16519,7 +16680,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16656,7 +16817,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16792,7 +16953,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16935,7 +17096,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17077,7 +17238,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17287,7 +17448,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17500,7 +17661,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17631,7 +17792,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17758,7 +17919,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17888,7 +18049,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18010,7 +18171,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18152,7 +18313,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18263,7 +18424,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18335,7 +18496,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18447,7 +18608,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18555,7 +18716,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18628,7 +18789,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18757,7 +18918,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -18870,7 +19031,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19011,7 +19172,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19127,7 +19288,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19280,7 +19441,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19415,7 +19576,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -19509,7 +19670,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The admin token lacks the scope this route requires (`INSUFFICIENT_SCOPE`). */
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
                 headers: {
                     [name: string]: unknown;

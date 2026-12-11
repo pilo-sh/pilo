@@ -22,17 +22,20 @@ import {
   type AuditLog,
   type AuditResult,
 } from '@pilo/audit';
+import { DEFAULT_APPLICATION_ID } from '@pilo/database';
 import {
   ADMIN_ACCOUNT_LOCAL,
+  ADMIN_KEY_LOCAL,
+  APPLICATION_ID_LOCAL,
   AUDIT_DETAILS_LOCAL,
   AUDIT_EVENT_LOCAL,
   ROUTE_AUDIENCE_METADATA,
   ROUTE_SCOPE_METADATA,
 } from '@pilo/http';
 import { RateLimitExceededError } from '@pilo/rate-limit';
-import { adminActorOf, adminSessionActorOf } from './admin-actor.js';
+import { adminActorOf, adminKeyActorOf, adminSessionActorOf } from './admin-actor.js';
 import { ADMIN_PRINCIPAL_LOCAL, AUDITED_AUDIENCES, OPERATOR_ACTOR } from './api.constants.js';
-import type { AdminPrincipal } from './api.types.js';
+import type { AdminPrincipal, PresentedAdminKeyIdentity } from './api.types.js';
 import { requestIdOf } from './request-id.js';
 import { safeError } from '@pilo/redaction';
 
@@ -44,13 +47,29 @@ function statusOf(error: unknown): number {
   return error instanceof RateLimitExceededError ? 429 : 500;
 }
 
-// The console session, the admin token, or the transitional admin secret on an admin route; the
-// operator key on an operator route, which names nobody; no one on a failed sign-in.
+// The application an operation acted for (ADR-024 § 8): the one the guard named, or the default
+// one for an admin route it named none for (the admin token and the admin secret act there). None
+// for the console's session routes and the operator API, which are about the instance.
+function applicationOf(locals: Record<string, unknown>, audience: string): string | null {
+  const named: unknown = locals[APPLICATION_ID_LOCAL];
+  if (typeof named === 'string') {
+    return named;
+  }
+  return audience === 'admin' ? DEFAULT_APPLICATION_ID : null;
+}
+
+// The console session, the admin API key, the admin token, or the transitional admin secret on an
+// admin route; the operator key on an operator route, which names nobody; no one on a failed
+// sign-in.
 function actorOf(locals: Record<string, unknown>, audience: string): AuditActor | null {
   if (audience === 'operator') {
     return OPERATOR_ACTOR;
   }
   const adminRoute = audience === 'admin';
+  const adminKey = locals[ADMIN_KEY_LOCAL] as PresentedAdminKeyIdentity | undefined;
+  if (adminRoute && adminKey) {
+    return adminKeyActorOf(adminKey);
+  }
   const account = locals[ADMIN_ACCOUNT_LOCAL] as AuthenticatedAdmin | undefined;
   if (account) {
     return adminSessionActorOf(account);
@@ -134,6 +153,7 @@ export class AdminAuditInterceptor implements NestInterceptor {
           this.reflector.get<string | undefined>(ROUTE_SCOPE_METADATA, context.getHandler()) ??
           null,
         details: (response.locals[AUDIT_DETAILS_LOCAL] as AuditDetails | undefined) ?? {},
+        applicationId: audience === 'operator' ? null : applicationOf(response.locals, audience),
       });
     } catch (error) {
       this.logger.error({

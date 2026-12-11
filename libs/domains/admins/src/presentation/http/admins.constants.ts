@@ -12,20 +12,29 @@ export const ADMIN_CSRF_HEADER = 'x-csrf-token';
 // console with every admin request; the default application without it.
 export const ADMIN_APPLICATION_HEADER = 'x-pilo-application';
 
-const ALL_ADMIN_SCOPES: string[] = Object.values(ADMIN_AREAS).flatMap((area) => [
-  area.read,
-  area.write,
-]);
+// Once each: an area with a single scope names it twice.
+const ALL_ADMIN_SCOPES: string[] = [
+  ...new Set(Object.values(ADMIN_AREAS).flatMap((area) => [area.read, area.write])),
+];
 // Managing the instance's admins is the owner's alone.
 const ADMIN_SCOPES_BUT_MANAGING_ADMINS = ALL_ADMIN_SCOPES.filter(
   (scope) => scope !== ADMIN_AREAS.admins.write,
 );
-const READ_ADMIN_SCOPES: AdminScopeName[] = Object.values(ADMIN_AREAS).map((area) => area.read);
+// A read-only admin reads the application, not who reaches it: neither its admin API keys nor its
+// security audit log (ADR-024), which owners and admins read.
+const READ_ONLY_EXCLUDED: ReadonlySet<string> = new Set([
+  ADMIN_AREAS.adminKeys.read,
+  ADMIN_AREAS.audit.read,
+]);
+const READ_ADMIN_SCOPES: AdminScopeName[] = Object.values(ADMIN_AREAS)
+  .map((area) => area.read)
+  .filter((scope) => !READ_ONLY_EXCLUDED.has(scope));
 // Owners and admins may give any runtime scope to a new API key (ADR-013 § 4).
 const ALL_GRANT_SCOPES = RUNTIME_SCOPES.map((scope) => runtimeGrantScope(scope));
 
 // The admin scopes each role holds (ADR-015 § 4, ADR-013 § 4). Owners alone manage the instance's
-// admins.
+// admins. What a role may give an admin API key, and what such a key may use while its creator
+// holds the role, is these scopes within ADMIN_KEY_SCOPES (ADR-024 § 3): not another table.
 export const ADMIN_ROLE_SCOPES: Readonly<Record<AdminRole, readonly string[]>> = {
   owner: [...ALL_ADMIN_SCOPES, ...ALL_GRANT_SCOPES],
   admin: [...ADMIN_SCOPES_BUT_MANAGING_ADMINS, ...ALL_GRANT_SCOPES],
@@ -54,6 +63,8 @@ export const ADMIN_ERROR_CODES = {
   groupSoleOwner: 'GROUP_SOLE_OWNER',
   groupHasNoOwner: 'GROUP_HAS_NO_OWNER',
   invalidRequest: 'INVALID_REQUEST',
+  adminKeyNotFound: 'ADMIN_KEY_NOT_FOUND',
+  insufficientScope: 'INSUFFICIENT_SCOPE',
 } as const;
 
 // Security audit events of the console's sessions (ADR-013 § 10).
@@ -66,7 +77,16 @@ export const ADMIN_AUDIT_EVENTS = {
   created: 'admin.created',
   roleChanged: 'admin.role_changed',
   removed: 'admin.removed',
+  // Admin API keys (ADR-024).
+  keyCreated: 'admin_key.created',
+  keyRevoked: 'admin_key.revoked',
 } as const;
+
+// What an admin API key is, as listed (ADR-024 § 7).
+export const ADMIN_KEY_STATUSES = ['active', 'expired', 'revoked', 'creator_removed'] as const;
+export const ADMIN_KEY_ID_EXAMPLE = 'adk_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const ADMIN_KEY_PREFIX_EXAMPLE = 'pak_k3m9x2pq';
+export const ADMIN_KEY_SECRET_EXAMPLE = 'pak_k3m9x2pq...';
 
 export const ADMIN_ID_EXAMPLE = 'adm_01jabcdefghjkmnpqrstvwxyz0';
 

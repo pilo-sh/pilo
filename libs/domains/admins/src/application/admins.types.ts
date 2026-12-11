@@ -1,4 +1,5 @@
 import type { Admin } from '../domain/admin.js';
+import type { AdminKey } from '../domain/admin-key.js';
 import type { AdminSession } from '../domain/admin-session.js';
 import type { PageRequest, Positioned } from '@pilo/pagination';
 import type {
@@ -438,4 +439,86 @@ export interface OpenedPrincipalSession {
   adminId: string;
   token: string;
   expiresAt: Date;
+}
+
+// Admin API keys (ADR-024).
+
+export interface AdminKeyRepository {
+  insert(adminKey: AdminKey): Promise<void>;
+  // The current application's key.
+  findById(id: string): Promise<AdminKey | null>;
+  // The key of any application by the hash of its secret: holding the secret is what names the
+  // application, as for a runtime key.
+  findByHash(hash: string): Promise<PresentedAdminKey | null>;
+  // The current application's keys, newest first, revoked ones included.
+  list(): Promise<AdminKey[]>;
+  update(adminKey: AdminKey): Promise<void>;
+  // Sets lastUsedAt = now only when it is older than `staleBefore` (or never set), on the key of
+  // that application.
+  touchLastUsed(id: string, applicationId: string, now: Date, staleBefore: Date): Promise<void>;
+}
+
+// A key found by its secret, with the application it belongs to.
+export interface PresentedAdminKey {
+  adminKey: AdminKey;
+  applicationId: string;
+}
+
+export interface GeneratedAdminKeySecret {
+  secret: string;
+  prefix: string;
+  hash: string;
+}
+
+export interface AdminKeySecrets {
+  generate(): GeneratedAdminKeySecret;
+  hash(secret: string): string;
+  // Whether a stored hash is the secret's, compared in constant time.
+  matches(secret: string, hash: string): boolean;
+}
+
+export interface CreateAdminKeyInput {
+  name: string;
+  // None: the read scopes among the grantable ones (read-only by default).
+  scopes?: readonly string[] | undefined;
+  expiresAt?: Date | null;
+  // The admin creating it, signed in to the console.
+  createdBy: string;
+  // What their role in the application may give a key: never beyond it.
+  grantableScopes: readonly string[];
+}
+
+// Returned once, at creation: the secret cannot be retrieved afterwards.
+export interface CreatedAdminKey {
+  adminKey: AdminKey;
+  secret: string;
+}
+
+export interface AuthenticateAdminKeyInput {
+  secret: string;
+  // The application the request names, if it names one: a key of another one is unknown here.
+  applicationId?: string | undefined;
+}
+
+// A usable key with its application and its creator's role there now, read at this request.
+export interface AuthenticatedAdminKey {
+  adminKey: AdminKey;
+  applicationId: string;
+  // The admin who created it, who holds `creatorRole` there now.
+  createdBy: string;
+  creatorRole: AdminRole;
+}
+
+export interface AdminKeyCreator {
+  id: string;
+  email: string;
+  name: string;
+}
+
+// A key as the console lists it: who created it, and their role in the application now (none once
+// they lost it, which leaves the key unusable).
+export interface ListedAdminKey {
+  adminKey: AdminKey;
+  creator: AdminKeyCreator | null;
+  creatorRole: AdminRole | null;
 }

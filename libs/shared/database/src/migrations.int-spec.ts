@@ -57,6 +57,7 @@ describe('runMigrations', () => {
       )
       .finally(() => closePool(pool));
     expect(rows.map((row) => row.tablename)).toEqual([
+      'admin_api_keys',
       'admin_memberships',
       'admin_sessions',
       'admin_setup_tokens',

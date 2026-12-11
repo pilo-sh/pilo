@@ -13,7 +13,15 @@ export const ADMIN_CONSTRAINTS = {
   groupMembershipPrimaryKey: 'application_group_memberships_pk',
   groupMembershipAdminIndex: 'application_group_memberships_admin_id_idx',
   groupMembershipRoleCheck: 'application_group_memberships_role_check',
+  uniqueAdminKeyHash: 'admin_api_keys_hash_unique',
+  adminKeyApplicationIndex: 'admin_api_keys_application_id_created_at_idx',
+  adminKeyCreatorIndex: 'admin_api_keys_created_by_idx',
 } as const;
+
+// The transaction setting that holds the hash of a presented secret (TENANT_SETTINGS.tokenHash).
+export const PRESENTED_HASH_SETTING = 'app.token_hash';
+// Admin key secrets are hashed so, like runtime keys: 200 random bits need no slow hash.
+export const ADMIN_KEY_HASH_ALGORITHM = 'sha256';
 
 // The transaction setting naming the person whose own memberships are read, across applications.
 export const CURRENT_ADMIN_SETTING = 'app.admin_id';

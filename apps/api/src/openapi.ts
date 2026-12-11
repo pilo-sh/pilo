@@ -32,16 +32,16 @@ export function createOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setOpenAPIVersion(OPENAPI_VERSION)
     .setTitle('Pilo API')
     .setDescription(
-      "API of a Pilo instance. `/v1/admin/*` routes serve the instance's console (ADR-015): they require the console session of an admin whose role holds the scope each route lists; `/v1/operator/*` routes exist only on an instance configured with an operator key, and require it (ADR-022); other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
+      "API of a Pilo instance. `/v1/admin/*` routes serve the instance's console (ADR-015): they require the console session of an admin whose role holds the scope each route lists, or an admin API key of one application holding it (ADR-024); `/v1/operator/*` routes exist only on an instance configured with an operator key, and require it (ADR-022); other `/v1` routes require an API key created through `POST /v1/admin/api-keys`.",
     )
     .setVersion(API_VERSION)
     .addBearerAuth(
       {
         type: 'http',
         scheme: 'bearer',
-        bearerFormat: 'JWT',
+        bearerFormat: 'Admin API key or JWT',
         description:
-          'Transitional, until its removal (ADR-015 § 5). Admin access token (RFC 9068, `typ: at+jwt`): issuer fixed by the release, audience bound to this instance, lifetime of at most 10 minutes. The security requirement of each route lists the scope it requires.',
+          "A bearer credential of the admin API. An admin API key (`pak_…`, ADR-024), created by an owner or admin of one application from the console (`POST /v1/admin/admin-keys`): it acts for that application only (an `x-pilo-application` naming another one answers 401, like an unknown key), and at each request it may use only its scopes that its creator's role there then holds. It never opens a route marked session-only, a route about the instance as a whole, managing the application's admins or admin keys, nor creating or revoking runtime API keys (`403 ADMIN_KEY_NOT_ALLOWED`). Transitional, until its removal (ADR-015 § 5): an admin access token (RFC 9068, `typ: at+jwt`), issuer fixed by the release, audience bound to this instance, lifetime of at most 10 minutes. The security requirement of each route lists the scope it requires.",
       },
       ADMIN_SECURITY_SCHEME,
     )
