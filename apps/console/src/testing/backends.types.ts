@@ -60,6 +60,36 @@ export interface StubAdmin {
   password: string;
 }
 
+// An admin API key of the stub's application (ADR-024), as the API lists it.
+export interface StubAdminKey {
+  id: string;
+  name: string;
+  prefix: string;
+  scopes: string[];
+  usableScopes: string[];
+  status: 'active' | 'expired' | 'revoked' | 'creator_removed';
+  createdBy: { id: string; email: string; name: string } | null;
+  createdAt: string;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+
+// An event of the application's audit log, as the API lists it.
+export interface StubAuditEvent {
+  id: string;
+  occurredAt: string;
+  event: string;
+  action: string;
+  resource: string | null;
+  result: 'success' | 'failure';
+  status: number;
+  requestId: string | null;
+  requiredScope: string | null;
+  actor: { credential: string; subject?: string; actor?: string; tokenId?: string } | null;
+  details: Record<string, unknown>;
+}
+
 // Who the instance's session belongs to.
 export interface StubPrincipal {
   id: string;
@@ -164,6 +194,9 @@ export interface Backends {
   applications: StubApplication[];
   // Set by a test that opens the payments pages: a provider is then connected.
   billing: StubBilling | null;
+  // The application's admin keys and audit log, newest first.
+  adminKeys: StubAdminKey[];
+  auditEvents: StubAuditEvent[];
   admins: StubAdmin[];
   // The developer signed in to the platform.
   platformSession: StubDeveloper | null;

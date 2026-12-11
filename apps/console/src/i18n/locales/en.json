@@ -79,7 +79,9 @@
       "webhooks": "Webhooks",
       "general": "General",
       "profile": "Profile",
-      "security": "Security"
+      "security": "Security",
+      "adminKeys": "Admin keys",
+      "auditLog": "Audit log"
     }
   },
   "overview": {
@@ -2542,5 +2544,99 @@
     "add": "Add a pair",
     "none": "None",
     "invalid": "Check the highlighted pairs: a key is malformed or used twice, or a value is too long."
+  },
+  "adminKeys": {
+    "title": "Admin keys",
+    "lead": "Keys your scripts and tools call the admin API with. Each acts with the rights of the admin who created it, never more, and stops when that admin loses access.",
+    "add": "Create an admin key",
+    "emptyTitle": "No admin key yet",
+    "emptyLead": "Create one to call the admin API from a script, a CI job or a tool.",
+    "note": "An admin key never manages admins, admin keys or API keys. Each use is recorded in the audit log.",
+    "columns": {
+      "access": "Access",
+      "createdBy": "Created by"
+    },
+    "areas": {
+      "catalog": "Catalog",
+      "billing": "Payments",
+      "subscriptions": "Subscriptions",
+      "identity": "Identity and accounts",
+      "organizations": "Organizations and projects",
+      "usage": "Usage and credits",
+      "content": "Early access and contact",
+      "email": "Emails",
+      "data": "Application data",
+      "apiKeys": "API keys",
+      "audit": "Audit log"
+    },
+    "levels": {
+      "none": "No access",
+      "read": "Read",
+      "write": "Read and write"
+    },
+    "held": {
+      "read": "{area} (read)",
+      "write": "{area} (write)"
+    },
+    "states": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked",
+      "creator_removed": "Creator removed"
+    },
+    "unusable": "Not usable now, beyond its creator’s role: {scopes}",
+    "removed": "Removed admin",
+    "revokeLead": "The API refuses this key at once, and it cannot be undone. The key stays listed with its revocation date.",
+    "new": {
+      "title": "Create an admin key",
+      "lead": "It acts with your rights in this application: never beyond your role, and only within what your role allows each time it is used.",
+      "submit": "Create the key",
+      "access": "Access",
+      "accessHint": "Each area reads by default. Give write only where the key needs it.",
+      "never": "A key can never manage admins, admin keys, or create or revoke API keys."
+    }
+  },
+  "auditLog": {
+    "title": "Audit log",
+    "lead": "Every admin operation on this application, refusals included, with who acted: an admin in the console or an admin key.",
+    "emptyTitle": "No event",
+    "emptyLead": "Nothing matches these filters. Events from before admin keys existed are not listed.",
+    "columns": {
+      "when": "When",
+      "action": "Operation",
+      "actor": "By",
+      "result": "Result",
+      "event": "Event"
+    },
+    "results": {
+      "success": "Succeeded",
+      "failure": "Failed"
+    },
+    "credentials": {
+      "admin_session": "Console",
+      "admin_key": "Admin key",
+      "admin_token": "Admin token",
+      "admin_secret": "Admin secret",
+      "operator": "Operator",
+      "api_key": "API key"
+    },
+    "byKey": "{key}, key of {admin}",
+    "filters": {
+      "actor": "By",
+      "anyone": "Anyone",
+      "key": "Key {name}",
+      "event": "Event",
+      "anyEvent": "Any event",
+      "from": "From",
+      "to": "To",
+      "range": "The start date must be on or before the end date."
+    },
+    "event": "Event",
+    "credential": "Credential",
+    "scope": "Scope",
+    "resource": "Resource",
+    "request": "Request id",
+    "id": "Event id",
+    "details": "Details"
   }
 }

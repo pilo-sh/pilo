@@ -14,6 +14,7 @@ import type {
   StubFailure,
   StubPrincipal,
 } from './backends.types';
+import { adminKeysAnswer } from './admin-keys';
 import { billingAnswer } from './billing';
 
 // The instance's admin API and a platform, in memory, behind `fetch`. The platform follows
@@ -502,6 +503,16 @@ function instanceAnswer(backends: Backends, call: StubCall): StubAnswer {
   if (backends.platformUrl !== null && INSTANCE_LEVEL_ROUTES.some((one) => one.test(route))) {
     return refusal(404, 'NOT_ON_OPERATED_INSTANCE');
   }
+  if (principal) {
+    const keys = adminKeysAnswer(
+      backends,
+      principal,
+      route,
+      body,
+      Object.fromEntries(new URL(call.url, 'http://stub').searchParams),
+    );
+    if (keys) return keys;
+  }
   if (principal && backends.billing) {
     const billing = billingAnswer(
       backends.billing,
@@ -654,6 +665,8 @@ export function createBackends(options: BackendsOptions = {}): Backends {
     developers,
     applications,
     billing: null,
+    adminKeys: [],
+    auditEvents: [],
     admins,
     platformSession: developers.find((one) => one.email === options.platformSession) ?? null,
     instanceSession: signedInDeveloper

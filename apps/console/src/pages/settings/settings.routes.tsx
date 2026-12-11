@@ -12,6 +12,8 @@ const ApplicationSettingsPage = lazyPage(
 const AdminPage = lazyPage(() => import('./admins/AdminPage'), 'AdminPage');
 const AdminsPage = lazyPage(() => import('./admins/AdminsPage'), 'AdminsPage');
 const ApiKeysPage = lazyPage(() => import('./api-keys/ApiKeysPage'), 'ApiKeysPage');
+const AdminKeysPage = lazyPage(() => import('./admin-keys/AdminKeysPage'), 'AdminKeysPage');
+const AuditLogPage = lazyPage(() => import('./audit-log/AuditLogPage'), 'AuditLogPage');
 const EmailSettingsPage = lazyPage(() => import('./emails/EmailSettingsPage'), 'EmailSettingsPage');
 const EmailTemplatePage = lazyPage(() => import('./emails/EmailTemplatePage'), 'EmailTemplatePage');
 const EmailTemplatesPage = lazyPage(
@@ -68,6 +70,9 @@ export const settingsRoutes: RouteObject[] = [
   { path: ROUTES.emailTemplate, element: <EmailTemplatePage /> },
   { path: ROUTES.apiKeys, element: <ApiKeysPage /> },
   { path: ROUTES.apiKeyNew, element: <ApiKeysPage sheet="new" /> },
+  { path: ROUTES.adminKeys, element: <AdminKeysPage /> },
+  { path: ROUTES.adminKeyNew, element: <AdminKeysPage sheet="new" /> },
+  { path: ROUTES.auditLog, element: <AuditLogPage /> },
   { path: ROUTES.webhooks, element: <WebhooksPage /> },
   { path: ROUTES.webhookNew, element: <WebhooksPage sheet="new" /> },
   { path: ROUTES.webhookEndpoint, element: <WebhookEndpointPage /> },

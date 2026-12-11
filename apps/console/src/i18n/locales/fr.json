@@ -79,7 +79,9 @@
       "webhooks": "Webhooks",
       "general": "Général",
       "profile": "Profil",
-      "security": "Sécurité"
+      "security": "Sécurité",
+      "adminKeys": "Clés d’administration",
+      "auditLog": "Journal d’audit"
     }
   },
   "overview": {
@@ -2542,5 +2544,99 @@
     "add": "Ajouter une paire",
     "none": "Aucune",
     "invalid": "Vérifiez les paires signalées : une clé est mal formée ou utilisée deux fois, ou une valeur est trop longue."
+  },
+  "adminKeys": {
+    "title": "Clés d’administration",
+    "lead": "Les clés avec lesquelles vos scripts et outils appellent l’API d’administration. Chacune agit avec les droits de l’admin qui l’a créée, jamais plus, et cesse de fonctionner quand cet admin perd l’accès.",
+    "add": "Créer une clé d’administration",
+    "emptyTitle": "Aucune clé d’administration",
+    "emptyLead": "Créez-en une pour appeler l’API d’administration depuis un script, une CI ou un outil.",
+    "note": "Une clé d’administration ne gère jamais les admins, les clés d’administration ni les clés API. Chaque utilisation est inscrite au journal d’audit.",
+    "columns": {
+      "access": "Accès",
+      "createdBy": "Créée par"
+    },
+    "areas": {
+      "catalog": "Catalogue",
+      "billing": "Paiements",
+      "subscriptions": "Abonnements",
+      "identity": "Identité et comptes",
+      "organizations": "Organisations et projets",
+      "usage": "Usage et crédits",
+      "content": "Accès anticipé et contact",
+      "email": "E-mails",
+      "data": "Données de l’application",
+      "apiKeys": "Clés API",
+      "audit": "Journal d’audit"
+    },
+    "levels": {
+      "none": "Aucun accès",
+      "read": "Lecture",
+      "write": "Lecture et écriture"
+    },
+    "held": {
+      "read": "{area} (lecture)",
+      "write": "{area} (écriture)"
+    },
+    "states": {
+      "active": "Active",
+      "expired": "Expirée",
+      "revoked": "Révoquée",
+      "creator_removed": "Créateur retiré"
+    },
+    "unusable": "Inutilisable pour l’instant, au-delà du rôle de son créateur : {scopes}",
+    "removed": "Admin retiré",
+    "revokeLead": "L’API refuse cette clé immédiatement, et c’est irréversible. La clé reste listée avec sa date de révocation.",
+    "new": {
+      "title": "Créer une clé d’administration",
+      "lead": "Elle agit avec vos droits dans cette application : jamais au-delà de votre rôle, et seulement dans ce que votre rôle permet à chaque utilisation.",
+      "submit": "Créer la clé",
+      "access": "Accès",
+      "accessHint": "Chaque domaine est en lecture par défaut. Donnez l’écriture seulement là où la clé en a besoin.",
+      "never": "Une clé ne peut jamais gérer les admins, les clés d’administration, ni créer ou révoquer des clés API."
+    }
+  },
+  "auditLog": {
+    "title": "Journal d’audit",
+    "lead": "Chaque opération d’administration sur cette application, refus compris, avec qui a agi : un admin dans la console ou une clé d’administration.",
+    "emptyTitle": "Aucun événement",
+    "emptyLead": "Rien ne correspond à ces filtres. Les événements antérieurs aux clés d’administration ne sont pas listés.",
+    "columns": {
+      "when": "Quand",
+      "action": "Opération",
+      "actor": "Par",
+      "result": "Résultat",
+      "event": "Événement"
+    },
+    "results": {
+      "success": "Réussie",
+      "failure": "Échouée"
+    },
+    "credentials": {
+      "admin_session": "Console",
+      "admin_key": "Clé d’administration",
+      "admin_token": "Jeton admin",
+      "admin_secret": "Secret admin",
+      "operator": "Opérateur",
+      "api_key": "Clé API"
+    },
+    "byKey": "{key}, clé de {admin}",
+    "filters": {
+      "actor": "Par",
+      "anyone": "Tout le monde",
+      "key": "Clé {name}",
+      "event": "Événement",
+      "anyEvent": "Tous les événements",
+      "from": "Du",
+      "to": "Au",
+      "range": "La date de début doit précéder ou égaler la date de fin."
+    },
+    "event": "Événement",
+    "credential": "Identifiant",
+    "scope": "Droit",
+    "resource": "Ressource",
+    "request": "Id de requête",
+    "id": "Id d’événement",
+    "details": "Détails"
   }
 }
