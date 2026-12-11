@@ -15,4 +15,12 @@ export const AUDIT_LOG_EVENTS: readonly string[] = [
   'admin_key.revoked',
 ];
 
+// Managing admins (admins-admin.controller.ts): routes a self-hosted instance only has (ADR-022
+// § 8), so an operated instance's log never holds these.
+export const AUDIT_LOG_ADMIN_EVENTS: readonly string[] = [
+  'admin.created',
+  'admin.role_changed',
+  'admin.removed',
+];
+
 export const NO_AUDIT_FILTERS: AuditLogFilters = { actor: '', event: '', from: '', to: '' };

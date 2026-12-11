@@ -135,6 +135,15 @@ describe('the audit log', () => {
     ).toBe(true);
   });
 
+  it('offers the admin events on a self-hosted instance, and shows an unknown event as it is', async () => {
+    const backends = owner();
+    backends.auditEvents.push(event('aud_1', { event: 'admin.something_new' }));
+    await openConsole('/default/audit-log', backends);
+    expect(await screen.findByText('admin.something_new')).toBeTruthy();
+    const filter = screen.getByLabelText('Event');
+    expect(within(filter).getByRole('option', { name: 'admin.role_changed' })).toBeTruthy();
+  });
+
   it('opens an event in full', async () => {
     const backends = owner();
     backends.auditEvents.push(event('aud_1', { details: { productId: 'prd_1' } }));
