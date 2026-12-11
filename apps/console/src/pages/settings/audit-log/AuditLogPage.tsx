@@ -14,7 +14,8 @@ import { useCan } from '@/lib/roles';
 import { useAdminKeys } from '../admin-keys/admin-keys.queries';
 import { useAdmins } from '../admins/admins.queries';
 import { AuditEventSheet } from './AuditEventSheet';
-import { AUDIT_LOG_EVENTS, NO_AUDIT_FILTERS } from './audit-log.constants';
+import { useManagesInstance } from '@/mode/mode';
+import { AUDIT_LOG_ADMIN_EVENTS, AUDIT_LOG_EVENTS, NO_AUDIT_FILTERS } from './audit-log.constants';
 import { useAuditLog } from './audit-log.queries';
 import { validRange } from './audit-log.rules';
 import type { AuditEvent, AuditLogFilters } from './audit-log.types';
@@ -32,6 +33,10 @@ export function AuditLogPage() {
   const log = useAuditLog(filters, writable && valid);
   const admins = useAdmins();
   const keys = useAdminKeys();
+  // The events offered as a filter; any other name an event carries still shows as it is.
+  const known = useManagesInstance()
+    ? [...AUDIT_LOG_EVENTS, ...AUDIT_LOG_ADMIN_EVENTS]
+    : AUDIT_LOG_EVENTS;
 
   if (!writable) return <Navigate to={routePath('admins')} replace />;
 
@@ -125,7 +130,7 @@ export function AuditLogPage() {
             onChange={(event) => set({ event: event.target.value })}
           >
             <NativeSelectOption value="">{t('auditLog.filters.anyEvent')}</NativeSelectOption>
-            {AUDIT_LOG_EVENTS.map((one) => (
+            {known.map((one) => (
               <NativeSelectOption key={one} value={one}>
                 {one}
               </NativeSelectOption>
