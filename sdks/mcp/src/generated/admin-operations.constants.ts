@@ -5,6 +5,7 @@ import type { AdminOperation } from '../admin-client.types.js';
 
 // Every admin operation a bearer admin credential opens for one application.
 export const ADMIN_OPERATIONS: readonly AdminOperation[] = [
+  { method: 'GET', path: '/v1/admin/audit-log', scopes: ['admin.audit.read'] },
   { method: 'GET', path: '/v1/admin/api-keys', scopes: ['admin.api-keys.read'] },
   { method: 'POST', path: '/v1/admin/api-keys', scopes: ['admin.api-keys.manage'] },
   { method: 'DELETE', path: '/v1/admin/api-keys/{id}', scopes: ['admin.api-keys.manage'] },

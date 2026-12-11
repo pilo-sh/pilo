@@ -2,7 +2,7 @@
 
 A local [Model Context Protocol](https://modelcontextprotocol.io) server (stdio) that lets a coding assistant (Claude Code, Claude Desktop, any MCP client) **read**, and on explicit request **manage**, one Pilo application through the admin API: catalog, prices and their publication to the payment provider, tax handling, organizations and accounts, subscriptions and sales, webhook endpoints and deliveries, API key metadata.
 
-> **Status: not published, and not usable in production yet.** There is no admin credential a developer can safely give it today (see [Credential](#credential)). The server is built, tested and kept in step with the contract so that it is ready the day the core has one. Nothing here publishes it.
+> **Status: not published.** It authenticates with an **admin API key** of the application (ADR-024, see [Credential](#credential)), on a self-hosted or a cloud instance alike. Nothing here publishes it.
 
 - Read-only by default: the write tools are not even offered unless `PILO_MCP_ALLOW_WRITES=true`.
 - Configured by environment variables only; writes nothing to disk.
@@ -11,29 +11,30 @@ A local [Model Context Protocol](https://modelcontextprotocol.io) server (stdio)
 
 ## Credential
 
-The server sends one bearer credential to the admin API, from `PILO_ADMIN_TOKEN`: the contract's `admin-token` scheme. What an instance accepts there **today**:
+The server sends one bearer credential to the admin API, from `PILO_ADMIN_TOKEN`: the contract's `admin-token` scheme. Give it an **admin API key** (`pak_…`, ADR-024):
 
-| Credential                                         | What it is                                                           | Usable here?                                                                                                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Delegated admin token (JWT, ADR-013)               | short-lived token minted by the issuer of the release's trust policy | **No.** That issuer was withdrawn with ADR-015 § 5 and does not exist: nobody can obtain one.                                                                                                                                                                                                                                                                                                                |
-| `ADMIN_SECRET` (transitional)                      | one static secret per instance, set by whoever deploys it            | **Not recommended.** It holds every admin scope (managing admins, delegating any runtime scope to new API keys included), acts on the instance's default application only, cannot be revoked without a redeploy, is attributed to nobody in the audit, and is due for removal. Putting it in an assistant's configuration hands the whole instance to anything that reads that file or steers the assistant. |
-| Console session (`__Host-platform-console` cookie) | an admin's browser session, with CSRF                                | **No.** A browser credential: never copy it out of a browser.                                                                                                                                                                                                                                                                                                                                                |
-| Operator key, runtime API key (`sk_…`)             | other audiences                                                      | **No.** Refused by the admin API by design.                                                                                                                                                                                                                                                                                                                                                                  |
+1. In the console, open the application, then its admin keys, and create a key with a name (e.g. "MCP, my laptop"). Or, from a console session, `POST /v1/admin/admin-keys` with `{ "name": "MCP, my laptop", "scopes": [ … ] }`.
+2. Choose its scopes: without any, it holds the read scopes of your role, which is all the read tools need. Add only the write scopes the write tools you mean to use require (table below), and an expiry if the use is temporary.
+3. Copy the secret: it is shown once. Put it in `PILO_ADMIN_TOKEN`, never in a file you commit.
 
-On a **cloud (operated) instance**, a developer has no bearer admin credential at all: they sign in to the console only.
+What the key gives the server, and what it never does:
 
-The only acceptable use today is a **disposable local instance** you run yourself for development (`PILO_API_URL=http://localhost:3000`), with a throwaway `ADMIN_SECRET` that no real instance shares.
+- **one application**: the one it was created in, on any instance, self-hosted or cloud. The server sends no `x-pilo-application`: the key's own application applies;
+- **its own scopes, within your role now**: at each request it may use only its scopes that your role in the application then holds. If you are demoted, it narrows; if you lose every role there, it stops working (`401`);
+- **never** managing admins, the admin keys themselves, creating or revoking runtime API keys, nor anything about the instance as a whole (`403 ADMIN_KEY_NOT_ALLOWED`), whatever scopes it lists;
+- revocable alone, at once, from the console (`DELETE /v1/admin/admin-keys/{id}`); its `lastUsedAt` shows when it was last used, and the audit log records each operation as "admin key `pak_…` (created by you)".
 
-### What is missing in the core
+Other credentials:
 
-A per-application admin API key, which this server is designed for. It is **not planned or promised** here; it needs an architectural decision, since ADR-015 § 4 says the admin API has no admin API keys in version 1. What it would need to be safe for this use:
+| Credential                                         | Usable here?                                                                                                                                                                                                                                          |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin API key (`pak_…`, ADR-024)                   | **Yes**, the one to use.                                                                                                                                                                                                                              |
+| `ADMIN_SECRET` (transitional)                      | **No.** It holds every admin scope, acts on the default application of a self-hosted instance only, cannot be revoked without a redeploy, is attributed to nobody in the audit, and is due for removal. Never put it in an assistant's configuration. |
+| Delegated admin token (JWT, ADR-013)               | **No.** Its issuer was withdrawn with ADR-015 § 5.                                                                                                                                                                                                    |
+| Console session (`__Host-platform-console` cookie) | **No.** A browser credential: never copy it out of a browser.                                                                                                                                                                                         |
+| Operator key, runtime API key (`sk_…`)             | **No.** Refused by the admin API by design.                                                                                                                                                                                                           |
 
-- created in the console by an owner of **one application**, for that application only (self-hosted and cloud alike), shown once, stored as a hash, with a visible prefix, `lastUsedAt`, an optional expiry, and revocable alone;
-- holding an **explicit subset of admin scopes**, never more than its creator's role, read-only scopes by default (ADR-013 § 4 vocabulary: `admin.catalog.read`, `admin.billing.configure`…);
-- accepted as `Authorization: Bearer` on the admin audience only; never on the console's session routes, the instance-level routes (ADR-022 § 8), the operator or the runtime API;
-- unable to manage admins or memberships, and unable to create API keys (or only within its own delegation scopes, ADR-013 § 4);
-- recorded in the security audit as its own credential kind (key id, application, scope used), like `admin_session` and `admin_token` today;
-- listed and revoked in the console next to the runtime API keys.
+`PILO_API_URL` is the origin where the instance's admin API answers: the console's origin when the instance sets `CONSOLE_HOST` (the admin API answers only there), otherwise the API's.
 
 ## Tools
 
@@ -65,7 +66,7 @@ Every tool's description names the admin scope(s) it needs, and says so when its
 | `pilo_create_webhook_endpoint`   | write                | `POST /v1/admin/webhooks/endpoints`                                                                                                                           | `admin.webhooks.manage`                                                                                                      |
 | `pilo_resend_webhook_delivery`   | write                | `POST /v1/admin/webhooks/deliveries/{id}/resend`                                                                                                              | `admin.webhooks.manage`                                                                                                      |
 
-Not offered, on purpose: creating or revoking API keys, deleting anything in bulk, deleting an application, products or endpoints, managing admins or memberships, deleting, suspending or signing in as an account, configuring the payment provider's secret, refunds. The audit log is not offered either: the admin API has no route to read it yet.
+Not offered, on purpose: creating or revoking API keys, deleting anything in bulk, deleting an application, products or endpoints, managing admins or memberships, deleting, suspending or signing in as an account, configuring the payment provider's secret, refunds. The audit log has a route now (`GET /v1/admin/audit-log`, `admin.audit.read`), which an admin key may read; no tool offers it yet.
 
 **Webhook signing secrets.** `pilo_create_webhook_endpoint` drops the endpoint's signing secret from its result: a secret in a tool result enters the conversation, the client's history and possibly a model provider's logs. The person rotates the endpoint's secret in the console (Webhooks), which shows the new secret once, and puts it in their backend's environment.
 
@@ -78,7 +79,7 @@ Not offered, on purpose: creating or revoking API keys, deleting anything in bul
 | Variable                |          |                                                              |
 | ----------------------- | -------- | ------------------------------------------------------------ |
 | `PILO_API_URL`          | required | the instance's API origin; HTTPS, or `http://localhost`      |
-| `PILO_ADMIN_TOKEN`      | required | the admin credential (above)                                 |
+| `PILO_ADMIN_TOKEN`      | required | the application's admin API key (`pak_…`, above)             |
 | `PILO_MCP_ALLOW_WRITES` | optional | `true` offers the write tools; anything else leaves them out |
 
 Build it from this repository (it is not on npm): `pnpm install && pnpm nx build mcp`, then point the client at `sdks/mcp/dist/main.js` (Node 20+).
@@ -87,7 +88,7 @@ Build it from this repository (it is not on npm): `pnpm install && pnpm nx build
 
 ```bash
 claude mcp add --transport stdio --scope user pilo \
-  --env PILO_API_URL=http://localhost:3000 \
+  --env PILO_API_URL=https://console.example.com \
   --env PILO_ADMIN_TOKEN="$PILO_ADMIN_TOKEN" \
   -- node /absolute/path/to/sdks/mcp/dist/main.js
 ```
@@ -116,8 +117,8 @@ claude mcp add --transport stdio --scope user pilo \
       "command": "node",
       "args": ["/absolute/path/to/sdks/mcp/dist/main.js"],
       "env": {
-        "PILO_API_URL": "http://localhost:3000",
-        "PILO_ADMIN_TOKEN": "<your admin credential>"
+        "PILO_API_URL": "https://console.example.com",
+        "PILO_ADMIN_TOKEN": "<your admin API key, pak_…>"
       }
     }
   }
