@@ -682,6 +682,7 @@ Both SDKs are tested against the same vectors (`sdks/*/testdata/webhook-vectors.
 ## What the SDKs do not cover
 
 - **The admin API** (`/v1/admin/*`): it serves the console, with the console's session. Configure an instance in the console.
+- **Coding assistants**: skills that teach these SDKs to an assistant (`sdks/skills`), and an MCP server for the admin API of one application (`sdks/mcp`), are described in [TOOLING.md](TOOLING.md). They are not part of the SDKs and are not published with them.
 - **The operator API** (`/v1/operator/*`): for an operator serving several applications from one instance (docs/DEPLOY.md → Operator API).
 - **Health checks** (`/health/*`) and the **payment providers' webhooks** (`/v1/billing/webhooks/*`), which no application calls with a key.
 - **Retries and caching**: one method is one request (`paginate` / `pilo.ForEachPage` make one request per page).
