@@ -10,6 +10,7 @@ import { useConsoleModeQuery } from '@/mode/mode';
 import { SELF_HOSTED } from '@/mode/mode.constants';
 import { enterApplication, signOut, useMe, useSession } from '@/session/session';
 import { openApplication } from './application';
+import { lastApplication, rememberApplication } from './lastApplication';
 import { createConsoleRouter, createNewApplicationRouter } from './router';
 import { consoleBasename, loadConsole } from './routes';
 import { ROUTES } from './routes.constants';
@@ -55,7 +56,12 @@ export function Console() {
   // Opened once per person and address: a later read of /me (a role changed) keeps the router.
   const opened = useMemo(() => {
     if (!signedIn || !me.data || !ready) return undefined;
-    return openApplication(currentAddress(), me.data.applications, mode);
+    return openApplication(
+      currentAddress(),
+      me.data.applications,
+      mode,
+      lastApplication(me.data.id),
+    );
   }, [signedIn, me.data !== undefined, ready, mode]);
   const router = useMemo(() => {
     if (!ready) return undefined;
@@ -65,6 +71,7 @@ export function Console() {
     }
     if (!opened) return undefined;
     enterApplication(opened.application);
+    if (me.data) rememberApplication(me.data.id, opened.application.id);
     const basename = `${BASE}/${opened.application.slug}`;
     window.history.replaceState(window.history.state, '', `${basename}${opened.page}`);
     return createConsoleRouter(basename, mode, true);

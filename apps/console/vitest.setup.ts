@@ -31,4 +31,9 @@ Element.prototype.scrollIntoView = () => {};
 Element.prototype.hasPointerCapture = () => false;
 Element.prototype.releasePointerCapture = () => {};
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  // Each test opens its own browser: nothing it kept (the application last opened, #460) leaks
+  // into the next.
+  localStorage.clear();
+});
