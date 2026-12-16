@@ -77,6 +77,7 @@ export const PAYMENT_PERMISSION_ACCESS: Readonly<Record<string, PaymentPermissio
   subscriptions: 'write',
   subscription_schedules: 'write',
   coupons: 'write',
+  invoices: 'read',
   customer_portal: 'write',
   webhook_endpoints: 'write',
   tax_settings: 'read',
