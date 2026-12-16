@@ -172,4 +172,15 @@ describe('openApplication', () => {
       expect(mayNamePage(cloud, '/acme/account/password')).toBe(false);
     });
   });
+
+  it('opens the application last opened at the root, while the person still has it (#460)', () => {
+    const mode = selfHosted;
+    expect(openApplication('/', [main, acme], mode, 'app_2')?.application.slug).toBe('acme');
+    expect(openApplication('/products', [main, acme], mode, 'app_2')?.page).toBe('/products');
+    // An address naming an application keeps it; one no longer administered falls back.
+    expect(openApplication('/default/', [main, acme], mode, 'app_2')?.application.slug).toBe(
+      'default',
+    );
+    expect(openApplication('/', [main, acme], mode, 'app_gone')?.application.slug).toBe('default');
+  });
 });

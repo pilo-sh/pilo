@@ -32,6 +32,19 @@ function pathOf(next: string | null): URL | undefined {
   }
 }
 
+// The application a path without one opens: the one last opened (#460) while the person still
+// administers it, else the default one, else the first.
+function fallbackOf(
+  applications: readonly AdminApplication[],
+  last: string | undefined,
+): AdminApplication | undefined {
+  return (
+    applications.find((one) => one.id === last) ??
+    applications.find((one) => one.default) ??
+    applications[0]
+  );
+}
+
 // Whether a path, under an application, is one of the mode's pages.
 export function namesPage(mode: ConsoleMode, pathname: string): boolean {
   return (Object.keys(ROUTES) as RouteName[]).some(
@@ -58,9 +71,10 @@ export function pageAfterSignIn(
   next: string | null,
   applications: readonly AdminApplication[],
   mode: ConsoleMode,
+  last?: string,
 ): OpenedApplication | undefined {
   const url = pathOf(next);
-  const fallback = applications.find((one) => one.default) ?? applications[0];
+  const fallback = fallbackOf(applications, last);
   if (!url || !fallback) return undefined;
   const [, first = '', ...rest] = url.pathname.split('/');
   const named = applications.find((one) => one.slug === first);
@@ -70,7 +84,7 @@ export function pageAfterSignIn(
 }
 
 // The application an address opens (#327): its first segment when it is the slug of one the
-// person administers, otherwise the default one, the address kept as the page under it. So a link
+// person administers, otherwise the one last opened or the default one, the address kept as the page under it. So a link
 // written before applications (/products) opens the default application's page. An address of a
 // page outside any application in the console's mode (its sign-in, the first run or the sign-up),
 // once signed in, opens the page its `next` names (pageAfterSignIn), or the default page.
@@ -79,15 +93,16 @@ export function openApplication(
   address: string,
   applications: readonly AdminApplication[],
   mode: ConsoleMode,
+  last?: string,
 ): OpenedApplication | undefined {
   const outside = OUTSIDE_APPLICATION[mode.kind];
-  const fallback = applications.find((one) => one.default) ?? applications[0];
+  const fallback = fallbackOf(applications, last);
   if (!fallback) return undefined;
   const url = new URL(address, NEXT_ORIGIN);
   const page = (path: string) => `${path}${url.search}${url.hash}`;
   if (outside.includes(url.pathname)) {
     return (
-      pageAfterSignIn(url.searchParams.get(NEXT_PARAM), applications, mode) ?? {
+      pageAfterSignIn(url.searchParams.get(NEXT_PARAM), applications, mode, last) ?? {
         application: fallback,
         page: '/',
       }

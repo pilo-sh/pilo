@@ -40,3 +40,7 @@ export const NEXT_ORIGIN = 'http://console.invalid';
 // breaks): never part of a page's address, and a way to write another host.
 // oxlint-disable-next-line no-control-regex
 export const NEXT_FORBIDDEN = /[\\\u0000-\u001f\u007f]/;
+
+// The application last opened in this browser, per signed-in person (#460): the root opens it
+// while they still have access to it. The key is followed by the person's id.
+export const LAST_APPLICATION_STORAGE_KEY = 'console_last_application';
