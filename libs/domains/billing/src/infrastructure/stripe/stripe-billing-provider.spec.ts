@@ -98,7 +98,13 @@ describe('Stripe behind the BillingProvider port', () => {
   });
 
   it('lists every permission a restricted key lacks, at once', async () => {
-    account(['/v1/account', '/v1/subscription_schedules', '/v1/billing_portal', '/v1/coupons']);
+    account([
+      '/v1/account',
+      '/v1/subscription_schedules',
+      '/v1/billing_portal',
+      '/v1/coupons',
+      '/v1/invoices',
+    ]);
     const error = await new StripeBillingProvider(credentials)
       .verifyCredentials()
       .catch((caught: unknown) => caught);
@@ -108,6 +114,8 @@ describe('Stripe behind the BillingProvider port', () => {
       'subscription_schedules',
       'customer_portal',
       'coupons',
+      // A subscription is read with its latest invoice (#466).
+      'invoices',
     ]);
     expect((error as Error).message).not.toContain('rk_test_');
   });

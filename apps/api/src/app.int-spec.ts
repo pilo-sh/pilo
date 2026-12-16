@@ -127,7 +127,7 @@ const usageTokens = (id: string, quantity: number, model = 'large') => ({
 
 // Fake Stripe responses and webhooks (billing).
 const STRIPE_PROBED_LISTS =
-  /^\/v1\/(customers|prices|checkout\/sessions|subscriptions|subscription_schedules|billing_portal\/configurations|coupons)$/;
+  /^\/v1\/(customers|prices|checkout\/sessions|subscriptions|subscription_schedules|billing_portal\/configurations|coupons|invoices)$/;
 const stripeError = (status: number, message: string) =>
   new Response(JSON.stringify({ error: { type: 'invalid_request_error', message } }), {
     status,

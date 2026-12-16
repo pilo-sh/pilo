@@ -511,6 +511,7 @@ GET /v1/admin/billing/settings
   | `subscription_schedules` | Subscription schedules | Écriture |
   | `customer_portal` | Customer portal | Écriture |
   | `coupons` | Coupons | Écriture |
+  | `invoices` | Invoices | Lecture (un abonnement est lu avec sa dernière facture, #466) |
   | `webhook_endpoints` | Webhook Endpoints | Écriture |
   | `products` | Products | Écriture, pour publier le catalogue (§ 5.12) ; lecture pour importer (§ 5.14) |
   | `prices` | Prices | Écriture, pour publier le catalogue (lecture sinon) |
