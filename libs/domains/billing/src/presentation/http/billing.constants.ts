@@ -12,6 +12,8 @@ export const BILLING_ERROR_CODES = {
   priceMappingNotFound: 'PRICE_MAPPING_NOT_FOUND',
   configurationKeyTaken: 'CONFIGURATION_KEY_TAKEN',
   configurationNotFound: 'CONFIGURATION_NOT_FOUND',
+  webhookEventNotFound: 'WEBHOOK_EVENT_NOT_FOUND',
+  webhookEventNotFailed: 'WEBHOOK_EVENT_NOT_FAILED',
   configurationActive: 'CONFIGURATION_ACTIVE',
   configurationInUse: 'CONFIGURATION_IN_USE',
   priceNotPayable: 'PRICE_NOT_PAYABLE',
@@ -53,6 +55,7 @@ export const WEBHOOK_URL_EXAMPLE = 'https://api.example.com/v1/billing/webhooks/
 export const WEBHOOK_URL_DESCRIPTION =
   'The address registered at the provider; null when the endpoint was registered by hand or before this field existed.';
 export const CONFIGURATION_ID_EXAMPLE = 'bpc_01jbz3k6w0q8m2v4t6y8a0c2e4';
+export const WEBHOOK_EVENT_ID_EXAMPLE = 'bwe_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const ORGANIZATION_ID_EXAMPLE = 'org_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const CHECKOUT_ID_EXAMPLE = 'chk_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const SUBSCRIPTION_ID_EXAMPLE = 'bsb_01jbz3k6w0q8m2v4t6y8a0c2e4';

@@ -379,3 +379,17 @@ export class CatalogEntryRefusedError extends Error {
     this.name = 'CatalogEntryRefusedError';
   }
 }
+
+export class WebhookEventNotFoundError extends Error {
+  constructor() {
+    super('Webhook event not found');
+  }
+}
+
+// Only a failed event is processed again: a processed or ignored one has nothing left to do,
+// and a received one is already queued.
+export class WebhookEventNotFailedError extends Error {
+  constructor() {
+    super('Only a failed webhook event can be retried');
+  }
+}

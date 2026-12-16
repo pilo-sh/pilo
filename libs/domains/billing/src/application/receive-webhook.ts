@@ -26,6 +26,9 @@ import type {
 // The provider's call names no application: the route is public and the configuration's key
 // is unique within its application only (#464). The configuration whose secret verifies the
 // signature is the one meant, and the event is stored and processed for its application.
+//
+// A resend of an event whose processing failed queues it again (#469): processing re-reads the
+// provider's state, so once the admin fixed the cause, the provider's resend completes it.
 export class ReceiveWebhook {
   constructor(
     private readonly deps: {
@@ -66,6 +69,10 @@ export class ReceiveWebhook {
         now: this.deps.clock?.() ?? new Date(),
       });
       if ((await events.insert(event)) === 'duplicate') {
+        const stored = await events.findByExternalId(configuration.id, providerEvent.id);
+        if (stored?.isFailed) {
+          await queue.enqueue(PROCESS_WEBHOOK_EVENT_JOB, { webhookEventId: stored.id });
+        }
         return { duplicate: true };
       }
       await queue.enqueue(PROCESS_WEBHOOK_EVENT_JOB, { webhookEventId: event.id });

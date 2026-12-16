@@ -118,6 +118,7 @@ export const ADMIN_OPERATIONS: readonly AdminOperation[] = [
   { method: 'PUT', path: '/v1/admin/billing/prices/{catalogPriceId}', scopes: ['admin.billing.configure'] },
   { method: 'DELETE', path: '/v1/admin/billing/prices/{catalogPriceId}', scopes: ['admin.billing.configure'] },
   { method: 'GET', path: '/v1/admin/billing/webhook-events', scopes: ['admin.subscriptions.read'] },
+  { method: 'POST', path: '/v1/admin/billing/webhook-events/{webhookEventId}/retry', scopes: ['admin.billing.configure'] },
   { method: 'GET', path: '/v1/admin/sales/checkouts', scopes: ['admin.subscriptions.read'] },
   { method: 'GET', path: '/v1/admin/sales/checkouts/export', scopes: ['admin.subscriptions.read'] },
   { method: 'GET', path: '/v1/admin/analytics', scopes: ['admin.billing.read'] },

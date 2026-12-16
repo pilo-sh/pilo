@@ -151,6 +151,11 @@ export interface WebhookEventRepository {
   // 'duplicate' when this provider event was already received for this configuration.
   insert(event: WebhookEvent): Promise<'saved' | 'duplicate'>;
   findById(id: string): Promise<WebhookEvent | null>;
+  // The stored event for this provider event and configuration, as `insert` deduplicates them.
+  findByExternalId(
+    providerConfigurationId: string,
+    externalEventId: string,
+  ): Promise<WebhookEvent | null>;
   save(event: WebhookEvent): Promise<void>;
   list(filter: { status?: WebhookEventStatus; limit: number }): Promise<WebhookEvent[]>;
 }

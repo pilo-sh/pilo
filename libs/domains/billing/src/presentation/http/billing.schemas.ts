@@ -885,6 +885,7 @@ export const SET_TAX_HANDLING_OPENAPI = toOpenApiSchema(setTaxHandlingSchema, 'i
 export const TAX_HANDLING_RESPONSE_OPENAPI = toOpenApiSchema(taxHandlingResponseSchema);
 export const SET_PRODUCT_TAX_CODE_OPENAPI = toOpenApiSchema(setProductTaxCodeSchema, 'input');
 export const PRODUCT_TAX_CODES_OPENAPI = toOpenApiSchema(productTaxCodesResponseSchema);
+export const WEBHOOK_EVENT_RESPONSE_OPENAPI = toOpenApiSchema(webhookEventResponseSchema);
 export const WEBHOOK_EVENT_LIST_OPENAPI = toOpenApiSchema(
   z.object({ items: z.array(webhookEventResponseSchema) }),
 );

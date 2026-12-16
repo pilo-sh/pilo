@@ -1,5 +1,5 @@
 import { withoutApplication } from '@pilo/database';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { WebhookEventRepository } from '../application/billing.types.js';
 import type { WebhookEventStatus } from '../domain/billing.types.js';
@@ -23,6 +23,22 @@ export class PostgresWebhookEventRepository implements WebhookEventRepository {
       .select()
       .from(billingWebhookEvents)
       .where(eq(billingWebhookEvents.id, id));
+    return row ? WebhookEvent.restore(withoutApplication(row)) : null;
+  }
+
+  async findByExternalId(
+    providerConfigurationId: string,
+    externalEventId: string,
+  ): Promise<WebhookEvent | null> {
+    const [row] = await this.db
+      .select()
+      .from(billingWebhookEvents)
+      .where(
+        and(
+          eq(billingWebhookEvents.providerConfigurationId, providerConfigurationId),
+          eq(billingWebhookEvents.externalEventId, externalEventId),
+        ),
+      );
     return row ? WebhookEvent.restore(withoutApplication(row)) : null;
   }
 

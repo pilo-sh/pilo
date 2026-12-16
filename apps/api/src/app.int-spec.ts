@@ -7772,6 +7772,59 @@ describe('Pilo API', () => {
       const inbox = await http().get('/v1/admin/billing/webhook-events').set(admin).expect(200);
       expect(inbox.body.items).toHaveLength(3);
     });
+
+    it('processes a failed inbox event again, on a resend or from the admin (#469)', async () => {
+      await http()
+        .put('/v1/admin/billing/provider')
+        .set(admin)
+        .send({
+          key: 'stripe-main',
+          provider: 'stripe',
+          apiSecret: 'sk_test_acme',
+          webhookSecret: 'whsec_acme',
+        })
+        .expect(200);
+      const payload = stripeEvent('evt_test_retry');
+      const deliver = () =>
+        http()
+          .post('/v1/billing/webhooks/stripe/stripe-main')
+          .set({ 'content-type': 'application/json', 'stripe-signature': signed(payload) })
+          .send(payload)
+          .expect(200, { received: true });
+      await deliver();
+      const [event] = (await http().get('/v1/admin/billing/webhook-events').set(admin).expect(200))
+        .body.items;
+      const queued = async () =>
+        (
+          await pool.query(
+            `select count(*)::int as count from pgboss.job
+              where name = 'billing.process-webhook-event' and data->>'webhookEventId' = $1`,
+            [event.id],
+          )
+        ).rows[0].count;
+      const retry = (id: string) =>
+        http().post(`/v1/admin/billing/webhook-events/${id}/retry`).set(admin);
+
+      // Still queued: neither a resend nor the admin queues it twice.
+      await deliver();
+      const notFailed = await retry(event.id).expect(409);
+      expect(notFailed.body.code).toBe('WEBHOOK_EVENT_NOT_FAILED');
+      expect(await queued()).toBe(1);
+      const unknown = await retry('bwe_00000000000000000000000000').expect(404);
+      expect(unknown.body.code).toBe('WEBHOOK_EVENT_NOT_FOUND');
+
+      // Its processing failed until the cause was fixed: a resend queues it again, and so does
+      // the admin once the provider no longer resends it.
+      await pool.query(
+        `update billing_webhook_events set status = 'FAILED', attempts = 8 where id = $1`,
+        [event.id],
+      );
+      await deliver();
+      expect(await queued()).toBe(2);
+      const retried = await retry(event.id).expect(202);
+      expect(retried.body).toMatchObject({ id: event.id, status: 'FAILED', attempts: 8 });
+      expect(await queued()).toBe(3);
+    });
   });
 
   it('manages discounts and their promotion codes (ADR-017)', async () => {
