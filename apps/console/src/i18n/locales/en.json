@@ -864,7 +864,7 @@
       "replaceTitle": "Replace the {provider} key",
       "advanced": "Advanced",
       "baseUrl": "Webhook base URL",
-      "baseUrlHint": "{provider} sends payment events here. Prefilled with this console's address: change it if your apps reach the API on another host.",
+      "baseUrlHint": "{provider} sends payment events to this API address, the one your apps reach the API at (not the console’s). {provider} will receive: {address}",
       "manual": "Enter the webhook signing secret myself",
       "manualHint": "For an instance {provider} cannot reach, such as localhost. The instance then creates no endpoint in {provider}.",
       "insufficient": "This key is missing permissions",
@@ -872,7 +872,8 @@
       "urlRejected": "{provider} can't send events to this address",
       "urlRejectedLead": "{provider} refused the webhook base URL, usually because it is not reachable from the internet. Use a public address, or turn on « Enter the webhook signing secret myself » above.",
       "permissions": "Permissions to give the restricted key",
-      "replaceTax": "A new key starts with tax handling set to None: set it again in the Tax tab afterwards."
+      "replaceTax": "A new key starts with tax handling set to None: set it again in the Tax tab afterwards.",
+      "baseUrlPlaceholder": "https://<API address>"
     },
     "providers": {
       "stripe": {
@@ -1185,7 +1186,8 @@
         "PRICE_CADENCE_TAKEN": "The catalog product already has a price for this cadence.",
         "PRICE_INVALID": "The catalog refused the price."
       }
-    }
+    },
+    "webhookPathNote": "{provider} receives this path under the base address given when the account was connected."
   },
   "memberRoles": {
     "title": "Roles and permissions",

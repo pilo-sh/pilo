@@ -864,7 +864,7 @@
       "replaceTitle": "Remplacer la clé {provider}",
       "advanced": "Avancé",
       "baseUrl": "Adresse de base du webhook",
-      "baseUrlHint": "{provider} envoie ici les événements de paiement. Préremplie avec l'adresse de cette console : changez-la si vos applications joignent l'API par un autre hôte.",
+      "baseUrlHint": "{provider} envoie les événements de paiement à cette adresse de l’API, celle où vos applications joignent l’API (pas celle de la console). {provider} recevra : {address}",
       "manual": "Saisir moi-même le secret de signature du webhook",
       "manualHint": "Pour une instance que {provider} ne peut pas joindre, comme localhost. L'instance ne crée alors aucun endpoint dans {provider}.",
       "insufficient": "Il manque des permissions à cette clé",
@@ -872,7 +872,8 @@
       "urlRejected": "{provider} ne peut pas envoyer d’événements à cette adresse",
       "urlRejectedLead": "{provider} a refusé l'adresse de base du webhook, en général parce qu'elle n'est pas joignable depuis internet. Utilisez une adresse publique, ou activez « Saisir moi-même le secret de signature du webhook » ci-dessus.",
       "permissions": "Droits à donner à la clé restreinte",
-      "replaceTax": "Une nouvelle clé repart sans gestion de la taxe : réglez-la de nouveau ensuite dans l’onglet Taxes."
+      "replaceTax": "Une nouvelle clé repart sans gestion de la taxe : réglez-la de nouveau ensuite dans l’onglet Taxes.",
+      "baseUrlPlaceholder": "https://<adresse de l’API>"
     },
     "providers": {
       "stripe": {
@@ -1185,7 +1186,8 @@
         "PRICE_CADENCE_TAKEN": "Le produit du catalogue a déjà un prix pour cette périodicité.",
         "PRICE_INVALID": "Le catalogue a refusé le prix."
       }
-    }
+    },
+    "webhookPathNote": "{provider} reçoit ce chemin sous l’adresse de base donnée à la connexion du compte."
   },
   "memberRoles": {
     "title": "Rôles et permissions",

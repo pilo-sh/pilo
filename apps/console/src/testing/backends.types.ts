@@ -165,6 +165,8 @@ export interface StubBilling {
   missing: string[];
   defaultTaxCode: string | null;
   taxCodes: Record<string, string>;
+  // The webhook address the provider holds (#459); absent: an endpoint the API does not know.
+  webhookUrl?: string | null;
   // Catalog prices whose publication fails, with the error code.
   publishFailures: Record<string, string>;
   // The provider's own products, newest first, and the prices whose import fails (code, and

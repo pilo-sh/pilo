@@ -76,6 +76,7 @@ export function billingAnswer(
         id: STUB_BILLING_CONFIGURATION,
         key: 'stripe-main',
         webhookPath: '/v1/billing/webhooks/stripe-main',
+        webhookUrl: billing.webhookUrl ?? null,
         provider: 'stripe',
         mode: 'PAYMENT_PROCESSOR',
         externalAccountId: 'acct_stub',

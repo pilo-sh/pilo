@@ -15,9 +15,19 @@ import { FormSheet } from '@/components/patterns/FormSheet';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { invalidFields } from '@/lib/errors';
-import { CONNECT_REFUSALS, INVALID_FORM, PAYMENT_PERMISSION_ACCESS } from './payments.constants';
-import { billingProviderName, connectProblems, permissionLabel } from './payments.helpers';
-import { useConnectProvider } from './payments.queries';
+import {
+  CONNECT_REFUSALS,
+  INVALID_FORM,
+  PAYMENT_PERMISSION_ACCESS,
+  WEBHOOK_PATH_PREFIX,
+} from './payments.constants';
+import {
+  billingProviderName,
+  connectProblems,
+  permissionLabel,
+  webhookBase,
+} from './payments.helpers';
+import { useBillingProvider, useConnectProvider } from './payments.queries';
 import type { BillingProviderInput, ConnectForm, ConnectRefusal } from './payments.types';
 import { ProviderErrorAlert } from './ProviderErrorAlert';
 
@@ -37,13 +47,16 @@ export function ConnectSheet({
   const { t, te } = useI18n();
   const connect = useConnectProvider();
   const name = billingProviderName(provider);
+  // The API's public address, as the active connection registered it; else the admin types it:
+  // never this console's origin, which may be another host (#459).
+  const base = webhookBase(useBillingProvider().data?.webhookUrl);
   const [form, setForm] = useState<ConnectForm>({
     apiSecret: '',
-    publicBaseUrl: window.location.origin,
+    publicBaseUrl: base,
     manual: false,
     webhookSecret: '',
   });
-  const [advanced, setAdvanced] = useState(false);
+  const [advanced, setAdvanced] = useState(!base);
   const [refused, setRefused] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
   const [refusal, setRefusal] = useState<{ kind: ConnectRefusal; missing: string[] }>();
@@ -158,7 +171,10 @@ export function ConnectSheet({
             <FormRow
               id="payment-base-url"
               label={t('payments.sheet.baseUrl')}
-              description={t('payments.sheet.baseUrlHint', { provider: name })}
+              description={t('payments.sheet.baseUrlHint', {
+                provider: name,
+                address: `${form.publicBaseUrl.trim().replace(/\/+$/, '') || t('payments.sheet.baseUrlPlaceholder')}${WEBHOOK_PATH_PREFIX}${provider}/…`,
+              })}
             >
               <Input
                 id="payment-base-url"
@@ -167,6 +183,7 @@ export function ConnectSheet({
                 autoComplete="off"
                 spellCheck={false}
                 value={form.publicBaseUrl}
+                placeholder={t('payments.sheet.baseUrlPlaceholder')}
                 onChange={(event) => set({ publicBaseUrl: event.target.value })}
                 aria-invalid={invalid('publicBaseUrl')}
               />
