@@ -13608,6 +13608,11 @@ export interface operations {
                         key: string | null;
                         /** @description To register at the provider, on the instance's own host. */
                         webhookPath: string | null;
+                        /**
+                         * @description The address registered at the provider; null when the endpoint was registered by hand or before this field existed.
+                         * @example https://api.example.com/v1/billing/webhooks/stripe/stripe-main
+                         */
+                        webhookUrl: string | null;
                         provider: "stripe" | null;
                         mode: ("PAYMENT_PROCESSOR" | "MERCHANT_OF_RECORD") | null;
                         /** @description The SaaS's account at the provider (not secret). */
@@ -13707,6 +13712,11 @@ export interface operations {
                         key: string | null;
                         /** @description To register at the provider, on the instance's own host. */
                         webhookPath: string | null;
+                        /**
+                         * @description The address registered at the provider; null when the endpoint was registered by hand or before this field existed.
+                         * @example https://api.example.com/v1/billing/webhooks/stripe/stripe-main
+                         */
+                        webhookUrl: string | null;
                         provider: "stripe" | null;
                         mode: ("PAYMENT_PROCESSOR" | "MERCHANT_OF_RECORD") | null;
                         /** @description The SaaS's account at the provider (not secret). */
@@ -13929,6 +13939,11 @@ export interface operations {
                              */
                             status: "ACTIVE" | "DISCONNECTED" | "RETIRED";
                             webhookPath: string;
+                            /**
+                             * @description The address registered at the provider; null when the endpoint was registered by hand or before this field existed.
+                             * @example https://api.example.com/v1/billing/webhooks/stripe/stripe-main
+                             */
+                            webhookUrl: string | null;
                             /** @enum {string} */
                             provider: "stripe";
                             /** @enum {string} */
@@ -14019,6 +14034,11 @@ export interface operations {
                          */
                         status: "ACTIVE" | "DISCONNECTED" | "RETIRED";
                         webhookPath: string;
+                        /**
+                         * @description The address registered at the provider; null when the endpoint was registered by hand or before this field existed.
+                         * @example https://api.example.com/v1/billing/webhooks/stripe/stripe-main
+                         */
+                        webhookUrl: string | null;
                         /** @enum {string} */
                         provider: "stripe";
                         /** @enum {string} */

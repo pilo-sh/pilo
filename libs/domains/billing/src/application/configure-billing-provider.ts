@@ -55,10 +55,12 @@ export class ConfigureBillingProvider {
       webhookSecret: webhook.kind === 'manual' ? webhook.secret : '',
     });
     const account = await provider.verifyCredentials();
+    // The address registered at the provider is kept, so that it is shown as it is (#459).
     const endpoint =
       webhook.kind === 'manual'
-        ? { externalEndpointId: null, secret: webhook.secret }
-        : await provider.createWebhookEndpoint(
+        ? { externalEndpointId: null, secret: webhook.secret, url: null }
+        : await createEndpoint(
+            provider,
             `${webhook.baseUrl}${ProviderConfiguration.webhookPathFor(name, key)}`,
             key,
           );
@@ -73,6 +75,7 @@ export class ConfigureBillingProvider {
       apiSecret: this.cipher.encrypt(input.apiSecret),
       webhookSecret: this.cipher.encrypt(endpoint.secret),
       webhookEndpointId: endpoint.externalEndpointId,
+      webhookUrl: endpoint.url,
       now,
     });
     let saved: 'saved' | 'key_taken';
@@ -134,6 +137,11 @@ function publicBaseUrl(value: string): string {
 
 function generatedKey(provider: BillingProviderName): string {
   return `${provider}-${randomBytes(GENERATED_KEY_RANDOM_BYTES).toString('hex')}`;
+}
+
+// The endpoint Pilo creates at the provider, with the address it registered.
+async function createEndpoint(provider: BillingProvider, url: string, key: string) {
+  return { ...(await provider.createWebhookEndpoint(url, key)), url };
 }
 
 // The configuration was not saved: its endpoint must not stay at the provider. Best effort; the

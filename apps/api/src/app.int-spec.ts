@@ -7452,6 +7452,9 @@ describe('Pilo API', () => {
       expect(createdEndpoints).toEqual([
         `https://api.acme.test/v1/billing/webhooks/stripe/${connected.body.key}`,
       ]);
+      // The address registered at Stripe is returned whole, beside its path (#459).
+      expect(connected.body.webhookPath).toBe(`/v1/billing/webhooks/stripe/${connected.body.key}`);
+      expect(connected.body.webhookUrl).toBe(createdEndpoints[0]);
       // The endpoint's signing secret verifies its events.
       const payload = stripeEvent('evt_one_key');
       await http()
@@ -7475,6 +7478,7 @@ describe('Pilo API', () => {
       expect(unreachable.body.code).toBe('PROVIDER_WEBHOOK_URL_REJECTED');
       const current = await http().get('/v1/admin/billing/provider').set(admin).expect(200);
       expect(current.body.key).toBe(connected.body.key);
+      expect(current.body.webhookUrl).toBe(connected.body.webhookUrl);
       createdEndpoints.length = 0;
     });
 
@@ -7518,6 +7522,7 @@ describe('Pilo API', () => {
           status: 'DISCONNECTED',
           accountName: 'Acme',
           webhookSource: 'CREATED',
+          webhookUrl: `https://api.acme.test/v1/billing/webhooks/stripe/${connected.body.key}`,
           usage: { subscriptions: 0, checkouts: 0 },
           deactivatedAt: expect.any(String),
           retiredAt: null,
@@ -7558,6 +7563,7 @@ describe('Pilo API', () => {
         id: null,
         key: null,
         webhookPath: null,
+        webhookUrl: null,
         provider: null,
         mode: null,
         externalAccountId: null,
@@ -7602,6 +7608,8 @@ describe('Pilo API', () => {
         externalAccountId: 'acct_acme',
         key: 'stripe-main',
         webhookPath: '/v1/billing/webhooks/stripe/stripe-main',
+        // Registered by hand: Pilo does not know the address.
+        webhookUrl: null,
       });
       // Secrets are encrypted at rest and never returned.
       const { rows } = await pool.query<{ api_secret: string }>(

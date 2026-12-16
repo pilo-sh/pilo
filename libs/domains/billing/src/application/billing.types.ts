@@ -929,6 +929,8 @@ export interface ProviderView {
   key: string | null;
   // To register at the provider, on the instance's own host.
   webhookPath: string | null;
+  // The full address registered at the provider; null when registered by hand or unknown.
+  webhookUrl: string | null;
   provider: BillingProviderName | null;
   mode: ProviderMode | null;
   externalAccountId: string | null;
@@ -945,6 +947,7 @@ export interface ProviderConfigurationView {
   key: string;
   status: ProviderConfigurationStatus;
   webhookPath: string;
+  webhookUrl: string | null;
   provider: BillingProviderName;
   mode: ProviderMode;
   externalAccountId: string;

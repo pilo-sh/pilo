@@ -35,6 +35,7 @@ export class ProviderConfiguration {
     apiSecret: string;
     webhookSecret: string;
     webhookEndpointId: string | null;
+    webhookUrl: string | null;
     now: Date;
   }): ProviderConfiguration {
     ProviderConfiguration.assertKey(input.key);
@@ -79,6 +80,11 @@ export class ProviderConfiguration {
   // Where the provider sends this configuration's events, on the instance's own host.
   get webhookPath(): string {
     return ProviderConfiguration.webhookPathFor(this.state.provider, this.state.key);
+  }
+
+  // The full address registered at the provider; null when registered by hand or unknown.
+  get webhookUrl(): string | null {
+    return this.state.webhookUrl;
   }
 
   get webhookSource(): WebhookSource {

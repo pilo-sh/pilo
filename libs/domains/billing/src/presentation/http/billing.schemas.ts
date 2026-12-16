@@ -66,6 +66,8 @@ import {
   CHECKOUT_LINK_TOKEN_MAX_LENGTH,
   PROMOTION_CODE_ID_EXAMPLE,
   PRODUCT_TAX_CODE_EXAMPLE,
+  WEBHOOK_URL_DESCRIPTION,
+  WEBHOOK_URL_EXAMPLE,
 } from './billing.constants.js';
 import {
   ANALYTICS_PERIODS,
@@ -138,6 +140,10 @@ export const providerResponseSchema = z.object({
     .string()
     .nullable()
     .meta({ description: "To register at the provider, on the instance's own host." }),
+  webhookUrl: z.string().nullable().meta({
+    description: WEBHOOK_URL_DESCRIPTION,
+    example: WEBHOOK_URL_EXAMPLE,
+  }),
   provider: z.enum(BILLING_PROVIDERS).nullable(),
   mode: z.enum(PROVIDER_MODES).nullable(),
   externalAccountId: z
@@ -174,6 +180,10 @@ export const providerConfigurationResponseSchema = z.object({
       'ACTIVE: takes new payments. DISCONNECTED: keeps serving the relations it holds (renewals, changes, portal, webhooks). RETIRED: no relation left, secrets erased, webhook address answers 404.',
   }),
   webhookPath: z.string(),
+  webhookUrl: z.string().nullable().meta({
+    description: WEBHOOK_URL_DESCRIPTION,
+    example: WEBHOOK_URL_EXAMPLE,
+  }),
   provider: z.enum(BILLING_PROVIDERS),
   mode: z.enum(PROVIDER_MODES),
   externalAccountId: z.string(),
