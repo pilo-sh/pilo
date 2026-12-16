@@ -59215,6 +59215,14 @@
                         "null"
                       ]
                     },
+                    "webhookUrl": {
+                      "description": "The address registered at the provider; null when the endpoint was registered by hand or before this field existed.",
+                      "example": "https://api.example.com/v1/billing/webhooks/stripe/stripe-main",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "provider": {
                       "anyOf": [
                         {
@@ -59315,6 +59323,7 @@
                     "id",
                     "key",
                     "webhookPath",
+                    "webhookUrl",
                     "provider",
                     "mode",
                     "externalAccountId",
@@ -59641,6 +59650,14 @@
                         "null"
                       ]
                     },
+                    "webhookUrl": {
+                      "description": "The address registered at the provider; null when the endpoint was registered by hand or before this field existed.",
+                      "example": "https://api.example.com/v1/billing/webhooks/stripe/stripe-main",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "provider": {
                       "anyOf": [
                         {
@@ -59741,6 +59758,7 @@
                     "id",
                     "key",
                     "webhookPath",
+                    "webhookUrl",
                     "provider",
                     "mode",
                     "externalAccountId",
@@ -59977,6 +59995,14 @@
                           "webhookPath": {
                             "type": "string"
                           },
+                          "webhookUrl": {
+                            "description": "The address registered at the provider; null when the endpoint was registered by hand or before this field existed.",
+                            "example": "https://api.example.com/v1/billing/webhooks/stripe/stripe-main",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "provider": {
                             "type": "string",
                             "enum": [
@@ -60089,6 +60115,7 @@
                           "key",
                           "status",
                           "webhookPath",
+                          "webhookUrl",
                           "provider",
                           "mode",
                           "externalAccountId",
@@ -60245,6 +60272,14 @@
                     "webhookPath": {
                       "type": "string"
                     },
+                    "webhookUrl": {
+                      "description": "The address registered at the provider; null when the endpoint was registered by hand or before this field existed.",
+                      "example": "https://api.example.com/v1/billing/webhooks/stripe/stripe-main",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "provider": {
                       "type": "string",
                       "enum": [
@@ -60361,6 +60396,7 @@
                     "key",
                     "status",
                     "webhookPath",
+                    "webhookUrl",
                     "provider",
                     "mode",
                     "externalAccountId",

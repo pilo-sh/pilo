@@ -57,6 +57,7 @@ describe('billing subscriptions read page by page', () => {
         apiSecret: 'ciphertext',
         webhookSecret: 'ciphertext',
         webhookEndpointId: null,
+        webhookUrl: null,
         now,
       }),
       now,

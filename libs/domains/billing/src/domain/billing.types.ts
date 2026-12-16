@@ -77,6 +77,9 @@ export interface ProviderConfigurationState {
   // The webhook endpoint Pilo created at the provider (ADR-016); null when the admin gave
   // the signing secret by hand.
   webhookEndpointId: string | null;
+  // The full address of that endpoint, as registered at the provider (#459); null when the admin
+  // gave the signing secret by hand, or for a configuration connected before it was kept.
+  webhookUrl: string | null;
   // Ciphertexts (SecretCipher): never returned, never logged. Erased when retired.
   apiSecret: string | null;
   webhookSecret: string | null;

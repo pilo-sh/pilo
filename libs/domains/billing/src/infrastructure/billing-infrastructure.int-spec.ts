@@ -37,6 +37,7 @@ const configuration = (id: string) =>
     apiSecret: 'ciphertext',
     webhookSecret: 'ciphertext',
     webhookEndpointId: null,
+    webhookUrl: null,
     now,
   });
 
@@ -115,6 +116,32 @@ describe('billing persistence', () => {
     await expect(
       admin.pool.query(`update billing_provider_configurations set active = true`),
     ).rejects.toThrow('billing_provider_configurations_one_active');
+  });
+
+  it('keeps the webhook address registered at the provider, null when given by hand (#459)', async () => {
+    const url = 'https://api.acme.test/v1/billing/webhooks/stripe/stripe-a';
+    await configurations.activate(
+      ProviderConfiguration.restore({
+        ...configuration('bpc_a').toState(),
+        webhookEndpointId: 'we_1',
+        webhookUrl: url,
+      }),
+      now,
+    );
+    await configurations.activate(configuration('bpc_b'), now);
+    expect((await configurations.findById('bpc_a'))?.webhookUrl).toBe(url);
+    expect((await configurations.active())?.webhookUrl).toBeNull();
+    expect((await configurations.list()).map((listed) => [listed.id, listed.webhookUrl])).toEqual(
+      expect.arrayContaining([
+        ['bpc_a', url],
+        ['bpc_b', null],
+      ]),
+    );
+    // A configuration connected before the address was kept reads as null.
+    await admin.pool.query(
+      `update billing_provider_configurations set webhook_url = null where id = 'bpc_a'`,
+    );
+    expect((await configurations.findById('bpc_a'))?.webhookUrl).toBeNull();
   });
 
   it('erases the secrets of a retired configuration, whatever the application does', async () => {

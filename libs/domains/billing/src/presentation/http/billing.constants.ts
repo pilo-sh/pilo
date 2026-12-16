@@ -49,6 +49,9 @@ export const BILLING_ERROR_CODES = {
 
 export const PROVIDER_EXAMPLE = 'stripe';
 export const CONFIGURATION_KEY_EXAMPLE = 'stripe-main';
+export const WEBHOOK_URL_EXAMPLE = 'https://api.example.com/v1/billing/webhooks/stripe/stripe-main';
+export const WEBHOOK_URL_DESCRIPTION =
+  'The address registered at the provider; null when the endpoint was registered by hand or before this field existed.';
 export const CONFIGURATION_ID_EXAMPLE = 'bpc_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const ORGANIZATION_ID_EXAMPLE = 'org_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const CHECKOUT_ID_EXAMPLE = 'chk_01jbz3k6w0q8m2v4t6y8a0c2e4';

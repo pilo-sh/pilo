@@ -81,6 +81,9 @@ export const billingProviderConfigurations = pgTable(
     webhookSecret: text('webhook_secret'),
     // The endpoint Pilo created at the provider; null when given by hand.
     webhookEndpointId: text('webhook_endpoint_id'),
+    // Its full address as registered at the provider (#459); null when given by hand, and for
+    // the configurations connected before it was kept.
+    webhookUrl: text('webhook_url'),
     active: boolean('active').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     deactivatedAt: timestamp('deactivated_at', { withTimezone: true }),

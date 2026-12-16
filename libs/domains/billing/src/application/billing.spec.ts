@@ -183,6 +183,12 @@ describe('billing configuration', () => {
       webhookSecret: 'enc(whsec_we_1)',
       webhookEndpointId: 'we_1',
     });
+    // The address it registered is kept and returned whole, beside its path (#459).
+    expect(connected).toMatchObject({
+      webhookPath: `/v1/billing/webhooks/stripe/${connected.key}`,
+      webhookUrl: `https://api.acme.test/v1/billing/webhooks/stripe/${connected.key}`,
+    });
+    expect(context.configurations.rows[0]?.webhookUrl).toBe(connected.webhookUrl);
     // A secret given by hand: no endpoint is created.
     const manual = await context.configure.execute({
       key: 'stripe-local',
@@ -190,7 +196,14 @@ describe('billing configuration', () => {
       apiSecret: 'sk_acme_b',
       webhookSecret: 'whsec_local',
     });
-    expect(manual).toMatchObject({ webhookSource: 'MANUAL', key: 'stripe-local' });
+    expect(manual).toMatchObject({
+      webhookSource: 'MANUAL',
+      key: 'stripe-local',
+      webhookPath: '/v1/billing/webhooks/stripe/stripe-local',
+      // Registered by hand: Pilo does not know the address.
+      webhookUrl: null,
+    });
+    expect(context.configurations.rows[1]).toMatchObject({ key: 'stripe-local', webhookUrl: null });
     expect(context.world.webhookEndpoints).toHaveLength(1);
   });
 
@@ -334,6 +347,7 @@ describe('disconnecting and retiring a configuration', () => {
       expect.objectContaining({
         id: configuration.id,
         status: 'DISCONNECTED',
+        webhookUrl: 'https://api.acme.test/v1/billing/webhooks/stripe/stripe-a',
         usage: { subscriptions: 0, checkouts: 0 },
         deactivatedAt: now,
       }),

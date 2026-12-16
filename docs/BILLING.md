@@ -483,11 +483,13 @@ PUT /v1/admin/billing/provider      { provider, apiSecret, publicBaseUrl | webho
                                     l'endpoint du webhook (publicBaseUrl) ou prend son secret (webhookSecret),
                                     devient la configuration active pour les nouveaux paiements ; la
                                     précédente reste opérationnelle. Sans key, Pilo en choisit une
-GET /v1/admin/billing/provider      { configured, id, key, webhookPath, provider, mode, externalAccountId,
-                                      accountName, livemode, webhookSource: CREATED | MANUAL }
+GET /v1/admin/billing/provider      { configured, id, key, webhookPath, webhookUrl, provider, mode,
+                                      externalAccountId, accountName, livemode,
+                                      webhookSource: CREATED | MANUAL }
 DELETE /v1/admin/billing/provider   déconnecte la configuration active → 204 ; plus de nouveau paiement
 GET /v1/admin/billing/provider-configurations
-                                    { items: [{ id, key, status: ACTIVE | DISCONNECTED | RETIRED, …,
+                                    { items: [{ id, key, status: ACTIVE | DISCONNECTED | RETIRED,
+                                      webhookPath, webhookUrl, …,
                                       usage: { subscriptions, checkouts }, createdAt, deactivatedAt,
                                       retiredAt }] }, la plus récente d'abord
 POST /v1/admin/billing/provider-configurations/{id}/retire
@@ -519,6 +521,7 @@ GET /v1/admin/billing/settings
 - **Déconnecter** (`DELETE /v1/admin/billing/provider`) arrête les nouveaux paiements : les checkouts répondent `BILLING_NOT_CONFIGURED`. La configuration reste opérationnelle pour ses relations (renouvellements, changements, annulations, portail, webhooks), avec sa clé et son endpoint. Rien à déconnecter n'est pas une erreur.
 - **Retirer** une configuration déconnectée supprime chez le prestataire l'endpoint que Pilo a créé, et lui seul, puis efface les secrets ; son adresse de webhook répond `404`. Refusé si elle est active (`409 CONFIGURATION_ACTIVE`) ou tant qu'un abonnement non terminé ou un checkout payable l'utilise (`409 CONFIGURATION_IN_USE`, comptes dans `details.subscriptions` et `details.checkouts`), comme l'exige l'ADR-009. Si la clé a été révoquée chez le prestataire, le retrait se fait quand même et `webhookEndpointLeft: true` signale l'endpoint à supprimer dans le tableau de bord du prestataire. La base refuse aussi, par contrainte, des secrets sur une configuration retirée ou le retrait d'une configuration active.
 - Ce que la configuration laisse lire : `{ provider, configured }` (et le chemin du webhook). Jamais les secrets, les clients finaux ni les paiements.
+- **Adresse du webhook.** `webhookPath` est le chemin sur l'hôte de l'instance. `webhookUrl` est l'adresse complète que Pilo a enregistrée chez le prestataire (adresse publique + chemin), gardée à la connexion avec `publicBaseUrl` (#459) : c'est elle que la console affiche, et non une adresse reconstruite depuis sa propre origine. Elle vaut `null` pour un endpoint enregistré à la main (`webhookSecret`, Pilo ne connaît pas son adresse) et pour une configuration connectée avant que ce champ existe : Pilo ne la redemande pas au prestataire, la console montre alors le chemin seul.
 - Une instance sans billing configuré fonctionne comme aujourd'hui : attribution par l'admin, aucune route de paiement disponible (`BILLING_NOT_CONFIGURED`).
 
 ## 8. API
