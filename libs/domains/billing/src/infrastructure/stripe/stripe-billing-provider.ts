@@ -132,6 +132,7 @@ export class StripeBillingProvider implements BillingProvider {
         () => this.stripe.billingPortal.configurations.list({ limit: 1 }),
       ],
       [STRIPE_PERMISSIONS.coupons, () => this.stripe.coupons.list({ limit: 1 })],
+      [STRIPE_PERMISSIONS.invoices, () => this.stripe.invoices.list({ limit: 1 })],
     ];
     const results = await Promise.allSettled(probes.map(([, probe]) => probe()));
     const missing: string[] = account === null ? [STRIPE_PERMISSIONS.account] : [];

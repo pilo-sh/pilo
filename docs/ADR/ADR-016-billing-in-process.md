@@ -37,7 +37,7 @@ Competitors aimed at the same developers make Stripe a one-step setup. RevenueCa
 - The second level of ADR-011 (`credentialRef`, a secret store, workload identity) is withdrawn with the separate process. A self-hosted instance has no store to delegate to. Protecting `ENCRYPTION_KEY` and the database is the operator's responsibility (`docs/SECURITY.md`).
 - **A restricted key is the recommended secret.** It holds only the permissions Platform uses, so a leak is narrower than a leak of the account's secret key. Its permissions follow what the adapter calls:
   - write on Checkout Sessions, Customers, Subscriptions, Subscription Schedules and the Customer Portal;
-  - read on Prices and on the account;
+  - read on Prices, on Invoices (a subscription is read with its latest invoice, #466) and on the account;
   - write on Webhook Endpoints, for the quick setup.
 
 ### 3. Quick setup: one key, Platform does the rest

@@ -55,6 +55,8 @@ export const STRIPE_PERMISSIONS = {
   subscriptionSchedules: 'subscription_schedules',
   customerPortal: 'customer_portal',
   coupons: 'coupons',
+  // Read only: a subscription is read with its latest invoice (#466).
+  invoices: 'invoices',
   webhookEndpoints: 'webhook_endpoints',
   // Used only by what needs them (#437), so never probed when the key is connected: writing
   // products and prices to publish the catalog, reading the tax settings before `provider_tax`.
