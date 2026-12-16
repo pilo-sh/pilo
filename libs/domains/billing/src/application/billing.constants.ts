@@ -216,3 +216,6 @@ export const IMPORTED_PRICE_REFUSALS = {
   CADENCE_TAKEN: 'PRICE_CADENCE_TAKEN',
   INVALID: 'PRICE_INVALID',
 } as const satisfies Record<string, CatalogEntryRefusal>;
+
+// The application of an in-memory configuration no test placed in one (testing.ts).
+export const IN_MEMORY_APPLICATION_ID = 'app_in_memory';

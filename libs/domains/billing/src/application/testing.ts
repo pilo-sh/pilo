@@ -1,5 +1,5 @@
 import { inMemoryPage, instantKey, type PageRequest } from '@pilo/pagination';
-import { DEFAULT_APPLICATION_ID } from '@pilo/database';
+import { IN_MEMORY_APPLICATION_ID } from './billing.constants.js';
 import type { SecretCipher } from '@pilo/encryption';
 import type { EnqueueOptions, JobDefinition, JobQueue } from '@pilo/jobs';
 import { BillingPurchase } from '../domain/billing-purchase.js';
@@ -131,7 +131,7 @@ export class InMemoryProviderConfigurations implements ProviderConfigurationRepo
       .filter((row) => row.key === key)
       .map((row) => ({
         configuration: ProviderConfiguration.restore(row),
-        applicationId: this.applications.get(row.id) ?? DEFAULT_APPLICATION_ID,
+        applicationId: this.applications.get(row.id) ?? IN_MEMORY_APPLICATION_ID,
       }));
   }
 
