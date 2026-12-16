@@ -1,4 +1,5 @@
 import { inMemoryPage, instantKey, type PageRequest } from '@pilo/pagination';
+import { IN_MEMORY_APPLICATION_ID } from './billing.constants.js';
 import type { SecretCipher } from '@pilo/encryption';
 import type { EnqueueOptions, JobDefinition, JobQueue } from '@pilo/jobs';
 import { BillingPurchase } from '../domain/billing-purchase.js';
@@ -107,6 +108,8 @@ import type {
 
 export class InMemoryProviderConfigurations implements ProviderConfigurationRepository {
   readonly rows: ProviderConfigurationState[] = [];
+  // The application of a configuration, by id; the default one when not set.
+  readonly applications = new Map<string, string>();
 
   async active() {
     const state = this.rows.find((row) => row.active);
@@ -121,6 +124,15 @@ export class InMemoryProviderConfigurations implements ProviderConfigurationRepo
   async findByKey(key: string) {
     const state = this.rows.find((row) => row.key === key);
     return state ? ProviderConfiguration.restore(state) : null;
+  }
+
+  async findPresented(key: string) {
+    return this.rows
+      .filter((row) => row.key === key)
+      .map((row) => ({
+        configuration: ProviderConfiguration.restore(row),
+        applicationId: this.applications.get(row.id) ?? IN_MEMORY_APPLICATION_ID,
+      }));
   }
 
   async activate(configuration: ProviderConfiguration, now: Date) {

@@ -1,6 +1,6 @@
 import { ListPastDueSubscriptions } from './application/list-past-due-subscriptions.js';
 import { Global, Module } from '@nestjs/common';
-import { DATABASE, type Database } from '@pilo/database';
+import { DATABASE, type Database, runInApplication } from '@pilo/database';
 import { GetAnalytics } from './application/get-analytics.js';
 import { ListOrganizationMrr } from './application/list-organization-mrr.js';
 import { ListSubscriptionDiscounts } from './application/list-subscription-discounts.js';
@@ -477,7 +477,15 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
         cipher: SecretCipher,
         events: WebhookEventRepository,
         queue: JobQueue,
-      ) => new ReceiveWebhook({ configurations, registry, cipher, events, queue }),
+      ) =>
+        new ReceiveWebhook({
+          configurations,
+          registry,
+          cipher,
+          events,
+          queue,
+          inApplication: (applicationId, work) => runInApplication(applicationId, work),
+        }),
       inject: [
         PROVIDER_CONFIGURATION_REPOSITORY,
         BILLING_PROVIDERS_REGISTRY,

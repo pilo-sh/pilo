@@ -114,6 +114,13 @@ export const billingProviderConfigurations = pgTable(
       using: sameApplication(table.applicationId),
       withCheck: sameApplication(table.applicationId),
     }),
+    // The configurations a provider's webhook names by their key, whatever their application:
+    // the call names no application, the signature then tells which one is meant (#464).
+    // Read only.
+    pgPolicy('billing_provider_configurations_presented', {
+      for: 'select',
+      using: sql`${table.key} = ${sql.raw(`current_setting('${TENANT_SETTING_NAMES.presentedConfigurationKey}', true)`)}`,
+    }),
   ],
 );
 

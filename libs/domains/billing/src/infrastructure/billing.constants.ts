@@ -55,6 +55,9 @@ export const BILLING_SETTINGS_ROW_ID = 1;
 export const TENANT_SETTING_NAMES = {
   organizationId: 'app.organization_id',
   crossTenant: 'app.cross_tenant',
+  // The configuration key a provider's call presents in its address (#464): set for that lookup
+  // alone, it shows the configurations of that key whatever their application. Read only.
+  presentedConfigurationKey: 'app.billing_configuration_key',
 } as const;
 export const CROSS_TENANT_VALUE = 'on';
 // Serializes one organization's sales (checkout, payment, purchase).

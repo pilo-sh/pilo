@@ -511,6 +511,46 @@ describe('webhook inbox', () => {
     ]);
   });
 
+  it("stores the event for the application whose configuration's secret verifies it", async () => {
+    const context = setup();
+    await context.configure.execute({
+      key: 'stripe-a',
+      provider: 'stripe',
+      apiSecret: 'sk_acme_a',
+      webhookSecret: 'whsec_a',
+    });
+    // Another application chose the same key: keys are unique within an application only.
+    const [mine] = context.configurations.rows;
+    if (!mine) throw new Error('configured');
+    context.configurations.rows.unshift({
+      ...mine,
+      id: 'bpc_other',
+      webhookSecret: 'enc(whsec_z)',
+    });
+    context.configurations.applications.set('bpc_other', 'app_other').set(mine.id, 'app_mine');
+    const scopes: string[] = [];
+    const receive = new ReceiveWebhook({
+      configurations: context.configurations,
+      registry: context.world,
+      cipher: new FakeCipher(),
+      events: context.events,
+      queue: context.queue,
+      clock,
+      inApplication: async (applicationId, work) => {
+        scopes.push(applicationId);
+        return work();
+      },
+    });
+    await expect(receive.execute(webhook('evt_1'))).resolves.toEqual({ duplicate: false });
+    expect(scopes).toEqual(['app_mine']);
+    expect(context.events.rows.map((row) => row.providerConfigurationId)).toEqual([mine.id]);
+    // Signed by neither: refused, stored nowhere.
+    await expect(receive.execute(webhook('evt_2', 'x', 'whsec_other'))).rejects.toThrow(
+      WebhookSignatureError,
+    );
+    expect(scopes).toEqual(['app_mine']);
+  });
+
   it('keeps receiving the events of a configuration the SaaS moved away from', async () => {
     const context = setup();
     await context.configure.execute({

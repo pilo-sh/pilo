@@ -63,6 +63,9 @@ export interface ProviderConfigurationRepository {
   findById(id: string): Promise<ProviderConfiguration | null>;
   // Active or not: an inactive configuration still receives its customers' events.
   findByKey(key: string): Promise<ProviderConfiguration | null>;
+  // The configurations a webhook's address names, whatever their application (#464): a key is
+  // unique within its application only, so several may answer. Read only.
+  findPresented(key: string): Promise<PresentedProviderConfiguration[]>;
   // Inserts the configuration as the active one; the previous one is deactivated, never deleted.
   activate(configuration: ProviderConfiguration, now: Date): Promise<'saved' | 'key_taken'>;
   // Every configuration, retired ones included, newest first.
@@ -970,6 +973,15 @@ export interface RetiredProviderConfiguration extends ProviderConfigurationView 
 
 // Lower-case header names, as Node.js gives them.
 export type WebhookHeaders = Record<string, string | string[] | undefined>;
+
+// A configuration found by the key a provider's call presents, with the application it belongs to.
+export interface PresentedProviderConfiguration {
+  configuration: ProviderConfiguration;
+  applicationId: string;
+}
+
+// Runs work for an application: its queries, and the jobs it queues, then belong to it.
+export type InApplication = <T>(applicationId: string, work: () => Promise<T>) => Promise<T>;
 
 export interface ReceiveWebhookInput {
   provider: string;
