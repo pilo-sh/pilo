@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ne } from 'drizzle-orm';
+import { and, count, desc, eq, ne, sql } from 'drizzle-orm';
 import {
   type Database,
   uniqueViolationConstraint,
@@ -6,11 +6,12 @@ import {
   withoutApplication,
 } from '@pilo/database';
 import type {
+  PresentedProviderConfiguration,
   ProviderConfigurationRepository,
   ProviderConfigurationUsage,
 } from '../application/billing.types.js';
 import { ProviderConfiguration } from '../domain/provider-configuration.js';
-import { BILLING_CONSTRAINTS } from './billing.constants.js';
+import { BILLING_CONSTRAINTS, TENANT_SETTING_NAMES } from './billing.constants.js';
 import {
   billingCheckouts,
   billingProviderConfigurations,
@@ -42,6 +43,23 @@ export class PostgresProviderConfigurationRepository implements ProviderConfigur
       .from(billingProviderConfigurations)
       .where(eq(billingProviderConfigurations.key, key));
     return row ? ProviderConfiguration.restore(withoutApplication(row)) : null;
+  }
+
+  async findPresented(key: string): Promise<PresentedProviderConfiguration[]> {
+    // The setting is local to this transaction: it never shows these rows to another query.
+    const rows = await this.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select set_config(${TENANT_SETTING_NAMES.presentedConfigurationKey}, ${key}, true)`,
+      );
+      return tx
+        .select()
+        .from(billingProviderConfigurations)
+        .where(eq(billingProviderConfigurations.key, key));
+    });
+    return rows.map((row) => ({
+      configuration: ProviderConfiguration.restore(withoutApplication(row)),
+      applicationId: row.applicationId,
+    }));
   }
 
   async activate(configuration: ProviderConfiguration, now: Date): Promise<'saved' | 'key_taken'> {

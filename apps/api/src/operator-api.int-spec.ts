@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
@@ -2492,5 +2492,89 @@ describe('operator API: a person as a whole (#411)', () => {
         `select id from security_audit_events e where e::text like '%secret-value@example.test%'`,
       ),
     ).toEqual([]);
+  });
+});
+
+// A Stripe event signed with a webhook secret, as Stripe sends it.
+const stripeCall = (key: string, id: string, secret: string) => {
+  const payload = JSON.stringify({
+    id,
+    object: 'event',
+    type: 'checkout.session.completed',
+    data: { object: { id: 'cs_test_1', object: 'checkout.session' } },
+  });
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex');
+  return http()
+    .post(`/v1/billing/webhooks/stripe/${key}`)
+    .set({
+      'content-type': 'application/json',
+      'stripe-signature': `t=${timestamp},v1=${signature}`,
+    })
+    .send(payload);
+};
+// A Stripe account connected to an application, with the webhook secret Stripe signs with.
+const connect = (application: string, id: string, key: string, webhookSecret: string) =>
+  database.query(
+    `insert into billing_provider_configurations
+       (id, application_id, key, provider, external_account_id, livemode, api_secret,
+        webhook_secret, active, created_at)
+     values ($1, $2, $3, 'stripe', $4, false, $5, $6, true, now())`,
+    [
+      id,
+      application,
+      key,
+      `acct_${id}`,
+      cipher.encrypt('sk_test_x'),
+      cipher.encrypt(webhookSecret),
+    ],
+  );
+const inbox = () =>
+  rows(
+    `select application_id, provider_configuration_id, external_event_id
+     from billing_webhook_events
+     where provider_configuration_id in ('bpc_percy', 'bpc_other', 'bpc_default')
+     order by external_event_id`,
+  );
+
+describe("an operated instance receives each application's payment webhooks (#464)", () => {
+  it("stores the event for the application whose account signed it, the default one's or not", async () => {
+    const percy = await created('webhook-percy');
+    const other = await created('webhook-other');
+    // Keys are unique within an application only: two applications chose the same one.
+    await connect(percy, 'bpc_percy', 'stripe-shared', 'whsec_percy');
+    await connect(other, 'bpc_other', 'stripe-shared', 'whsec_other');
+    await connect(DEFAULT_APPLICATION_ID, 'bpc_default', 'stripe-default', 'whsec_default');
+
+    await stripeCall('stripe-shared', 'evt_1', 'whsec_percy').expect(200);
+    await stripeCall('stripe-shared', 'evt_2', 'whsec_other').expect(200);
+    await stripeCall('stripe-default', 'evt_3', 'whsec_default').expect(200);
+    // A replay is acknowledged without effect.
+    await stripeCall('stripe-shared', 'evt_1', 'whsec_percy').expect(200);
+    expect(await inbox()).toEqual([
+      { application_id: percy, provider_configuration_id: 'bpc_percy', external_event_id: 'evt_1' },
+      { application_id: other, provider_configuration_id: 'bpc_other', external_event_id: 'evt_2' },
+      {
+        application_id: DEFAULT_APPLICATION_ID,
+        provider_configuration_id: 'bpc_default',
+        external_event_id: 'evt_3',
+      },
+    ]);
+    // Each event is processed for its own application.
+    const jobs = await rows(
+      `select data->>'piloApplicationId' as application from pgboss.job
+       where name = 'billing.process-webhook-event' and data->>'webhookEventId' in (
+         select id from billing_webhook_events
+         where provider_configuration_id in ('bpc_percy', 'bpc_other', 'bpc_default'))
+       order by created_on`,
+    );
+    expect(jobs.map((job) => job.application)).toEqual([percy, other, null]);
+
+    // Signed by no account of that key, or naming no key: refused as before, stored nowhere.
+    const forged = await stripeCall('stripe-shared', 'evt_4', 'whsec_default').expect(400);
+    expect(forged.body.code).toBe('WEBHOOK_SIGNATURE_INVALID');
+    const unknown = await stripeCall('stripe-unknown', 'evt_5', 'whsec_percy').expect(404);
+    expect(unknown.body.code).toBe('CONFIGURATION_NOT_FOUND');
+    expect(await inbox()).toHaveLength(3);
   });
 });

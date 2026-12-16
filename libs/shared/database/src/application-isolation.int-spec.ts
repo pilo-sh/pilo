@@ -16,8 +16,14 @@ describe('application isolation', () => {
   const APP_ROLE = 'pilo_application_isolation_test';
   const OTHER = 'app_50000000000000000000000000';
   // Tables whose rows open across applications, for reading only: a presented API key (#324),
-  // a person's own admin memberships (#326).
-  const ACROSS_APPLICATIONS = new Set(['admin_api_keys', 'admin_memberships', 'api_keys']);
+  // a person's own admin memberships (#326), the payment configurations a provider's webhook
+  // names by key (#464).
+  const ACROSS_APPLICATIONS = new Set([
+    'admin_api_keys',
+    'admin_memberships',
+    'api_keys',
+    'billing_provider_configurations',
+  ]);
   const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
   let owner: Pool;
 
