@@ -1025,6 +1025,7 @@
       "subscriptions": "Abonnements",
       "subscription_schedules": "Planifications d'abonnement",
       "coupons": "Coupons",
+      "invoices": "Factures",
       "customer_portal": "Portail client",
       "webhook_endpoints": "Endpoints de webhook",
       "products": "Produits",
