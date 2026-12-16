@@ -62,6 +62,14 @@ function publishOne(billing: StubBilling, priceId: string): StubPriceMapping | s
   return mapping;
 }
 
+// A failed event queued again: answered at once, still FAILED (#469).
+function retryWebhookEvent(billing: StubBilling, id: string): StubAnswer {
+  const event = billing.webhookEvents?.find((one) => one.id === id);
+  if (!event) return refusal(404, 'WEBHOOK_EVENT_NOT_FOUND');
+  if (event.status !== 'FAILED') return refusal(409, 'WEBHOOK_EVENT_NOT_FAILED');
+  return answer(202, event);
+}
+
 // The payments routes; undefined for any other.
 export function billingAnswer(
   billing: StubBilling,
@@ -69,6 +77,8 @@ export function billingAnswer(
   body: Record<string, unknown>,
   query: Record<string, string> = {},
 ): StubAnswer | undefined {
+  const retried = /^POST \/v1\/admin\/billing\/webhook-events\/([^/]+)\/retry$/.exec(route);
+  if (retried) return retryWebhookEvent(billing, decodeURIComponent(retried[1] ?? ''));
   switch (route) {
     case 'GET /v1/admin/billing/provider':
       return answer(200, {
@@ -91,7 +101,11 @@ export function billingAnswer(
     case 'GET /v1/admin/billing/prices':
       return answer(200, { items: billing.mappings });
     case 'GET /v1/admin/billing/webhook-events':
-      return answer(200, { items: [] });
+      return answer(200, {
+        items: (billing.webhookEvents ?? []).filter(
+          (event) => !query['status'] || event.status === query['status'],
+        ),
+      });
     case 'POST /v1/admin/billing/prices/publish': {
       const productId = typeof body['productId'] === 'string' ? body['productId'] : undefined;
       const counts = { published: 0, unchanged: 0, skipped: 0, failed: 0 };

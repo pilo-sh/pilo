@@ -173,6 +173,19 @@ export interface StubBilling {
   // the catalog's reason for CATALOG_ENTRY_REFUSED).
   providerProducts: StubProviderProduct[];
   importFailures: Record<string, { code: string; reason?: string }>;
+  // The provider's webhook events, newest first (the inbox, #469); absent: none.
+  webhookEvents?: StubWebhookEvent[];
+}
+
+export interface StubWebhookEvent {
+  id: string;
+  externalEventId: string;
+  type: string;
+  status: 'RECEIVED' | 'PROCESSED' | 'IGNORED' | 'FAILED';
+  attempts: number;
+  lastError: string | null;
+  receivedAt: string;
+  processedAt: string | null;
 }
 
 export interface BackendsOptions {

@@ -2,7 +2,12 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { CATALOG_QUERY_KEY } from '@/pages/catalog/catalog.constants';
 import { del, get, post, put } from '@/lib/api';
 import { queryClient } from '@/lib/query-client.constants';
-import { BILLING_API, BILLING_QUERY_KEYS, PROVIDER_CATALOG_PAGE_SIZE } from './payments.constants';
+import {
+  BILLING_API,
+  BILLING_QUERY_KEYS,
+  PROVIDER_CATALOG_PAGE_SIZE,
+  WEBHOOK_RETRY_REFRESH_MS,
+} from './payments.constants';
 import type {
   BillingProvider,
   BillingProviderInput,
@@ -132,6 +137,24 @@ export function useWebhookEvents(status?: WebhookEventStatus) {
     queryKey: [...BILLING_QUERY_KEYS.webhookEvents, status ?? 'ALL'],
     queryFn: () =>
       get<ItemsAnswer<WebhookEvent>>(BILLING_API.webhookEvents, { status }).then((a) => a.items),
+  });
+}
+
+function refreshWebhookEvents() {
+  return queryClient.invalidateQueries({ queryKey: BILLING_QUERY_KEYS.webhookEvents });
+}
+
+// Queues a failed event again (#469). The API answers at once with the event still FAILED; the
+// inbox is read again a moment later, when the worker has handled it. A refusal (gone, or no
+// longer failed) reads it at once.
+export function useRetryWebhookEvent() {
+  return useMutation({
+    mutationFn: (id: string) =>
+      post<WebhookEvent>(`${BILLING_API.webhookEvents}/${encodeURIComponent(id)}/retry`),
+    onSuccess: () => {
+      setTimeout(() => void refreshWebhookEvents(), WEBHOOK_RETRY_REFRESH_MS);
+    },
+    onError: () => refreshWebhookEvents(),
   });
 }
 
