@@ -127,6 +127,8 @@ export const EXTERNAL_PRICE_ID_MAX_LENGTH = 255;
 
 // The webhook inbox answers its 100 most recent events.
 export const WEBHOOK_EVENTS_PAGE = 100;
+// How long after a retry is accepted the inbox is read again: the worker handles it meanwhile.
+export const WEBHOOK_RETRY_REFRESH_MS = 3_000;
 export const WEBHOOK_EVENT_FILTERS: readonly WebhookEventFilter[] = [
   'ALL',
   'FAILED',

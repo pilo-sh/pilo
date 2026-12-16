@@ -305,6 +305,8 @@
     "promotionCodeTaken": "Ce code est déjà pris, majuscules ou non (un code archivé garde le sien). Choisissez-en un autre.",
     "salesExportTooLarge": "Plus de 10 000 lignes : resserrez les dates.",
     "checkoutLinkNotFound": "Ce lien de paiement n’existe plus.",
+    "webhookEventNotFound": "Cet événement n’existe plus.",
+    "webhookEventNotFailed": "Cet événement n’est pas ou plus en échec : seul un événement en échec peut être réessayé.",
     "checkoutLinkArchived": "Ce lien de paiement est archivé : il ne peut plus changer.",
     "promotionCodeUnsuited": "Ce code ne convient pas à ce prix (produit non couvert, devise différente, code expiré ou épuisé).",
     "earlyAccessRequestNotFound": "Cette inscription n’existe plus.",
@@ -943,7 +945,7 @@
     },
     "webhooks": {
       "failedTitle": "{count} événement en échec | {count} événements en échec",
-      "failedLead": "Ils sont relancés automatiquement, à intervalles croissants. S’ils échouent encore, vérifiez les liens de prix et l’adaptateur.",
+      "failedLead": "Ils sont relancés automatiquement, à intervalles croissants. S’ils échouent encore, vérifiez les liens de prix et l’adaptateur, puis réessayez-les.",
       "filter": "Afficher les événements",
       "statuses": {
         "ALL": "Tous",
@@ -959,7 +961,10 @@
       "lastError": "Dernière erreur",
       "empty": "Aucun événement reçu pour l’instant.",
       "emptyFilter": "Aucun événement avec ce statut.",
-      "note": "Les 100 événements les plus récents. Leur contenu n’est pas conservé, et un événement ne peut pas être rejoué d’ici.",
+      "note": "Les 100 événements les plus récents. Leur contenu n’est pas conservé. Un événement en échec peut être réessayé : la liste se met à jour une fois qu’il est traité.",
+      "retry": "Réessayer",
+      "retried": "Relancé",
+      "retryLabel": "Réessayer {event}",
       "state": {
         "FAILED": "En échec",
         "RECEIVED": "Reçu",

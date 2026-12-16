@@ -305,6 +305,8 @@
     "promotionCodeTaken": "This code is already taken, whatever its case (archived codes keep theirs). Choose another.",
     "salesExportTooLarge": "More than 10,000 rows: narrow the dates.",
     "checkoutLinkNotFound": "This checkout link no longer exists.",
+    "webhookEventNotFound": "This event no longer exists.",
+    "webhookEventNotFailed": "This event has not failed, or is no longer failing: only a failed event can be retried.",
     "checkoutLinkArchived": "This checkout link is archived: it can no longer change.",
     "promotionCodeUnsuited": "This code doesn’t suit this price (product not covered, other currency, code expired or used up).",
     "earlyAccessRequestNotFound": "This request no longer exists.",
@@ -943,7 +945,7 @@
     },
     "webhooks": {
       "failedTitle": "{count} event failed | {count} events failed",
-      "failedLead": "They are retried automatically, with growing delays. If they keep failing, check the price links and the adapter.",
+      "failedLead": "They are retried automatically, with growing delays. If they keep failing, check the price links and the adapter, then retry them.",
       "filter": "Show events",
       "statuses": {
         "ALL": "All",
@@ -959,7 +961,10 @@
       "lastError": "Last error",
       "empty": "No event received yet.",
       "emptyFilter": "No event with this status.",
-      "note": "The 100 most recent events. Event contents are not kept, and an event cannot be replayed from here.",
+      "note": "The 100 most recent events. Event contents are not kept. A failed event can be retried: the list updates once it is handled.",
+      "retry": "Retry",
+      "retried": "Retried",
+      "retryLabel": "Retry {event}",
       "state": {
         "FAILED": "Failed",
         "RECEIVED": "Received",
