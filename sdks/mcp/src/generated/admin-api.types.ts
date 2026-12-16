@@ -1560,6 +1560,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/billing/webhook-events/{webhookEventId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Process a failed inbox event again
+         * @description Once the cause of a failure is fixed (a permission of the provider's key, a price mapping…), queues the event's processing again. Processing re-reads the provider's state, so a replay is safe. A resend from the provider's dashboard does the same. Only a `FAILED` event can be retried (`WEBHOOK_EVENT_NOT_FAILED`); the answer is the event as it stands, its outcome shows in the inbox.
+         */
+        post: operations["BillingAdminController_retryWebhookEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/sales/checkouts": {
         parameters: {
             query?: never;
@@ -14737,6 +14757,115 @@ export interface operations {
             };
             /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    BillingAdminController_retryWebhookEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webhookEventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        providerConfigurationId: string;
+                        externalEventId: string;
+                        /** @description The provider's event name. */
+                        type: string;
+                        /** @description Pilo's meaning of the event; null when Pilo has nothing to do. */
+                        kind: ("CHECKOUT_UPDATED" | "CHECKOUT_PAYMENT_FAILED" | "SUBSCRIPTION_UPDATED") | null;
+                        externalObjectId: string | null;
+                        /** @enum {string} */
+                        status: "RECEIVED" | "PROCESSED" | "IGNORED" | "FAILED";
+                        attempts: number;
+                        lastError: string | null;
+                        /** Format: date-time */
+                        receivedAt: string;
+                        processedAt: string | null;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
