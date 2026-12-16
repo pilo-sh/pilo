@@ -10,6 +10,8 @@ import {
   ProviderCredentialsRejectedError,
   ProviderPriceNotFoundError,
   UnknownProviderError,
+  WebhookEventNotFailedError,
+  WebhookEventNotFoundError,
   WebhookSignatureError,
   WebhookUrlRejectedError,
 } from '../domain/errors.js';
@@ -30,6 +32,7 @@ import { ProcessWebhookEvent } from './process-webhook-event.js';
 import { ProviderAccess } from './provider-access.js';
 import { PutPriceMapping } from './put-price-mapping.js';
 import { ReceiveWebhook } from './receive-webhook.js';
+import { RetryWebhookEvent } from './retry-webhook-event.js';
 import {
   FakeCipher,
   FakeProviderWorld,
@@ -509,6 +512,60 @@ describe('webhook inbox', () => {
         data: { webhookEventId: context.events.rows[0]?.id },
       },
     ]);
+  });
+
+  it('queues a resent event again only while its processing failed (#469)', async () => {
+    const context = setup();
+    await context.configure.execute({
+      key: 'stripe-a',
+      provider: 'stripe',
+      apiSecret: 'sk_acme_a',
+      webhookSecret: 'whsec_a',
+    });
+    await context.receive.execute(webhook('evt_1'));
+    const [stored] = context.events.rows;
+    if (!stored) throw new Error('stored');
+    const job = { name: 'billing.process-webhook-event', data: { webhookEventId: stored.id } };
+    // Still queued: the resend changes nothing.
+    await expect(context.receive.execute(webhook('evt_1'))).resolves.toEqual({ duplicate: true });
+    expect(context.queue.jobs).toEqual([job]);
+    // Failed (a permission was missing), then resent from the provider once it is fixed.
+    context.events.rows[0] = { ...stored, status: 'FAILED', attempts: 8, lastError: 'denied' };
+    await expect(context.receive.execute(webhook('evt_1'))).resolves.toEqual({ duplicate: true });
+    expect(context.queue.jobs).toEqual([job, job]);
+    expect(context.events.rows).toHaveLength(1);
+    // Processed: nothing left to do.
+    context.events.rows[0] = { ...stored, status: 'PROCESSED' };
+    await context.receive.execute(webhook('evt_1'));
+    expect(context.queue.jobs).toEqual([job, job]);
+  });
+
+  it('lets the admin queue a failed event again, and only a failed one (#469)', async () => {
+    const context = setup();
+    await context.configure.execute({
+      key: 'stripe-a',
+      provider: 'stripe',
+      apiSecret: 'sk_acme_a',
+      webhookSecret: 'whsec_a',
+    });
+    await context.receive.execute(webhook('evt_1'));
+    const [stored] = context.events.rows;
+    if (!stored) throw new Error('stored');
+    const retry = new RetryWebhookEvent({ events: context.events, queue: context.queue });
+    await expect(retry.execute({ webhookEventId: 'bwe_unknown' })).rejects.toThrow(
+      WebhookEventNotFoundError,
+    );
+    await expect(retry.execute({ webhookEventId: stored.id })).rejects.toThrow(
+      WebhookEventNotFailedError,
+    );
+    context.events.rows[0] = { ...stored, status: 'FAILED', attempts: 8, lastError: 'denied' };
+    const event = await retry.execute({ webhookEventId: stored.id });
+    expect(event.id).toBe(stored.id);
+    expect(context.queue.jobs.at(-1)).toEqual({
+      name: 'billing.process-webhook-event',
+      data: { webhookEventId: stored.id },
+    });
+    expect(context.queue.jobs).toHaveLength(2);
   });
 
   it("stores the event for the application whose configuration's secret verifies it", async () => {
