@@ -289,6 +289,15 @@ export class InMemoryWebhookEvents implements WebhookEventRepository {
     return state ? WebhookEvent.restore(state) : null;
   }
 
+  async findByExternalId(providerConfigurationId: string, externalEventId: string) {
+    const state = this.rows.find(
+      (row) =>
+        row.providerConfigurationId === providerConfigurationId &&
+        row.externalEventId === externalEventId,
+    );
+    return state ? WebhookEvent.restore(state) : null;
+  }
+
   async save(event: WebhookEvent) {
     const state = event.toState();
     this.rows.splice(

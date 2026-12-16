@@ -83,6 +83,7 @@ import { ListPriceMappings } from './application/list-price-mappings.js';
 import { Discounts } from './application/discounts.js';
 import { DiscountsAdminController } from './presentation/http/discounts-admin.controller.js';
 import { ListWebhookEvents } from './application/list-webhook-events.js';
+import { RetryWebhookEvent } from './application/retry-webhook-event.js';
 import { ProviderAccess } from './application/provider-access.js';
 import { PutPriceMapping } from './application/put-price-mapping.js';
 import { ReceiveWebhook } from './application/receive-webhook.js';
@@ -468,6 +469,12 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
       provide: ListWebhookEvents,
       useFactory: (events: WebhookEventRepository) => new ListWebhookEvents(events),
       inject: [WEBHOOK_EVENT_REPOSITORY],
+    },
+    {
+      provide: RetryWebhookEvent,
+      useFactory: (events: WebhookEventRepository, queue: JobQueue) =>
+        new RetryWebhookEvent({ events, queue }),
+      inject: [WEBHOOK_EVENT_REPOSITORY, JOB_QUEUE],
     },
     {
       provide: ReceiveWebhook,

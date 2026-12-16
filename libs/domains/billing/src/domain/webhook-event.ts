@@ -54,6 +54,11 @@ export class WebhookEvent {
     return this.state.externalObjectId;
   }
 
+  // Its processing failed: once the cause is fixed, it may be processed again (#469).
+  get isFailed(): boolean {
+    return this.state.status === 'FAILED';
+  }
+
   get isDone(): boolean {
     return this.state.status === 'PROCESSED' || this.state.status === 'IGNORED';
   }

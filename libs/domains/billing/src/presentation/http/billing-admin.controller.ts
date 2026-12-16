@@ -29,8 +29,13 @@ import { GetBillingSettings } from '../../application/get-billing-settings.js';
 import { ListPriceMappings } from '../../application/list-price-mappings.js';
 import { ListWebhookEvents } from '../../application/list-webhook-events.js';
 import { PutPriceMapping } from '../../application/put-price-mapping.js';
+import { RetryWebhookEvent } from '../../application/retry-webhook-event.js';
 import { UpdateBillingSettings } from '../../application/update-billing-settings.js';
-import { CATALOG_PRICE_ID_EXAMPLE, CONFIGURATION_ID_EXAMPLE } from './billing.constants.js';
+import {
+  CATALOG_PRICE_ID_EXAMPLE,
+  CONFIGURATION_ID_EXAMPLE,
+  WEBHOOK_EVENT_ID_EXAMPLE,
+} from './billing.constants.js';
 import {
   toBillingHttpError,
   toBillingSettingsResponse,
@@ -54,6 +59,7 @@ import {
   PUT_PRICE_MAPPING_OPENAPI,
   putPriceMappingSchema,
   WEBHOOK_EVENT_LIST_OPENAPI,
+  WEBHOOK_EVENT_RESPONSE_OPENAPI,
   webhookEventsQuerySchema,
 } from './billing.schemas.js';
 import type {
@@ -83,6 +89,7 @@ export class BillingAdminController {
     @Inject(DeletePriceMapping) private readonly deleteMapping: DeletePriceMapping,
     @Inject(ListPriceMappings) private readonly listMappings: ListPriceMappings,
     @Inject(ListWebhookEvents) private readonly listEvents: ListWebhookEvents,
+    @Inject(RetryWebhookEvent) private readonly retryEvent: RetryWebhookEvent,
     @Inject(DisconnectBillingProvider) private readonly disconnect: DisconnectBillingProvider,
     @Inject(ListProviderConfigurations)
     private readonly listConfigurations: ListProviderConfigurations,
@@ -242,5 +249,25 @@ export class BillingAdminController {
     @Query(new ZodValidationPipe(webhookEventsQuerySchema)) query: WebhookEventsQuery,
   ): Promise<{ items: WebhookEventResponse[] }> {
     return { items: (await this.listEvents.execute(query)).map(toWebhookEventResponse) };
+  }
+
+  @Post('webhook-events/:webhookEventId/retry')
+  @HttpCode(202)
+  @ApiOperation({
+    summary: 'Process a failed inbox event again',
+    description:
+      "Once the cause of a failure is fixed (a permission of the provider's key, a price mapping…), queues the event's processing again. Processing re-reads the provider's state, so a replay is safe. A resend from the provider's dashboard does the same. Only a `FAILED` event can be retried (`WEBHOOK_EVENT_NOT_FAILED`); the answer is the event as it stands, its outcome shows in the inbox.",
+  })
+  @ApiParam({ name: 'webhookEventId', type: String, example: WEBHOOK_EVENT_ID_EXAMPLE })
+  @ApiResponse({ status: 202, schema: WEBHOOK_EVENT_RESPONSE_OPENAPI })
+  @ApiErrorResponses(401, 404, 409)
+  async retryWebhookEvent(
+    @Param('webhookEventId') webhookEventId: string,
+  ): Promise<WebhookEventResponse> {
+    try {
+      return toWebhookEventResponse(await this.retryEvent.execute({ webhookEventId }));
+    } catch (error) {
+      throw toBillingHttpError(error);
+    }
   }
 }

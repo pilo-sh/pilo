@@ -470,6 +470,7 @@ Invariants :
 4. Un retry ne produit aucun effet supplémentaire : chaque effet sur le catalogue est idempotent (par checkout, par abonnement et période, par remboursement).
 5. Le catalogue n'est modifié qu'après un état financier confirmé.
 6. Un traitement en échec est réessayé avec un délai croissant ; l'inbox garde l'historique et explique pourquoi un abonnement du catalogue est dans tel état.
+7. Une fois la cause d'un échec corrigée (permission de la clé, correspondance de prix…), l'événement `FAILED` est traité à nouveau : un renvoi depuis le tableau de bord du prestataire le remet en file, et l'admin peut le relancer lui-même (`POST /v1/admin/billing/webhook-events/{id}/retry`) quand le prestataire ne le renvoie plus (#469). Le traitement relit l'état du prestataire : rejouer est sûr.
 
 - Les événements inconnus ou inutiles sont `IGNORED`, pas en erreur.
 - **Rétention** : l'inbox ne conserve **aucun payload** du prestataire, seulement l'id de l'événement, son type, l'id de l'objet concerné et l'état du traitement. Le traitement relit l'état courant chez le prestataire, qui reste la source de ses données (e-mails, adresses, moyens de paiement, factures). Si un payload devait un jour être conservé (rejeu, audit), ce serait pour une durée bornée et configurable, jamais en archive permanente.
@@ -555,7 +556,7 @@ GET|POST /v1/admin/billing/discounts · GET|PATCH …/discounts/{id} · POST …
 POST /v1/admin/billing/discounts/{id}/codes · PATCH …/promotion-codes/{id} · POST …/promotion-codes/{id}/archive
 GET|POST /v1/admin/billing/checkout-links · GET|PATCH …/checkout-links/{id} · POST …/checkout-links/{id}/archive
 GET  /v1/admin/organizations/{id}/billing
-GET  /v1/admin/billing/webhook-events?status=FAILED
+GET  /v1/admin/billing/webhook-events?status=FAILED · POST …/webhook-events/{id}/retry
 POST /v1/admin/billing/payments/{id}/refund   { amount? }
 ```
 
@@ -610,8 +611,11 @@ PUT  /v1/admin/billing/provider { provider: "stripe", apiSecret, publicBaseUrl }
 PUT  /v1/admin/billing/prices/{catalogPriceId} { externalPriceId }
      → 422 PRICE_MISMATCH { details.fields, details.differences[{ field, catalog, provider }] } · 422 PROVIDER_PRICE_NOT_FOUND · 404 PRICE_NOT_FOUND
 POST /v1/billing/webhooks/stripe/stripe-main   (en-tête Stripe-Signature, corps brut)
-     → 200 { received: true } (aussi pour un renvoi) · 400 WEBHOOK_SIGNATURE_INVALID · 404 CONFIGURATION_NOT_FOUND
+     → 200 { received: true } (aussi pour un renvoi, remis en file si l'événement est FAILED)
+       · 400 WEBHOOK_SIGNATURE_INVALID · 404 CONFIGURATION_NOT_FOUND
 GET  /v1/admin/billing/webhook-events?status=FAILED
+POST /v1/admin/billing/webhook-events/{id}/retry
+     → 202 l'événement · 404 WEBHOOK_EVENT_NOT_FOUND · 409 WEBHOOK_EVENT_NOT_FAILED
 ```
 
 - Une panne du prestataire donne 502 `PROVIDER_UNAVAILABLE` avec seulement le type d'erreur du prestataire : son message ne sort jamais de l'adapter.
