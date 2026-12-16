@@ -9,6 +9,7 @@ import {
   PAYMENT_PERMISSION_ACCESS,
   PAYMENT_SECRET_MAX_LENGTH,
   BILLING_URL_MAX_LENGTH,
+  WEBHOOK_PATH_PREFIX,
 } from './payments.constants';
 import type {
   CatalogMarketSummary,
@@ -26,10 +27,12 @@ export function billingProviderName(provider: string | null | undefined): string
   return provider ? (BILLING_PROVIDER_NAMES[provider] ?? provider) : '';
 }
 
-// Where a connection receives its provider's events: on the instance's own address, the one the
-// console is served from.
-export function paymentWebhookUrl(path: string): string {
-  return `${window.location.origin}${path}`;
+// The base a webhook address was registered under (the API's public address, #459): what comes
+// before its path. Never this console's origin, which may be another host than the API's.
+export function webhookBase(url: string | null | undefined): string {
+  if (!url) return '';
+  const at = url.indexOf(WEBHOOK_PATH_PREFIX);
+  return at > 0 ? url.slice(0, at) : '';
 }
 
 // « 12 subscriptions · 1 checkout »: what still uses a connection, the parts at zero left out.

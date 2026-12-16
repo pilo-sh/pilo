@@ -12,6 +12,9 @@ export interface BillingProvider {
   id: string | null;
   key: string | null;
   webhookPath: string | null;
+  // The full address registered at the provider; null when the endpoint was made by hand, or
+  // for a connection made before the API kept it (#459).
+  webhookUrl: string | null;
   provider: string | null;
   mode: BillingProviderMode | null;
   externalAccountId: string | null;
@@ -41,6 +44,7 @@ export interface PaymentConnection {
   key: string;
   status: PaymentConnectionStatus;
   webhookPath: string;
+  webhookUrl: string | null;
   provider: string;
   externalAccountId: string;
   accountName: string | null;

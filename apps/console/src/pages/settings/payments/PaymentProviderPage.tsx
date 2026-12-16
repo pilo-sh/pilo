@@ -8,7 +8,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@shadcnstack/react/components/card';
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
@@ -24,7 +23,8 @@ import { ConnectSheet } from './ConnectSheet';
 import { PaymentConnections } from './PaymentConnections';
 import { PaymentsLayout } from './PaymentsLayout';
 import { BILLING_PROVIDER_NAMES } from './payments.constants';
-import { billingProviderName, paymentWebhookUrl } from './payments.helpers';
+import { billingProviderName } from './payments.helpers';
+import { WebhookAddress } from './WebhookAddress';
 import {
   useBillingProvider,
   useDisconnectProvider,
@@ -102,16 +102,11 @@ export function PaymentProviderPage({ sheet }: { sheet?: 'connect' }) {
           </AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-2">
             <p>{t('payments.retire.leftLead', { provider: billingProviderName(left.provider) })}</p>
-            <span className="flex max-w-full items-center gap-1 rounded-control border border-border bg-card py-0.5 pr-0.5 pl-2">
-              <code className="min-w-0 font-mono text-xs break-all text-foreground">
-                {paymentWebhookUrl(left.webhookPath)}
-              </code>
-              <CopyButton
-                value={paymentWebhookUrl(left.webhookPath)}
-                label={t('payments.copy')}
-                copiedLabel={t('payments.copied')}
-                variant="ghost"
-                size="sm"
+            <span className="max-w-full rounded-control border border-border bg-card py-0.5 pr-0.5 pl-2 text-foreground">
+              <WebhookAddress
+                url={left.webhookUrl}
+                path={left.webhookPath}
+                provider={billingProviderName(left.provider)}
               />
             </span>
           </AlertDescription>
@@ -174,7 +169,6 @@ function ConnectedCard({ current, provider }: { current: BillingProvider; provid
   const disconnect = useDisconnectProvider();
   const [disconnecting, setDisconnecting] = useState(false);
   const name = billingProviderName(provider);
-  const webhookUrl = current.webhookPath ? paymentWebhookUrl(current.webhookPath) : '';
 
   const facts = [
     ...(current.externalAccountId
@@ -211,21 +205,12 @@ function ConnectedCard({ current, provider }: { current: BillingProvider; provid
         ]
       : []),
     // An endpoint made by hand must point here; a created one is shown to check it.
-    ...(webhookUrl
+    ...(current.webhookPath
       ? [
           {
             label: t('payments.webhook'),
             value: (
-              <span className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 font-mono text-xs break-all">{webhookUrl}</span>
-                <CopyButton
-                  value={webhookUrl}
-                  label={t('payments.copy')}
-                  copiedLabel={t('payments.copied')}
-                  variant="ghost"
-                  size="sm"
-                />
-              </span>
+              <WebhookAddress url={current.webhookUrl} path={current.webhookPath} provider={name} />
             ),
           },
         ]

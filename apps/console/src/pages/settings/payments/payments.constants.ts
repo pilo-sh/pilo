@@ -59,6 +59,9 @@ export const PAYMENT_TABS: readonly { id: PaymentTabId; route: RouteName }[] = [
 // its id. The keys are the providers Platform ships with.
 export const BILLING_PROVIDER_NAMES: Readonly<Record<string, string>> = { stripe: 'Stripe' };
 
+// Where the webhook path starts in a webhook address (apps/api, /v1/billing/webhooks/{provider}/{key}).
+export const WEBHOOK_PATH_PREFIX = '/v1/billing/webhooks/';
+
 export const PAYMENT_SECRET_MAX_LENGTH = 500;
 export const PAYMENT_BASE_URL_MAX_LENGTH = 500;
 
