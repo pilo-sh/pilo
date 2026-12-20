@@ -305,6 +305,8 @@
     "promotionCodeTaken": "This code is already taken, whatever its case (archived codes keep theirs). Choose another.",
     "salesExportTooLarge": "More than 10,000 rows: narrow the dates.",
     "checkoutLinkNotFound": "This checkout link no longer exists.",
+    "logoFormatUnsupported": "Use a PNG, JPEG or WebP image (SVG isn’t accepted).",
+    "logoTooLarge": "This image is over 256 KB: use a smaller one.",
     "webhookEventNotFound": "This event no longer exists.",
     "webhookEventNotFailed": "This event has not failed, or is no longer failing: only a failed event can be retried.",
     "checkoutLinkArchived": "This checkout link is archived: it can no longer change.",

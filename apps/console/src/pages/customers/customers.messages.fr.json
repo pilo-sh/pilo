@@ -117,6 +117,15 @@
       }
     },
     "organization": {
+      "logo": {
+        "menu": "Logo de l’organisation",
+        "add": "Envoyer un logo",
+        "change": "Changer le logo",
+        "remove": "Retirer le logo",
+        "file": "Image du logo",
+        "removeTitle": "Retirer ce logo ?",
+        "removeLead": "L’organisation affiche de nouveau ses initiales, dans la console et dans votre application."
+      },
       "tabs": "Pages de l’organisation",
       "overview": "Aperçu",
       "since": "Cliente depuis le {date}",

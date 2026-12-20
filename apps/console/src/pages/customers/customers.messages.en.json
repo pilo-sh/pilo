@@ -117,6 +117,15 @@
       }
     },
     "organization": {
+      "logo": {
+        "menu": "Organization logo",
+        "add": "Upload a logo",
+        "change": "Change the logo",
+        "remove": "Remove the logo",
+        "file": "Logo image",
+        "removeTitle": "Remove this logo?",
+        "removeLead": "The organization shows its initials again, in the console and in your app."
+      },
       "tabs": "Organization pages",
       "overview": "Overview",
       "since": "Customer since {date}",

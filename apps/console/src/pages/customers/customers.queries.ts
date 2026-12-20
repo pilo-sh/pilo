@@ -7,7 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { del, get, patch, post } from '@/lib/api';
+import { del, get, patch, post, put } from '@/lib/api';
 import {
   CUSTOMERS_API,
   CUSTOMERS_KEYS,
@@ -368,5 +368,33 @@ export function useGrantCredits(organizationId: string) {
         queryKey: [...CUSTOMERS_KEYS.organization(organizationId), 'ledger'],
       });
     },
+  });
+}
+
+// Sets or removes an organization's logo (ADR-026). Everything that shows it reads again: its own
+// reads, the organizations list and the accounts' memberships.
+function useLogoRefresh() {
+  const client = useQueryClient();
+  return (organizationId: string) =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.organization(organizationId) }),
+      client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.organizations }),
+      client.invalidateQueries({ queryKey: ['customers', 'account'] }),
+    ]);
+}
+
+export function useUploadOrganizationLogo(organizationId: string) {
+  const refresh = useLogoRefresh();
+  return useMutation({
+    mutationFn: (image: File) => put<void>(`${organizationPath(organizationId)}/logo`, image),
+    onSuccess: () => refresh(organizationId),
+  });
+}
+
+export function useRemoveOrganizationLogo(organizationId: string) {
+  const refresh = useLogoRefresh();
+  return useMutation({
+    mutationFn: () => del<void>(`${organizationPath(organizationId)}/logo`),
+    onSuccess: () => refresh(organizationId),
   });
 }

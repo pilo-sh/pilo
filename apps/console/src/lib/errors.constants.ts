@@ -41,6 +41,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   EARLY_ACCESS_REQUEST_NOT_FOUND: 'errors.earlyAccessRequestNotFound',
   EARLY_ACCESS_SIGN_UP_URL_MISSING: 'errors.earlyAccessSignUpMissing',
   CHECKOUT_LINK_NOT_FOUND: 'errors.checkoutLinkNotFound',
+  LOGO_FORMAT_UNSUPPORTED: 'errors.logoFormatUnsupported',
+  PAYLOAD_TOO_LARGE: 'errors.logoTooLarge',
   WEBHOOK_EVENT_NOT_FOUND: 'errors.webhookEventNotFound',
   WEBHOOK_EVENT_NOT_FAILED: 'errors.webhookEventNotFailed',
   CHECKOUT_LINK_ARCHIVED: 'errors.checkoutLinkArchived',
