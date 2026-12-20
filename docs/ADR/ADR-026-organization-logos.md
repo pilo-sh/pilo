@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed with Issue #477. Builds on ADR-013 (audiences), ADR-015 (one image, every instance upgraded in place) and the row level security of #324. Adds no infrastructure service.
+Accepted with Issue #477. Builds on ADR-013 (audiences), ADR-015 (one image, every instance upgraded in place) and the row level security of #324. Adds no infrastructure service.
 
 ## Context
 
