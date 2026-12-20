@@ -32,6 +32,10 @@ export const STUB_BILLING_NOW = '2026-12-10T12:00:00.000Z';
 // The scopes a key may never hold (docs/API.md), and the audit log's page size in the stub.
 export const STUB_KEY_FORBIDDEN_SCOPE = /^admin\.(admins|admin-keys)\.|^admin\.api-keys\.manage$/;
 export const STUB_AUDIT_PAGE_SIZE = 2;
+// What the stub takes as an organization's logo (ADR-026), and where it serves an uploaded one.
+export const STUB_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+export const STUB_LOGO_MAX_BYTES = 256 * 1024;
+export const STUB_LOGO_PATH = '/v1/organization-logos/';
 
 // How many of the provider's products a page of its catalog lists.
 export const STUB_PROVIDER_PAGE_SIZE = 2;

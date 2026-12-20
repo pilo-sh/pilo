@@ -22,6 +22,11 @@ export const CUSTOMERS_API = {
   catalogMarkets: '/v1/admin/catalog/markets',
 } as const;
 
+// What the API takes as an organization's logo (ADR-026): checked before sending, the API says
+// the same (LOGO_FORMAT_UNSUPPORTED, PAYLOAD_TOO_LARGE).
+export const LOGO_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
+export const LOGO_MAX_BYTES = 256 * 1024;
+
 // Query keys: every read of an organization starts with its id, so a write refreshes them together.
 export const CUSTOMERS_KEYS = {
   accounts: ['customers', 'accounts'] as const,

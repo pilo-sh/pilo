@@ -254,7 +254,13 @@ function AccountOrganizations({ account }: { account: CustomerAccount }) {
                 key={organization.id}
                 className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0"
               >
-                <EntityAvatar seed={organization.id} label={title} shape="square" size="sm" />
+                <EntityAvatar
+                  seed={organization.id}
+                  label={title}
+                  imageUrl={organization.logoUrl}
+                  shape="square"
+                  size="sm"
+                />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <Link
                     to={routePath('customerOrganization', { organization: organization.id })}

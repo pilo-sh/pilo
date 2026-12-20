@@ -8,7 +8,6 @@ import { routePath } from '@/app/routes';
 import { BrandMark } from '@/components/patterns/BrandMark';
 import { DetailsList } from '@/components/patterns/DetailsList';
 import { EmptyState } from '@/components/patterns/EmptyState';
-import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { PageTabs } from '@/components/patterns/PageTabs';
 import type { DetailItem } from '@/components/patterns/patterns.types';
@@ -18,6 +17,7 @@ import type { ConsoleLocale, Translate } from '@/i18n/i18n.types';
 import { errorKey } from '@/lib/errors';
 import { formatDate, formatNumber } from '@/lib/format';
 import { COMMERCE_STATUS_TONES } from './customers.constants';
+import { OrganizationLogo, OrganizationLogoError, useOrganizationLogo } from './OrganizationLogo';
 import {
   formatCredits,
   isNotFound,
@@ -50,6 +50,7 @@ export function OrganizationFrame({
     ? { name: organization.name, ownerEmail: organization.owner?.email ?? null }
     : undefined;
   const missing = summary.data === null || isNotFound(error);
+  const logo = useOrganizationLogo(id);
 
   return (
     <div className="@container mx-auto flex w-full max-w-[1280px] flex-col gap-7 px-4 pt-6 pb-16 md:px-8 lg:pt-8">
@@ -79,12 +80,11 @@ export function OrganizationFrame({
           <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
             <div className="flex min-w-0 flex-1 basis-80 items-center gap-4">
               {ref ? (
-                <EntityAvatar
-                  seed={id}
+                <OrganizationLogo
+                  id={id}
                   label={organizationTitle(t, ref)}
-                  shape="square"
-                  size="lg"
-                  className="rounded-lg"
+                  logoUrl={organization?.logoUrl ?? null}
+                  control={logo}
                 />
               ) : (
                 <Skeleton className="size-11 shrink-0 rounded-lg" />
@@ -121,6 +121,7 @@ export function OrganizationFrame({
             </div>
             {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
           </header>
+          <OrganizationLogoError control={logo} />
 
           {summary.isError ? (
             <ErrorAlert error={summary.error} onRetry={() => void summary.refetch()} />

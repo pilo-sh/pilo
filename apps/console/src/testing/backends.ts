@@ -16,6 +16,7 @@ import type {
 } from './backends.types';
 import { adminKeysAnswer } from './admin-keys';
 import { billingAnswer } from './billing';
+import { organizationsAnswer } from './organizations';
 
 // The instance's admin API and a platform, in memory, behind `fetch`. The platform follows
 // docs/CONSOLE_PLATFORM.md to the letter, its duties included: a call without credentials has no
@@ -522,6 +523,10 @@ function instanceAnswer(backends: Backends, call: StubCall): StubAnswer {
     );
     if (billing) return billing;
   }
+  if (principal) {
+    const organizations = organizationsAnswer(backends, route, call);
+    if (organizations) return organizations;
+  }
   // The application's own reads need a session.
   const read = APPLICATION_READS[route];
   if (read !== undefined) return principal ? answer(200, read) : refusal(401, 'UNAUTHENTICATED');
@@ -667,6 +672,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
     billing: null,
     adminKeys: [],
     auditEvents: [],
+    organizations: [],
     admins,
     platformSession: developers.find((one) => one.email === options.platformSession) ?? null,
     instanceSession: signedInDeveloper
@@ -696,7 +702,12 @@ export function createBackends(options: BackendsOptions = {}): Backends {
       const call: StubCall = {
         method: init?.method ?? 'GET',
         url,
-        body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+        body:
+          typeof init?.body === 'string'
+            ? JSON.parse(init.body)
+            : init?.body instanceof Blob
+              ? init.body
+              : undefined,
         credentials: init?.credentials,
         contentType: headers.get('content-type'),
       };

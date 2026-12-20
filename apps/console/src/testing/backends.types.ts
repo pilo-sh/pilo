@@ -212,6 +212,8 @@ export interface Backends {
   // The application's admin keys and audit log, newest first.
   adminKeys: StubAdminKey[];
   auditEvents: StubAuditEvent[];
+  // The application's organizations (the customers pages), with their logos (ADR-026).
+  organizations: StubOrganization[];
   admins: StubAdmin[];
   // The developer signed in to the platform.
   platformSession: StubDeveloper | null;
@@ -231,4 +233,12 @@ export interface Backends {
   // The calls made to a route.
   callsTo(route: string): StubCall[];
   fetch: typeof fetch;
+}
+
+export interface StubOrganization {
+  id: string;
+  kind: 'PERSONAL' | 'TEAM';
+  name: string | null;
+  ownerEmail: string | null;
+  logoUrl: string | null;
 }

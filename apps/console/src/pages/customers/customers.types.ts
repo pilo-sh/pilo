@@ -2,6 +2,7 @@
 // /v1/admin/organizations/*) and the forms of its sheets.
 
 import type { LucideIcon } from 'lucide-react';
+import type { useOrganizationLogo } from './OrganizationLogo';
 
 export type AccountAccess = 'GRANTED' | 'WAITLIST';
 
@@ -39,7 +40,7 @@ export interface CustomerAccount {
 // One organization an account belongs to (GET /v1/admin/accounts/{id}/organizations), oldest
 // membership first.
 export interface AccountMembership {
-  organization: { id: string; kind: OrganizationKind; name: string | null };
+  organization: { id: string; kind: OrganizationKind; name: string | null; logoUrl: string | null };
   role: { id: string; name: string };
   joinedAt: string;
 }
@@ -75,6 +76,9 @@ export interface CustomerOrganization {
   // Null for a personal organization: it is titled by its owner.
   name: string | null;
   owner: { accountId: string; email: string } | null;
+  // Its logo (ADR-026): an address of the application, or a path of this API for an uploaded image
+  // (same origin as the console, so an <img> takes it as is). Null: none, its initials show.
+  logoUrl: string | null;
   memberCount: number;
   createdAt: string;
   commerce: OrganizationCommerceSummary;
@@ -382,3 +386,7 @@ export interface AccountsLocationState {
 
 // The actions on an account and their state (useAccountActions), handed to its dialogs.
 export type AccountActions = ReturnType<typeof import('./useAccountActions').useAccountActions>;
+
+// The logo control of an organization's page: its upload, its removal, a file refused before
+// sending (a message key).
+export type OrganizationLogoControl = ReturnType<typeof useOrganizationLogo>;

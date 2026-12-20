@@ -305,6 +305,8 @@
     "promotionCodeTaken": "Ce code est déjà pris, majuscules ou non (un code archivé garde le sien). Choisissez-en un autre.",
     "salesExportTooLarge": "Plus de 10 000 lignes : resserrez les dates.",
     "checkoutLinkNotFound": "Ce lien de paiement n’existe plus.",
+    "logoFormatUnsupported": "Utilisez une image PNG, JPEG ou WebP (le SVG n’est pas accepté).",
+    "logoTooLarge": "Cette image dépasse 256 Ko : utilisez-en une plus légère.",
     "webhookEventNotFound": "Cet événement n’existe plus.",
     "webhookEventNotFailed": "Cet événement n’est pas ou plus en échec : seul un événement en échec peut être réessayé.",
     "checkoutLinkArchived": "Ce lien de paiement est archivé : il ne peut plus changer.",

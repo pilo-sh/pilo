@@ -178,7 +178,12 @@ function OrganizationRow({ organization }: { organization: CustomerOrganization 
         )
       }
     >
-      <EntityAvatar seed={organization.id} label={organizationTitle(t, ref)} shape="square" />
+      <EntityAvatar
+        seed={organization.id}
+        label={organizationTitle(t, ref)}
+        imageUrl={organization.logoUrl}
+        shape="square"
+      />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium">{organizationTitle(t, ref)}</span>
         <span className="truncate text-xs text-foreground-secondary">

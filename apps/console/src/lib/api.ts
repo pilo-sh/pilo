@@ -128,7 +128,9 @@ function failureOf(status: number, body: unknown): ApiFailure {
 
 export async function api<T>(method: HttpMethod, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json', ...applicationHeaders() };
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  // A file (an image) goes as it is, typed by its own content type; anything else as JSON.
+  const file = body instanceof Blob ? body : undefined;
+  if (body !== undefined) headers['content-type'] = file ? file.type : 'application/json';
   if (!SAFE_METHODS.includes(method) && csrfToken) headers[CSRF_HEADER] = csrfToken;
   let response: Response;
   try {
@@ -136,7 +138,7 @@ export async function api<T>(method: HttpMethod, path: string, body?: unknown): 
       method,
       headers,
       credentials: 'same-origin',
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined ? {} : { body: file ?? JSON.stringify(body) }),
     });
   } catch {
     throw new ApiError({ status: 0, code: undefined, fields: [] });
