@@ -27,6 +27,7 @@ import type {
 import type { Membership } from '../domain/membership.js';
 import type { Organization } from '../domain/organization.js';
 import { toMembership, toOrganization, toRole } from './organizations.mapping.js';
+import { customPermissionsOfApplication } from './postgres-role.repository.js';
 import {
   autoCreatedOrganizations,
   organizationMemberships,
@@ -87,6 +88,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
               organization: organizations,
               membership: organizationMemberships,
               role: roles,
+              customOfApplication: customPermissionsOfApplication(),
               position: this.byMembershipAge.position,
             })
             .from(organizationMemberships)
@@ -101,7 +103,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
         item: {
           organization: toOrganization(item.organization),
           membership: toMembership(item.membership),
-          role: toRole(item.role),
+          role: toRole(item.role, item.customOfApplication),
         },
         key,
       }));
@@ -299,7 +301,12 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
     organizationId?: string,
   ): Promise<MemberAccess[]> {
     const rows = await tx
-      .select({ organization: organizations, membership: organizationMemberships, role: roles })
+      .select({
+        organization: organizations,
+        membership: organizationMemberships,
+        role: roles,
+        customOfApplication: customPermissionsOfApplication(),
+      })
       .from(organizationMemberships)
       .innerJoin(organizations, eq(organizations.id, organizationMemberships.organizationId))
       .innerJoin(roles, eq(roles.id, organizationMemberships.roleId))
@@ -314,7 +321,7 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
     return rows.map((row) => ({
       organization: toOrganization(row.organization),
       membership: toMembership(row.membership),
-      role: toRole(row.role),
+      role: toRole(row.role, row.customOfApplication),
     }));
   }
 }

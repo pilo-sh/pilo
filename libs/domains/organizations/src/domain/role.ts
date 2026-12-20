@@ -50,7 +50,11 @@ function normalizeName(name: string): string {
 
 // A named set of permissions for a scope, managed through the admin API.
 export class Role {
-  private constructor(private state: RoleState) {}
+  // The custom permissions the application's roles hold: the owner holds them too (#473).
+  private constructor(
+    private state: RoleState,
+    private readonly customOfApplication: readonly Permission[] = [],
+  ) {}
 
   static define(input: {
     id: string;
@@ -70,8 +74,10 @@ export class Role {
     });
   }
 
-  static restore(state: RoleState): Role {
-    return new Role({ ...state, permissions: [...state.permissions] });
+  // `customOfApplication`: the custom permissions held by the application's roles, which the
+  // owner's effective permissions list (#473). Ignored for any other role.
+  static restore(state: RoleState, customOfApplication: readonly Permission[] = []): Role {
+    return new Role({ ...state, permissions: [...state.permissions] }, customOfApplication);
   }
 
   change(input: { name?: string; permissions?: Permission[]; now: Date }): void {
@@ -112,12 +118,17 @@ export class Role {
     return this.state.key === OWNER_ROLE_KEY;
   }
 
-  // Effective permissions (every known one for the owner).
+  // Effective permissions: for the owner, every permission Pilo knows and every custom one the
+  // application's roles hold, since it holds them all (#473).
   get permissions(): Permission[] {
     return this.isOwner
       ? [
           ...allowedPermissions(this.state.scope),
-          ...this.state.permissions.filter(isCustomPermission),
+          ...new Set(
+            [...this.state.permissions, ...this.customOfApplication]
+              .filter(isCustomPermission)
+              .toSorted(),
+          ),
         ]
       : [...this.state.permissions];
   }
