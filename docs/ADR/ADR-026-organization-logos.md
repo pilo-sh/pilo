@@ -78,6 +78,15 @@ An upload needs a place for the bytes:
 - **Admin API**, scope `admin.identity.write`: `PUT`/`DELETE /v1/admin/organizations/{organizationId}/logo`.
 - Each change is written to the organization's activity (ADR-021). No outbound event is sent: a logo grants nothing.
 
+## Amendment at implementation (#477)
+
+Four points of the decision above changed when it was built:
+
+- **`logoUrl` of an uploaded image is a path** (`/v1/organization-logos/olg_…`), not an absolute address. Pilo has no configured public address of its own and never depends on a fixed hostname (ADR-015): the client resolves the path against the API's base URL, as the SDKs document.
+- **An image too large answers `413 PAYLOAD_TOO_LARGE`**, not `LOGO_TOO_LARGE`. The body parser refuses a larger body before reading it, with the code every other too-large body answers; Pilo's own check answers the same.
+- **The admin routes require `admin.organizations.write`**, not `admin.identity.write`: every admin route of an organization belongs to the organizations area.
+- **No activity entry** is written for a logo, as for a rename, which writes none either. ADR-021's activity keeps to members, roles and ownership.
+
 ## Consequences
 
 - **Self-hosted instances:** the logo works on every one of them without configuration, and the operator's contract (`docs/DEPLOY.md`) is unchanged.

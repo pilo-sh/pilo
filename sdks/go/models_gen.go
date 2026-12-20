@@ -272,7 +272,9 @@ type Organization struct {
 	// One of: PERSONAL, TEAM.
 	Kind string `json:"kind"`
 	// null for a PERSONAL organization: the front shows its own label, never a made-up name.
-	Name      *string   `json:"name"`
+	Name *string `json:"name"`
+	// The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, resolved against the API's address, or the application's own https address; null without a logo.
+	LogoURL   *string   `json:"logoUrl"`
 	CreatedBy string    `json:"createdBy"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
@@ -794,7 +796,9 @@ type OrganizationsCreateParams struct {
 
 // OrganizationsUpdateParams is the input of OrganizationsService.Update.
 type OrganizationsUpdateParams struct {
-	Name string `json:"name"`
+	Name *string `json:"name,omitempty"`
+	// The application’s own https address for the logo (Pilo never fetches it), or null to remove the logo. To have Pilo store an image, `PUT /v1/organizations/{organizationId}/logo`.
+	LogoURL *Nullable[string] `json:"logoUrl,omitempty"`
 }
 
 // OrganizationsConvertToTeamParams is the input of OrganizationsService.ConvertToTeam.
@@ -881,7 +885,9 @@ type DirectoryGetOrganizationResponse struct {
 	// One of: PERSONAL, TEAM.
 	Kind string `json:"kind"`
 	// null for a PERSONAL organization: the front shows its own label, never a made-up name.
-	Name      *string   `json:"name"`
+	Name *string `json:"name"`
+	// The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, resolved against the API's address, or the application's own https address; null without a logo.
+	LogoURL   *string   `json:"logoUrl"`
 	CreatedBy string    `json:"createdBy"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
@@ -923,6 +929,8 @@ type DirectoryListAccountOrganizationsResponseItemOrganization struct {
 	Kind string `json:"kind"`
 	// null for a PERSONAL organization.
 	Name *string `json:"name"`
+	// The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, resolved against the API's address, or the application's own https address; null without a logo.
+	LogoURL *string `json:"logoUrl"`
 }
 
 // ProjectsListResponse is the answer of ProjectsService.List.

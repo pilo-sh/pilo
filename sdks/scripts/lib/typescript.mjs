@@ -133,6 +133,7 @@ function method(operation) {
   const options = optionsOf(operation);
   const parameters = operation.pathParameters.map((name) => `${name}: string`);
   if (operation.body) parameters.push(`body: models.${operation.typeName}Params`);
+  if (operation.binary) parameters.push('file: PiloFile');
   if (operation.query.length > 0) {
     const type = `models.${operation.typeName}Query`;
     if (operation.query.some((parameter) => parameter.required)) parameters.push(`query: ${type}`);
@@ -145,6 +146,7 @@ function method(operation) {
     input.push(`path: { ${operation.pathParameters.join(', ')} }`);
   if (operation.query.length > 0) input.push('query');
   if (operation.body) input.push('body');
+  if (operation.binary) input.push('file');
 
   const answer = answerName(operation);
   const type = answer === 'void' ? 'void' : `models.${answer}`;
@@ -164,6 +166,7 @@ export function resourcesFile(plan) {
   for (const operation of plan.operations) {
     for (const name of optionsOf(operation).names) used.add(name);
     if (operation.replays) used.add('PiloCreateResponse');
+    if (operation.binary) used.add('PiloFile');
   }
   const lines = [
     HEADER,

@@ -105,6 +105,22 @@ function errorsOf(name, operation) {
     });
 }
 
+// A request body that is a file of some type, never JSON: every content type it accepts is a
+// binary string.
+function isBinary(requestBody) {
+  const contents = Object.entries(requestBody?.content ?? {});
+  return (
+    requestBody?.required === true &&
+    contents.length > 0 &&
+    contents.every(
+      ([type, content]) =>
+        type !== JSON_TYPE &&
+        content.schema?.type === 'string' &&
+        content.schema.format === 'binary',
+    )
+  );
+}
+
 function operationPlan({ method, path, operation }, schemas) {
   const key = `${method} ${path}`;
   const publicName = operation.operationId ?? '';
@@ -123,8 +139,14 @@ function operationPlan({ method, path, operation }, schemas) {
   }
   const declares = (wanted) =>
     headers.find((header) => HEADERS[header.name.toLowerCase()] === wanted);
-  const body = jsonSchema(operation.requestBody?.content);
-  if (operation.requestBody && (!body || !isStruct(body) || !operation.requestBody.required)) {
+  // A file sent as it is, such as an organization's logo: the caller gives its bytes and type.
+  const binary = isBinary(operation.requestBody);
+  const body = binary ? undefined : jsonSchema(operation.requestBody?.content);
+  if (
+    operation.requestBody &&
+    !binary &&
+    (!body || !isStruct(body) || !operation.requestBody.required)
+  ) {
     throw new Error(`${key}: the SDKs expect a required JSON object as request body`);
   }
   const success = successOf(key, operation);
@@ -172,6 +194,7 @@ function operationPlan({ method, path, operation }, schemas) {
         },
       })),
     body,
+    binary,
     success,
     errors: errorsOf(key, operation),
   };

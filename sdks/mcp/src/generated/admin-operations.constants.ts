@@ -51,6 +51,8 @@ export const ADMIN_OPERATIONS: readonly AdminOperation[] = [
   { method: 'GET', path: '/v1/admin/organizations/settings', scopes: ['admin.organizations.read'] },
   { method: 'PUT', path: '/v1/admin/organizations/settings', scopes: ['admin.organizations.write'] },
   { method: 'GET', path: '/v1/admin/organizations/{id}', scopes: ['admin.organizations.read'] },
+  { method: 'PUT', path: '/v1/admin/organizations/{id}/logo', scopes: ['admin.organizations.write'] },
+  { method: 'DELETE', path: '/v1/admin/organizations/{id}/logo', scopes: ['admin.organizations.write'] },
   { method: 'GET', path: '/v1/admin/organizations/{id}/activity', scopes: ['admin.organizations.read'] },
   { method: 'GET', path: '/v1/admin/organizations/{id}/members', scopes: ['admin.organizations.read'] },
   { method: 'GET', path: '/v1/admin/accounts/{id}/organizations', scopes: ['admin.organizations.read'] },

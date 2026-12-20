@@ -286,6 +286,20 @@ GET /v1/directory/accounts/{accountId}/organizations            the organization
 
 They take no session and ignore one. The scope only reads: it opens no other route, and the directory has no route that changes anything. The key names its application: an organization or an account of another application, a deleted organization and an unknown or malformed id answer the same `404` (`ORGANIZATION_NOT_FOUND`, `ACCOUNT_NOT_FOUND`). These routes return members' email addresses and names: keep the key on a server, like every `sk_…` key (Pilo has no publishable key, so nothing meant for a browser can hold this scope).
 
+**An organization's logo** (`users.act`, the person's session and `organization.update`, ADR-026). An organization's `logoUrl` is returned wherever the organization is, the directory and the admin API included:
+
+```text
+PUT    /v1/organizations/{organizationId}/logo     the image itself as the body: PNG, JPEG or WebP, 256 KB at most
+DELETE /v1/organizations/{organizationId}/logo     removes the logo
+PATCH  /v1/organizations/{organizationId}          { "logoUrl": "https://…" } the application's own address, or null
+GET    /v1/organization-logos/{logoId}             an uploaded logo, public
+```
+
+- The format is recognized by the image's first bytes, whatever its `Content-Type` says: anything else, SVG above all, answers `422 LOGO_FORMAT_UNSUPPORTED`, a larger image `413 PAYLOAD_TOO_LARGE`. Metadata (EXIF, XMP, text chunks, comments) is removed; the image is neither re-encoded nor resized.
+- An uploaded logo's `logoUrl` is a path of the API (`/v1/organization-logos/olg_…`): Pilo knows no address of its own, so resolve it against the API's base URL. It needs no credential, is cached for good and changes at each upload; the previous one, a removed logo and a deleted organization's logo answer `404 LOGO_NOT_FOUND`.
+- An address set with `PATCH` replaces an uploaded image, and an upload replaces an address. Pilo never fetches the address: it must be `https`, 2048 characters at most.
+- The admin API does the same with `PUT`/`DELETE /v1/admin/organizations/{organizationId}/logo` (`admin.organizations.write`, `204`).
+
 **Accepting an invitation** (`users.act`, the invited person's session). Two routes, one effect: the membership, the activity entry and the `member.joined` event.
 
 ```text
