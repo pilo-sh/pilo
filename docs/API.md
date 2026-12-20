@@ -286,6 +286,20 @@ GET /v1/directory/accounts/{accountId}/organizations            the organization
 
 They take no session and ignore one. The scope only reads: it opens no other route, and the directory has no route that changes anything. The key names its application: an organization or an account of another application, a deleted organization and an unknown or malformed id answer the same `404` (`ORGANIZATION_NOT_FOUND`, `ACCOUNT_NOT_FOUND`). These routes return members' email addresses and names: keep the key on a server, like every `sk_…` key (Pilo has no publishable key, so nothing meant for a browser can hold this scope).
 
+**A person's photo** (`users.act`, the person's session, ADR-027). `avatarUrl` is returned on the account, among an organization's members and in the directory:
+
+```text
+PUT    /v1/me/avatar                     the image itself as the body: PNG, JPEG or WebP, 256 KB at most
+DELETE /v1/me/avatar                     removes the photo, whatever its source
+PATCH  /v1/me                            { "avatarUrl": "https://…" } the application's own address, or null
+GET    /v1/account-avatars/{avatarId}    an uploaded photo, public
+```
+
+- The upload follows the logo's rules: the format is recognized by its bytes (`422 IMAGE_FORMAT_UNSUPPORTED`, SVG above all), `413 PAYLOAD_TOO_LARGE` above 256 KB, metadata removed (a phone photo's position included), neither re-encoded nor resized.
+- An uploaded photo's `avatarUrl` is a path of the API (`/v1/account-avatars/avt_…`), to resolve against the API's base URL. It needs no credential, is cached for good and changes at each upload. The previous one, a removed photo and a deleted account's photo answer `404 AVATAR_NOT_FOUND`.
+- A Google or GitHub sign-in fills the provider's photo address when the account is created; Pilo never copies it. An upload replaces it, and a later sign-in does not bring it back.
+- Deleting the account deletes its stored photo. The admin removes a person's photo with `DELETE /v1/admin/accounts/{accountId}/avatar` (`admin.identity.write`, `204`), but never uploads one.
+
 **An organization's logo** (`users.act`, the person's session and `organization.update`, ADR-026). An organization's `logoUrl` is returned wherever the organization is, the directory and the admin API included:
 
 ```text

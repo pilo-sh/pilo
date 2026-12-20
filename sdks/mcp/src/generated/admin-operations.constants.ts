@@ -17,6 +17,7 @@ export const ADMIN_OPERATIONS: readonly AdminOperation[] = [
   { method: 'POST', path: '/v1/admin/accounts/{id}/reinstate', scopes: ['admin.identity.write'] },
   { method: 'DELETE', path: '/v1/admin/accounts/{id}', scopes: ['admin.identity.write'] },
   { method: 'PATCH', path: '/v1/admin/accounts/{id}', scopes: ['admin.identity.write'] },
+  { method: 'DELETE', path: '/v1/admin/accounts/{id}/avatar', scopes: ['admin.identity.write'] },
   { method: 'DELETE', path: '/v1/admin/accounts/{id}/two-factor', scopes: ['admin.identity.write'] },
   { method: 'DELETE', path: '/v1/admin/accounts/{id}/sessions', scopes: ['admin.identity.write'] },
   { method: 'GET', path: '/v1/admin/identity/oauth-providers', scopes: ['admin.identity.read'] },

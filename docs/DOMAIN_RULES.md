@@ -123,6 +123,8 @@ Ces responsabilités restent séparées.
 
 Pilo construit un contexte métier autorisé avant l'exécution des use cases.
 
+Une personne a au plus une photo (`avatarUrl`, ADR-027) : une image qu'elle envoie elle-même, que Pilo stocke sans ses métadonnées et sert à une adresse publique qui change à chaque envoi ; ou une adresse `https` (celle de l'application, ou celle d'un fournisseur de connexion), que Pilo ne lit jamais. L'un remplace l'autre. Supprimer le compte supprime la photo stockée. Un admin peut retirer une photo mais n'en envoie jamais à la place de la personne.
+
 ---
 
 ## Subscription
