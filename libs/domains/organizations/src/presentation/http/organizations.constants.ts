@@ -49,12 +49,3 @@ export const ACTIVITY_ID_EXAMPLE = 'act_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const ACTIVITY_CATEGORY_LIST_PATTERN = /^[a-z]+(,[a-z]+)*$/;
 
 export const ORGANIZATION_LOGO_ID_EXAMPLE = 'olg_0123456789abcdefghjkmnpqrstvwxyz012345';
-
-// How a logo is served (ADR-026 § 3): never sniffed, never run, embeddable anywhere, cached for
-// good since an address never changes content.
-export const LOGO_RESPONSE_HEADERS = {
-  contentTypeOptions: 'nosniff',
-  contentSecurityPolicy: "default-src 'none'; sandbox",
-  crossOriginResourcePolicy: 'cross-origin',
-  cacheControl: 'public, max-age=31536000, immutable',
-} as const;

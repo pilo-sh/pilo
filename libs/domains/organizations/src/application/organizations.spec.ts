@@ -1,8 +1,8 @@
 import { generateId } from '@pilo/ids';
+import { ImageFormatUnsupportedError } from '@pilo/images';
 import { describe, expect, it } from 'vitest';
 import {
   AccessPendingError,
-  LogoFormatUnsupportedError,
   OrganizationLogoNotFoundError,
   LastOwnerError,
   OrganizationAlreadyTeamError,
@@ -793,7 +793,7 @@ describe('organization logos (ADR-026)', () => {
     expect(context.logoStore.rows.size).toBe(1);
     await expect(
       context.adminLogo.upload({ organizationId, bytes: Buffer.from('<svg/>') }),
-    ).rejects.toThrow(LogoFormatUnsupportedError);
+    ).rejects.toThrow(ImageFormatUnsupportedError);
     await context.adminLogo.remove({ organizationId });
     expect(context.logoStore.rows.size).toBe(0);
     expect((await context.organizations.findById(organizationId))?.toState().logoUrl).toBeNull();

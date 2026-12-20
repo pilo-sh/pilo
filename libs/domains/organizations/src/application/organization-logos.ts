@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { encodeRandom } from '@pilo/ids';
-import { readLogoImage } from '../domain/logo-image.js';
+import { readImage } from '@pilo/images';
 import type { Organization } from '../domain/organization.js';
 import {
   ORGANIZATION_LOGO_ID_LENGTH,
@@ -27,7 +27,7 @@ export class OrganizationLogos {
   // Read, stripped of its metadata, stored under a new public id: the previous address stops
   // answering.
   async upload(organization: Organization, bytes: Buffer): Promise<void> {
-    const image = readLogoImage(bytes);
+    const image = readImage(bytes);
     const now = this.clock();
     const logo: StoredLogo = {
       id: `${ORGANIZATION_LOGO_ID_PREFIX}_${encodeRandom(ORGANIZATION_LOGO_ID_LENGTH)}`,

@@ -1,4 +1,5 @@
 import type { PageRequest, Positioned } from '@pilo/pagination';
+import type { ImageContentType } from '@pilo/images';
 import type { AccessRequest } from '../domain/access-request.js';
 import type { Invitation } from '../domain/invitation.js';
 import type { Membership } from '../domain/membership.js';
@@ -7,7 +8,6 @@ import type { Organization } from '../domain/organization.js';
 import type {
   ActivityCategory,
   ActivityEntry,
-  LogoContentType,
   InvitationStatus,
   OrganizationSettingsChanges,
   Permission,
@@ -477,7 +477,7 @@ export interface AdminMemberPage {
 // An uploaded logo as stored (ADR-026 § 2): its random public id, detected type, bytes and digest.
 export interface StoredLogo {
   id: string;
-  contentType: LogoContentType;
+  contentType: ImageContentType;
   bytes: Buffer;
   digest: string;
   createdAt: Date;

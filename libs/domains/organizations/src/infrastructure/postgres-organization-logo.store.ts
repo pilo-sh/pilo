@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '@pilo/database';
 import type { OrganizationLogoStore, StoredLogo } from '../application/organizations.types.js';
-import type { LogoContentType } from '../domain/organizations.types.js';
+import type { ImageContentType } from '@pilo/images';
 import { TENANT_SETTING_NAMES } from './organizations.constants.js';
 import { organizationLogos } from './organizations.schema.js';
 
@@ -34,7 +34,7 @@ export class PostgresOrganizationLogoStore implements OrganizationLogoStore {
     return row
       ? {
           id: row.id,
-          contentType: row.contentType as LogoContentType,
+          contentType: row.contentType as ImageContentType,
           bytes: row.bytes,
           digest: row.digest,
           createdAt: row.createdAt,

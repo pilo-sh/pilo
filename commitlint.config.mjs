@@ -43,6 +43,7 @@ export default {
         'encryption',
         'http',
         'ids',
+        'images',
         'jobs',
         'logging',
         'outbound',
