@@ -242,6 +242,7 @@ export function AccountsPage() {
         onSuspend={(account) => actions.confirm('suspend', account)}
         onReinstate={actions.reinstate}
         onDelete={(account) => actions.confirm('delete', account)}
+        onRemoveAvatar={(account) => actions.confirm('removeAvatar', account)}
       />
 
       <AccountDialogs actions={actions} />

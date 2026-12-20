@@ -6,6 +6,7 @@ import {
   useChangeAccess,
   useDeleteAccount,
   useEndAccountSessions,
+  useRemoveAccountAvatar,
   useSuspendAccount,
 } from './customers.queries';
 import type {
@@ -17,7 +18,7 @@ import type {
 
 // The actions on an account, shared by its row and its sheet. Owners and admins give access to an
 // account on the waitlist, or put it back there (asked first); sign it out everywhere, suspend it
-// or delete it (asked first); reinstate it. Each action starts by clearing the last one's outcome.
+// or delete it (asked first); remove its photo (asked first, ADR-027); reinstate it. Each action starts by clearing the last one's outcome.
 // `setOpened` keeps the open sheet on what the API answered.
 export function useAccountActions(
   setOpened: Dispatch<SetStateAction<CustomerAccount | undefined>>,
@@ -28,20 +29,26 @@ export function useAccountActions(
   const suspension = useSuspendAccount();
   const signOut = useEndAccountSessions();
   const deletion = useDeleteAccount();
+  const avatar = useRemoveAccountAvatar();
   const [demoting, setDemoting] = useState<CustomerAccount>();
   const [confirming, setConfirming] = useState<PendingAccountAction>();
   // The account just signed out everywhere: a line says so until another action.
   const [signedOut, setSignedOut] = useState<CustomerAccount>();
 
   const pending =
-    change.isPending || suspension.isPending || signOut.isPending || deletion.isPending;
-  const error = change.error ?? suspension.error ?? signOut.error ?? deletion.error;
+    change.isPending ||
+    suspension.isPending ||
+    signOut.isPending ||
+    deletion.isPending ||
+    avatar.isPending;
+  const error = change.error ?? suspension.error ?? signOut.error ?? deletion.error ?? avatar.error;
 
   const reset = () => {
     change.reset();
     suspension.reset();
     signOut.reset();
     deletion.reset();
+    avatar.reset();
     setSignedOut(undefined);
   };
   const keepOpened = (saved: CustomerAccount) =>
@@ -80,13 +87,15 @@ export function useAccountActions(
     const done =
       kind === 'signOut'
         ? signOut.mutateAsync(account.id).then(() => setSignedOut(account))
-        : kind === 'delete'
-          ? deletion
-              .mutateAsync(account.id)
-              .then(() =>
-                setOpened((current) => (current?.id === account.id ? undefined : current)),
-              )
-          : suspension.mutateAsync({ id: account.id, suspended: true }).then(keepOpened);
+        : kind === 'removeAvatar'
+          ? avatar.mutateAsync(account).then(() => keepOpened({ ...account, avatarUrl: null }))
+          : kind === 'delete'
+            ? deletion
+                .mutateAsync(account.id)
+                .then(() =>
+                  setOpened((current) => (current?.id === account.id ? undefined : current)),
+                )
+            : suspension.mutateAsync({ id: account.id, suspended: true }).then(keepOpened);
     void done.then(() => setConfirming(undefined)).catch(() => {});
   };
   const closeDemote = () => setDemoting(undefined);
@@ -150,6 +159,7 @@ export function useAccountActions(
     suspension,
     signOut,
     deletion,
+    avatar,
     pending,
     error,
     demoting,

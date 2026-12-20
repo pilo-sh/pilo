@@ -74,6 +74,15 @@
         "joined": "Depuis le {date}"
       },
       "noneSuspendedLead": "Les comptes que vous suspendez apparaissent ici jusqu’à leur rétablissement.",
+      "removeAvatar": {
+        "action": "Retirer la photo",
+        "title": "Retirer la photo de {email} ?",
+        "lead": "La photo est retirée, qu’elle ait été envoyée ou qu’elle vienne de Google ou GitHub. Le compte affiche ses initiales.",
+        "unchanged": "La personne peut remettre une photo depuis votre application ; rien d’autre ne change sur le compte.",
+        "confirm": "Retirer la photo",
+        "sectionTitle": "Photo",
+        "sectionLead": "Retirez une photo qui n’a pas sa place dans votre application."
+      },
       "delete": {
         "action": "Supprimer",
         "title": "Supprimer {email} ?",
