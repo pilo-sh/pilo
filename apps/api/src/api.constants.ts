@@ -225,6 +225,11 @@ export const OPENAPI_TAG_GROUPS = [
         description:
           'Calls from payment providers, authenticated by their signature. No credential.',
       },
+      {
+        name: 'Organization logos',
+        description:
+          'Uploaded organization logos, for an image tag: found by their random id. No credential.',
+      },
     ],
   },
   {

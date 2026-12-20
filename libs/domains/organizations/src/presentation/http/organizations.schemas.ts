@@ -22,6 +22,7 @@ import {
   INVITATION_STATUSES,
   MAX_ROLE_PERMISSIONS,
   ORGANIZATION_KINDS,
+  LOGO_URL_MAX_LENGTH,
   ORGANIZATION_NAME_MAX_LENGTH,
   ROLE_NAME_MAX_LENGTH,
   ROLE_SCOPES,
@@ -70,6 +71,20 @@ const roleSummarySchema = z.object({
 
 export const organizationNameBodySchema = z.strictObject({ name: organizationNameSchema });
 
+// Renames the organization, sets the application's own address for its logo or removes it.
+export const updateOrganizationBodySchema = z
+  .strictObject({
+    name: organizationNameSchema.optional(),
+    logoUrl: z.string().max(LOGO_URL_MAX_LENGTH).nullable().optional().meta({
+      description:
+        'The application’s own https address for the logo (Pilo never fetches it), or null to remove the logo. To have Pilo store an image, `PUT /v1/organizations/{organizationId}/logo`.',
+      example: 'https://cdn.example.com/acme.png',
+    }),
+  })
+  .refine((body) => body.name !== undefined || body.logoUrl !== undefined, {
+    message: 'name or logoUrl is required',
+  });
+
 export const createOrganizationSchema = z.strictObject({
   kind: z.enum(ORGANIZATION_KINDS).optional().meta({
     description:
@@ -80,6 +95,14 @@ export const createOrganizationSchema = z.strictObject({
     .meta({ description: 'Required for a TEAM, refused for PERSONAL.' }),
 });
 
+// ADR-026: an image Pilo serves (a path of the API, to resolve against the address the API is
+// called at) or the application's own https address; null without a logo.
+const logoUrlSchema = z.string().nullable().meta({
+  description:
+    "The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, resolved against the API's address, or the application's own https address; null without a logo.",
+  example: '/v1/organization-logos/olg_0123456789abcdefghjkmnpqrstvwxyz012345',
+});
+
 const organizationFields = {
   id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
   kind: z.enum(ORGANIZATION_KINDS),
@@ -87,6 +110,7 @@ const organizationFields = {
     description:
       'null for a PERSONAL organization: the front shows its own label, never a made-up name.',
   }),
+  logoUrl: logoUrlSchema,
   createdBy: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -134,6 +158,7 @@ export const adminOrganizationResponseSchema = z.object({
   id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
   kind: z.enum(ORGANIZATION_KINDS),
   name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
+  logoUrl: logoUrlSchema,
   owner: z
     .object({
       accountId: z.string().meta({ example: ACCOUNT_ID_EXAMPLE }),
@@ -184,6 +209,7 @@ export const accountOrganizationsResponseSchema = z.object({
           id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
           kind: z.enum(ORGANIZATION_KINDS),
           name: z.string().nullable(),
+          logoUrl: logoUrlSchema,
         }),
         role: roleSummarySchema,
         joinedAt: z.iso.datetime(),
@@ -216,6 +242,7 @@ export const directoryAccountOrganizationsResponseSchema = z.object({
           id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
           kind: z.enum(ORGANIZATION_KINDS),
           name: z.string().nullable().meta({ description: 'null for a PERSONAL organization.' }),
+          logoUrl: logoUrlSchema,
         }),
         membershipId: z.string().meta({
           description: 'The account’s membership, as the `member.*` events name it.',
@@ -553,6 +580,7 @@ export const adminMemberListResponseSchema = z.object({
 });
 
 export const ORGANIZATION_NAME_OPENAPI = toOpenApiSchema(organizationNameBodySchema, 'input');
+export const UPDATE_ORGANIZATION_OPENAPI = toOpenApiSchema(updateOrganizationBodySchema, 'input');
 export const CREATE_ORGANIZATION_OPENAPI = toOpenApiSchema(createOrganizationSchema, 'input');
 export const ORGANIZATION_RESPONSE_OPENAPI = toOpenApiSchema(organizationResponseSchema);
 export const ORGANIZATION_LIST_RESPONSE_OPENAPI = toOpenApiSchema(organizationListResponseSchema);
@@ -599,3 +627,10 @@ export const ACCESS_REQUEST_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
 export const ACCEPT_ACCESS_REQUEST_OPENAPI = toOpenApiSchema(acceptAccessRequestSchema, 'input');
 export const ACTIVITY_LIST_RESPONSE_OPENAPI = toOpenApiSchema(activityListResponseSchema);
 export const ADMIN_MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(adminMemberListResponseSchema);
+
+// The body of a logo upload: the image itself (ADR-026 § 2).
+export const LOGO_UPLOAD_OPENAPI = {
+  type: 'string',
+  format: 'binary',
+  description: 'The image: PNG, JPEG or WebP, 256 KB at most.',
+} as const;

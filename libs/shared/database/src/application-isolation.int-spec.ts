@@ -23,6 +23,7 @@ describe('application isolation', () => {
     'admin_memberships',
     'api_keys',
     'billing_provider_configurations',
+    'organization_logos',
   ]);
   const admin = new Pool({ connectionString: testDatabaseUrl(), max: 1 });
   let owner: Pool;

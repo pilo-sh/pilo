@@ -185,3 +185,25 @@ export class OrganizationKindDisabledError extends Error {
     this.name = 'OrganizationKindDisabledError';
   }
 }
+
+// Not a PNG, JPEG or WebP image Pilo can read: SVG and every other format are refused (ADR-026).
+export class LogoFormatUnsupportedError extends Error {
+  constructor() {
+    super('The logo must be a PNG, JPEG or WebP image');
+    this.name = 'LogoFormatUnsupportedError';
+  }
+}
+
+export class LogoTooLargeError extends Error {
+  constructor(readonly maxBytes: number) {
+    super(`The logo must weigh ${maxBytes} bytes at most`);
+    this.name = 'LogoTooLargeError';
+  }
+}
+
+export class OrganizationLogoNotFoundError extends Error {
+  constructor() {
+    super('Logo not found');
+    this.name = 'OrganizationLogoNotFoundError';
+  }
+}

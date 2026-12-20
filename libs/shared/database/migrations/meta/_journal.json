@@ -631,6 +631,13 @@
       "when": 1797429194567,
       "tag": "0089_billing_webhook_presented_key",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797779593118,
+      "tag": "0090_organization_logos",
+      "breakpoints": true
     }
   ]
 }

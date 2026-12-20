@@ -37,6 +37,11 @@ import { ListAdminRoles } from './application/list-admin-roles.js';
 import { ListRoles } from './application/list-roles.js';
 import { RemoveMember } from './application/remove-member.js';
 import { RenameOrganization } from './application/rename-organization.js';
+import { OrganizationLogos } from './application/organization-logos.js';
+import {
+  AdminChangeOrganizationLogo,
+  ChangeOrganizationLogo,
+} from './application/change-organization-logo.js';
 import { ConvertOrganizationToTeam } from './application/convert-organization-to-team.js';
 import { UpdateOrganizationSettings } from './application/update-organization-settings.js';
 import { UpdateRole } from './application/update-role.js';
@@ -55,6 +60,7 @@ import {
   MEMBERSHIP_REPOSITORY,
   ORGANIZATION_NOTIFIER,
   ORGANIZATION_REPOSITORY,
+  ORGANIZATION_LOGO_STORE,
   ORGANIZATION_SETTINGS_REPOSITORY,
   PERSON_RESOLVER,
   ROLE_REPOSITORY,
@@ -69,6 +75,7 @@ import type {
   MembershipRepository,
   OrganizationActivityRepository,
   OrganizationNotifier,
+  OrganizationLogoStore,
   OrganizationRepository,
   OrganizationSettingsRepository,
   PersonResolver,
@@ -84,7 +91,9 @@ import { PostgresInvitationRepository } from './infrastructure/postgres-invitati
 import { PostgresMembershipRepository } from './infrastructure/postgres-membership.repository.js';
 import { PostgresOrganizationActivityRepository } from './infrastructure/postgres-organization-activity.repository.js';
 import { PostgresOrganizationSettingsRepository } from './infrastructure/postgres-organization-settings.repository.js';
+import { OrganizationLogosController } from './presentation/http/organization-logos.controller.js';
 import { PostgresOrganizationRepository } from './infrastructure/postgres-organization.repository.js';
+import { PostgresOrganizationLogoStore } from './infrastructure/postgres-organization-logo.store.js';
 import { PostgresRoleRepository } from './infrastructure/postgres-role.repository.js';
 import { InvitationsController } from './presentation/http/invitations.controller.js';
 import { OrganizationAccessController } from './presentation/http/organization-access.controller.js';
@@ -104,6 +113,7 @@ import { OrganizationsDirectoryController } from './presentation/http/organizati
     InvitationsController,
     OrganizationsAdminController,
     OrganizationsDirectoryController,
+    OrganizationLogosController,
   ],
   providers: [
     {
@@ -111,6 +121,11 @@ import { OrganizationsDirectoryController } from './presentation/http/organizati
       useFactory: (db: Database, events: OrganizationEventWriter) =>
         new PostgresOrganizationRepository(db, events),
       inject: [DATABASE, ORGANIZATION_EVENT_WRITER],
+    },
+    {
+      provide: ORGANIZATION_LOGO_STORE,
+      useFactory: (db: Database) => new PostgresOrganizationLogoStore(db),
+      inject: [DATABASE],
     },
     {
       provide: MEMBERSHIP_REPOSITORY,
@@ -413,8 +428,27 @@ import { OrganizationsDirectoryController } from './presentation/http/organizati
       useFactory: (
         organizationAccess: OrganizationAccess,
         organizationRepository: OrganizationRepository,
-      ) => new RenameOrganization(organizationAccess, organizationRepository),
-      inject: [OrganizationAccess, ORGANIZATION_REPOSITORY],
+        logos: OrganizationLogos,
+      ) => new RenameOrganization(organizationAccess, organizationRepository, logos),
+      inject: [OrganizationAccess, ORGANIZATION_REPOSITORY, OrganizationLogos],
+    },
+    {
+      provide: OrganizationLogos,
+      useFactory: (store: OrganizationLogoStore, organizationRepository: OrganizationRepository) =>
+        new OrganizationLogos(store, organizationRepository),
+      inject: [ORGANIZATION_LOGO_STORE, ORGANIZATION_REPOSITORY],
+    },
+    {
+      provide: ChangeOrganizationLogo,
+      useFactory: (organizationAccess: OrganizationAccess, logos: OrganizationLogos) =>
+        new ChangeOrganizationLogo(organizationAccess, logos),
+      inject: [OrganizationAccess, OrganizationLogos],
+    },
+    {
+      provide: AdminChangeOrganizationLogo,
+      useFactory: (organizationRepository: OrganizationRepository, logos: OrganizationLogos) =>
+        new AdminChangeOrganizationLogo(organizationRepository, logos),
+      inject: [ORGANIZATION_REPOSITORY, OrganizationLogos],
     },
     {
       provide: DeleteOrganization,

@@ -135,3 +135,22 @@ export const OUTBOUND_EVENT_TYPES = [
   'member.removed',
   'organization.deleted',
 ] as const;
+
+// Organization logos (ADR-026).
+export const ORGANIZATION_LOGO_ID_PREFIX = 'olg';
+// 40 Crockford base32 characters: 200 random bits, never guessed.
+export const ORGANIZATION_LOGO_ID_LENGTH = 40;
+export const ORGANIZATION_LOGO_ID_PATTERN = /^olg_[0-9a-hjkmnp-tv-z]{40}$/;
+export const LOGO_MAX_BYTES = 262_144;
+export const LOGO_URL_MAX_LENGTH = 2048;
+export const LOGO_CONTENT_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
+// Where Pilo serves an uploaded logo: a path of the API, on whichever host serves it.
+export const ORGANIZATION_LOGO_PATH = '/v1/organization-logos/';
+
+// What a logo keeps of its container: everything but the metadata a photo carries (ADR-026 § 2).
+export const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
+export const PNG_DROPPED_CHUNKS = ['eXIf', 'tEXt', 'zTXt', 'iTXt'] as const;
+export const JPEG_DROPPED_MARKERS = [0xe1, 0xfe] as const;
+export const WEBP_DROPPED_CHUNKS = ['EXIF', 'XMP '] as const;
+// VP8X flags announcing the dropped chunks, cleared with them.
+export const WEBP_METADATA_FLAGS = 0x0c;

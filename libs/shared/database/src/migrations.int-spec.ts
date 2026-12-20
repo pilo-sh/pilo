@@ -124,6 +124,7 @@ describe('runMigrations', () => {
       'organization_access_requests',
       'organization_activity',
       'organization_invitations',
+      'organization_logos',
       'organization_memberships',
       'organization_settings',
       'organizations',

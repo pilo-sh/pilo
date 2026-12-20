@@ -53,6 +53,8 @@ import type {
   ProjectRoleMembers,
   RoleRepository,
   RoleWriteResult,
+  OrganizationLogoStore,
+  StoredLogo,
 } from './organizations.types.js';
 
 // In-memory fakes for use case tests (docs/TESTING.md → Application).
@@ -684,5 +686,21 @@ export class InMemoryActivity implements OrganizationActivityRepository {
       )
       .toSorted((a, b) => (a.id < b.id ? 1 : -1))
       .slice(0, query.limit);
+  }
+}
+
+export class InMemoryOrganizationLogos implements OrganizationLogoStore {
+  readonly rows = new Map<string, StoredLogo>();
+
+  async replace(organizationId: string, logo: StoredLogo) {
+    this.rows.set(organizationId, { ...logo });
+  }
+
+  async remove(organizationId: string) {
+    this.rows.delete(organizationId);
+  }
+
+  async findPresented(logoId: string) {
+    return [...this.rows.values()].find((logo) => logo.id === logoId) ?? null;
   }
 }

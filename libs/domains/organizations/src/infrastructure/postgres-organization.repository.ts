@@ -33,6 +33,7 @@ import {
   organizationMemberships,
   organizations,
   roles,
+  organizationLogos,
 } from './organizations.schema.js';
 import { memberJoined, organizationDeleted } from '../domain/organization-activity.js';
 import type { OrganizationEventWriter } from './organizations.types.js';
@@ -223,6 +224,8 @@ export class PostgresOrganizationRepository implements OrganizationRepository {
         .where(and(eq(organizations.id, id), isNull(organizations.deletedAt)))
         .returning({ id: organizations.id });
       if (deleted.length > 0) {
+        // A deleted organization's logo is not served any more (ADR-026 § 3).
+        await tx.delete(organizationLogos).where(eq(organizationLogos.organizationId, id));
         await this.events.record(tx, organizationDeleted(organization.toState()));
       }
     });

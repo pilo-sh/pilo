@@ -1,5 +1,8 @@
 // Constraint names: the repositories map violations to business outcomes through them.
 export const ORGANIZATIONS_CONSTRAINTS = {
+  uniqueLogoId: 'organization_logos_id_unique',
+  logoContentTypeCheck: 'organization_logos_content_type_check',
+  logoOrganizationForeignKey: 'organization_logos_organization_fk',
   organizationKindCheck: 'organizations_kind_check',
   organizationTeamNameCheck: 'organizations_team_name_check',
   uniquePersonalOrganization: 'organizations_personal_account_unique',
@@ -50,6 +53,7 @@ export const TENANT_SETTING_NAMES = {
   accountEmail: 'app.account_email',
   tokenHash: 'app.token_hash',
   crossTenant: 'app.cross_tenant',
+  presentedLogoId: 'app.organization_logo_id',
 } as const;
 export const CROSS_TENANT_VALUE = 'on';
 

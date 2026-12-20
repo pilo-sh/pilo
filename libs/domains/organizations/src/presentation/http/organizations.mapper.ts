@@ -31,6 +31,9 @@ import {
   MembershipNotFoundError,
   OrganizationNotFoundError,
   AccountNotFoundError,
+  LogoFormatUnsupportedError,
+  LogoTooLargeError,
+  OrganizationLogoNotFoundError,
   OrganizationsInvalidError,
   OwnerRequiredError,
   PermissionDeniedError,
@@ -64,12 +67,14 @@ import type {
 } from './organizations.types.js';
 
 export function toOrganizationResponse(access: MemberAccess): OrganizationResponse {
-  const { id, kind, name, createdBy, createdAt, updatedAt } = access.organization.toState();
+  const { id, kind, name, logoUrl, createdBy, createdAt, updatedAt } =
+    access.organization.toState();
   const { name: roleName } = access.role.toState();
   return {
     id,
     kind,
     name,
+    logoUrl,
     createdBy,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
@@ -83,11 +88,12 @@ export function toOrganizationResponse(access: MemberAccess): OrganizationRespon
 export function toDirectoryOrganizationResponse(
   organization: Organization,
 ): DirectoryOrganizationResponse {
-  const { id, kind, name, createdBy, createdAt, updatedAt } = organization.toState();
+  const { id, kind, name, logoUrl, createdBy, createdAt, updatedAt } = organization.toState();
   return {
     id,
     kind,
     name,
+    logoUrl,
     createdBy,
     createdAt: createdAt.toISOString(),
     updatedAt: updatedAt.toISOString(),
@@ -99,9 +105,9 @@ export function toDirectoryAccountOrganization({
   membership,
   role,
 }: MemberAccess): DirectoryAccountOrganizationsResponse['items'][number] {
-  const { id, kind, name } = organization.toState();
+  const { id, kind, name, logoUrl } = organization.toState();
   return {
-    organization: { id, kind, name },
+    organization: { id, kind, name, logoUrl },
     membershipId: membership.id,
     role: { id: role.id, name: role.toState().name },
     permissions: role.permissions,
@@ -121,8 +127,17 @@ function toAdminOrganizationResponse({
   memberCount,
   commerce,
 }: AdminOrganizationItem): AdminOrganizationListResponse['items'][number] {
-  const { id, kind, name, createdAt } = organization.toState();
-  return { id, kind, name, owner, memberCount, createdAt: createdAt.toISOString(), commerce };
+  const { id, kind, name, logoUrl, createdAt } = organization.toState();
+  return {
+    id,
+    kind,
+    name,
+    logoUrl,
+    owner,
+    memberCount,
+    createdAt: createdAt.toISOString(),
+    commerce,
+  };
 }
 
 export function toAdminOrganizationListResponse(
@@ -264,6 +279,15 @@ export function toOrganizationsHttpError(error: unknown): unknown {
   if (error instanceof OrganizationNotFoundError) {
     return organizationNotFound();
   }
+  if (error instanceof LogoFormatUnsupportedError) {
+    return new HttpError(422, ORGANIZATIONS_ERROR_CODES.logoFormatUnsupported, error.message);
+  }
+  if (error instanceof LogoTooLargeError) {
+    return new HttpError(413, ORGANIZATIONS_ERROR_CODES.payloadTooLarge, error.message);
+  }
+  if (error instanceof OrganizationLogoNotFoundError) {
+    return new HttpError(404, ORGANIZATIONS_ERROR_CODES.logoNotFound, error.message);
+  }
   if (error instanceof AccountNotFoundError) {
     return new HttpError(404, ORGANIZATIONS_ERROR_CODES.accountNotFound, error.message);
   }
@@ -350,9 +374,9 @@ export function toAccountOrganizationsResponse(
 ): AccountOrganizationsResponse {
   return {
     items: accesses.map(({ organization, membership, role }) => {
-      const { id, kind, name } = organization.toState();
+      const { id, kind, name, logoUrl } = organization.toState();
       return {
-        organization: { id, kind, name },
+        organization: { id, kind, name, logoUrl },
         role: { id: role.id, name: role.toState().name },
         joinedAt: membership.toState().createdAt.toISOString(),
       };

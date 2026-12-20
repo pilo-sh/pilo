@@ -35,7 +35,11 @@ export type {
   OrganizationMemberGrant,
   OrganizationMembershipView,
 } from './application/organizations.types.js';
-export { BUILT_IN_ROLE_IDS } from './domain/organizations.constants.js';
+export {
+  BUILT_IN_ROLE_IDS,
+  LOGO_CONTENT_TYPES,
+  LOGO_MAX_BYTES,
+} from './domain/organizations.constants.js';
 export type { Person } from './domain/organizations.types.js';
 export type { Role } from './domain/role.js';
 export { OrganizationsModule } from './organizations.module.js';
