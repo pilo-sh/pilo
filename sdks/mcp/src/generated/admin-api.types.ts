@@ -8809,6 +8809,8 @@ export interface operations {
                                 name: string | null;
                                 /** @description null when the owner’s account is gone. */
                                 ownerEmail: string | null;
+                                /** @description The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, or the application's own https address; null without a logo. */
+                                logoUrl: string | null;
                             };
                             fromRevision: number;
                             priceId: string;
@@ -11549,6 +11551,8 @@ export interface operations {
                                 name: string | null;
                                 /** @description null when the owner’s account is gone. */
                                 ownerEmail: string | null;
+                                /** @description The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, or the application's own https address; null without a logo. */
+                                logoUrl: string | null;
                             };
                             /**
                              * @description ending: cancelled at the end of its period; past_due: a renewal payment failed, in its grace.
@@ -11823,6 +11827,8 @@ export interface operations {
                                 name: string | null;
                                 /** @description null when the owner’s account is gone. */
                                 ownerEmail: string | null;
+                                /** @description The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, or the application's own https address; null without a logo. */
+                                logoUrl: string | null;
                             };
                         }[];
                         pageInfo: {
@@ -15272,6 +15278,8 @@ export interface operations {
                                 name: string | null;
                                 /** @description null when the owner’s account is gone. */
                                 ownerEmail: string | null;
+                                /** @description The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, or the application's own https address; null without a logo. */
+                                logoUrl: string | null;
                             };
                             /** @description The provider's session; null when it could not be opened. */
                             externalSessionId: string | null;

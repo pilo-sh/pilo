@@ -43524,12 +43524,20 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "logoUrl": {
+                                "description": "The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, or the application's own https address; null without a logo.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "name",
-                              "ownerEmail"
+                              "ownerEmail",
+                              "logoUrl"
                             ],
                             "additionalProperties": false
                           },
@@ -51235,12 +51243,20 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "logoUrl": {
+                                "description": "The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, or the application's own https address; null without a logo.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "name",
-                              "ownerEmail"
+                              "ownerEmail",
+                              "logoUrl"
                             ],
                             "additionalProperties": false
                           },
@@ -52150,12 +52166,20 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "logoUrl": {
+                                "description": "The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, or the application's own https address; null without a logo.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "name",
-                              "ownerEmail"
+                              "ownerEmail",
+                              "logoUrl"
                             ],
                             "additionalProperties": false
                           }
@@ -64833,12 +64857,20 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "logoUrl": {
+                                "description": "The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, or the application's own https address; null without a logo.",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
                               "id",
                               "name",
-                              "ownerEmail"
+                              "ownerEmail",
+                              "logoUrl"
                             ],
                             "additionalProperties": false
                           },

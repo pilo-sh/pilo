@@ -16,8 +16,8 @@ export class OrganizationsCustomerDirectory
 
   async labels(organizationIds: string[]): Promise<CatalogOrganizationLabel[]> {
     return (await this.organizations.describe(organizationIds)).map((item) => {
-      const { id, name } = item.organization.toState();
-      return { id, name, ownerEmail: item.owner?.email ?? null };
+      const { id, name, logoUrl } = item.organization.toState();
+      return { id, name, ownerEmail: item.owner?.email ?? null, logoUrl };
     });
   }
 }

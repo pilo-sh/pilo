@@ -732,6 +732,10 @@ export const salesCheckoutResponseSchema = checkoutResponseSchema
         .string()
         .nullable()
         .meta({ description: 'null when the owner’s account is gone.' }),
+      logoUrl: z.string().nullable().meta({
+        description:
+          "The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, or the application's own https address; null without a logo.",
+      }),
     }),
     externalSessionId: z
       .string()

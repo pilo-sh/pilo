@@ -87,6 +87,7 @@ export class ListSalesCheckouts {
           id: organizationId,
           name: null,
           ownerEmail: null,
+          logoUrl: null,
         },
       };
     });

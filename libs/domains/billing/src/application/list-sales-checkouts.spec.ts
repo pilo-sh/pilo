@@ -55,8 +55,13 @@ function setup() {
     sales.checkouts.set(state.id, { ...state, createdAt, updatedAt: createdAt });
   }
   const customers = new FakeCustomerDirectory([
-    { id: 'org_acme', name: 'Acme', ownerEmail: 'ada@acme.test' },
-    { id: 'org_solo', name: null, ownerEmail: 'bob@example.com' },
+    {
+      id: 'org_acme',
+      name: 'Acme',
+      ownerEmail: 'ada@acme.test',
+      logoUrl: '/v1/organization-logos/olg_acme',
+    },
+    { id: 'org_solo', name: null, ownerEmail: 'bob@example.com', logoUrl: null },
   ]);
   return new ListSalesCheckouts(sales, customers);
 }
@@ -70,10 +75,12 @@ describe('ListSalesCheckouts', () => {
       'chk_2',
       'chk_1',
     ]);
+    expect(page.items[0]?.organization.logoUrl).toBe('/v1/organization-logos/olg_acme');
     expect(page.items[2]?.organization).toEqual({
       id: 'org_solo',
       name: null,
       ownerEmail: 'bob@example.com',
+      logoUrl: null,
     });
     expect(page.counts).toEqual({ pending: 1, paid: 1, failed: 1, expired: 1 });
     expect(page.next).toBeNull();
@@ -135,6 +142,11 @@ describe('ListSalesCheckouts', () => {
     const sales = new InMemorySales();
     sales.checkouts.set('chk_9', checkout('chk_9', 'org_gone', 'PAID'));
     const page = await new ListSalesCheckouts(sales, new FakeCustomerDirectory()).execute({});
-    expect(page.items[0]?.organization).toEqual({ id: 'org_gone', name: null, ownerEmail: null });
+    expect(page.items[0]?.organization).toEqual({
+      id: 'org_gone',
+      name: null,
+      ownerEmail: null,
+      logoUrl: null,
+    });
   });
 });
