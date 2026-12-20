@@ -19,6 +19,7 @@ import type {
   requestAccessSchema,
   createRoleSchema,
   memberListResponseSchema,
+  directoryMemberListResponseSchema,
   memberResponseSchema,
   directoryAccountOrganizationsResponseSchema,
   directoryOrganizationResponseSchema,
@@ -46,6 +47,7 @@ export type DirectoryAccountOrganizationsResponse = z.infer<
 >;
 export type MemberResponse = z.infer<typeof memberResponseSchema>;
 export type MemberListResponse = z.infer<typeof memberListResponseSchema>;
+export type DirectoryMemberListResponse = z.infer<typeof directoryMemberListResponseSchema>;
 export type ChangeMemberRoleBody = z.output<typeof changeMemberRoleSchema>;
 export type RoleResponse = z.infer<typeof roleResponseSchema>;
 export type RoleListResponse = z.infer<typeof roleListResponseSchema>;

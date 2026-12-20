@@ -23,20 +23,20 @@ import {
   toDirectoryAccountOrganization,
   toDirectoryOrganizationResponse,
   toInvitationResponse,
-  toMemberResponse,
+  toDirectoryMemberResponse,
   toOrganizationsHttpError,
 } from './organizations.mapper.js';
 import {
   DIRECTORY_ACCOUNT_ORGANIZATIONS_RESPONSE_OPENAPI,
   DIRECTORY_ORGANIZATION_RESPONSE_OPENAPI,
   INVITATION_LIST_RESPONSE_OPENAPI,
-  MEMBER_LIST_RESPONSE_OPENAPI,
+  DIRECTORY_MEMBER_LIST_RESPONSE_OPENAPI,
 } from './organizations.schemas.js';
 import type {
   DirectoryAccountOrganizationsResponse,
   DirectoryOrganizationResponse,
   InvitationListResponse,
-  MemberListResponse,
+  DirectoryMemberListResponse,
 } from './organizations.types.js';
 
 // What an application's backend reads by itself, with its API key alone and no person's session
@@ -86,7 +86,7 @@ export class OrganizationsDirectoryController {
   })
   @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiQueryParams(pageQuerySchema)
-  @ApiResponse({ status: 200, schema: MEMBER_LIST_RESPONSE_OPENAPI })
+  @ApiResponse({ status: 200, schema: DIRECTORY_MEMBER_LIST_RESPONSE_OPENAPI })
   @ApiErrorCodes({
     400: [],
     401: [],
@@ -96,12 +96,12 @@ export class OrganizationsDirectoryController {
   async members(
     @Param('organizationId') organizationId: string,
     @Query(new ZodValidationPipe(pageQuerySchema)) page: PageQuery,
-  ): Promise<MemberListResponse> {
+  ): Promise<DirectoryMemberListResponse> {
     assertOrganizationId(organizationId);
     try {
       return pageResponse(
         await this.directory.members(organizationId, pageRequest(page)),
-        toMemberResponse,
+        toDirectoryMemberResponse,
       );
     } catch (error) {
       throw toOrganizationsHttpError(error);

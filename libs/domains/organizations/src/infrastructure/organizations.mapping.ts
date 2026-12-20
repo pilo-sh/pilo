@@ -30,12 +30,19 @@ export function toMembership({ applicationId: _applicationId, ...row }: Membersh
   return Membership.restore(row);
 }
 
-export function toRole({ applicationId: _applicationId, ...row }: RoleRow): Role {
-  return Role.restore({
-    ...row,
-    key: row.key as BuiltInRoleKey | null,
-    scope: row.scope as RoleScope,
-  });
+// `customOfApplication`: what `CUSTOM_PERMISSIONS_OF_APPLICATION` selected, for the owner (#473).
+export function toRole(
+  { applicationId: _applicationId, ...row }: RoleRow,
+  customOfApplication: readonly string[] = [],
+): Role {
+  return Role.restore(
+    {
+      ...row,
+      key: row.key as BuiltInRoleKey | null,
+      scope: row.scope as RoleScope,
+    },
+    customOfApplication,
+  );
 }
 
 export function toInvitation({ applicationId: _applicationId, ...row }: InvitationRow): Invitation {

@@ -76,6 +76,36 @@ describe('Role', () => {
     expect(() => owner.assertDeletable()).toThrow(RoleProtectedError);
   });
 
+  it("lists the custom permissions of the application's roles among the owner's (#473)", () => {
+    const state = {
+      id: 'rol_builtin_owner',
+      key: 'owner' as const,
+      name: 'Owner',
+      scope: 'organization' as const,
+      permissions: ['organization.delete'],
+      createdAt: now,
+      updatedAt: now,
+    };
+    const owner = Role.restore(state, [
+      'acme:deploy',
+      'project.view',
+      'studio:apps.publish',
+      'acme:deploy',
+    ]);
+    expect(owner.permissions).toEqual(
+      expect.arrayContaining(['organization.delete', 'acme:deploy', 'studio:apps.publish']),
+    );
+    expect(owner.permissions.filter((permission) => permission.includes(':'))).toEqual([
+      'acme:deploy',
+      'studio:apps.publish',
+    ]);
+    // Another role keeps its own permissions only.
+    const member = Role.restore({ ...state, id: 'rol_builtin_member', key: 'member' }, [
+      'acme:deploy',
+    ]);
+    expect(member.permissions).toEqual(['organization.delete']);
+  });
+
   it('lets built-in roles be adjusted but not deleted', () => {
     const member = Role.restore({
       id: 'rol_builtin_member',

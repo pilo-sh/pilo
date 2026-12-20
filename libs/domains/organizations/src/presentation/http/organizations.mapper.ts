@@ -48,6 +48,7 @@ import type {
   AccessRequestResponse,
   ActivityListResponse,
   AdminMemberListResponse,
+  DirectoryMemberListResponse,
   AccountOrganizationsResponse,
   AdminOrganizationDetailResponse,
   AdminOrganizationListResponse,
@@ -103,6 +104,7 @@ export function toDirectoryAccountOrganization({
     organization: { id, kind, name },
     membershipId: membership.id,
     role: { id: role.id, name: role.toState().name },
+    permissions: role.permissions,
     joinedAt: membership.toState().createdAt.toISOString(),
   };
 }
@@ -152,6 +154,13 @@ export function toMemberResponse(view: MemberView): MemberResponse {
     role: { id: view.role.id, name: view.role.toState().name },
     joinedAt: createdAt.toISOString(),
   };
+}
+
+// A member as an application's backend reads it, with what they may do (#474).
+export function toDirectoryMemberResponse(
+  view: MemberView,
+): DirectoryMemberListResponse['items'][number] {
+  return { ...toMemberResponse(view), permissions: view.role.permissions };
 }
 
 // Admin: a role with how many members hold it (#219).

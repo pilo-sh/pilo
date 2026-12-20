@@ -58,7 +58,7 @@
 1. Un rôle est une donnée de l'instance : nom, portée (`organization` ou `project`) et permissions.
 2. Les rôles par défaut (owner, admin, member ; editor, viewer pour les projets) sont créés par la migration. Ils sont modifiables, sauf owner, mais jamais supprimables.
 3. Un rôle d'organisation peut contenir des permissions de projet : elles s'appliquent aux projets visibles par le membre.
-4. Les permissions personnalisées (`prefix:name`) sont stockées et renvoyées par Pilo ; le backend du client les applique.
+4. Les permissions personnalisées (`prefix:name`) sont stockées et renvoyées par Pilo ; le backend du client les applique. Le rôle owner les détient toutes : ses permissions effectives listent celles de Pilo et chaque permission personnalisée portée par un rôle de l'application (#473).
 5. Un rôle encore attribué ne peut pas être supprimé ; les noms sont uniques par portée.
 
 ---

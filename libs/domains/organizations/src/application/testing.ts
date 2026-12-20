@@ -89,12 +89,17 @@ export class InMemoryRoles implements RoleRepository {
   async list(scope?: RoleScope) {
     return [...this.rows.values()]
       .filter((row) => scope === undefined || row.scope === scope)
-      .map((row) => Role.restore(row));
+      .map((row) => Role.restore(row, this.customOfApplication()));
   }
 
   async findById(id: string) {
     const row = this.rows.get(id);
-    return row ? Role.restore(row) : null;
+    return row ? Role.restore(row, this.customOfApplication()) : null;
+  }
+
+  // Every permission of the roles: `Role` keeps the custom ones, for the owner (#473).
+  private customOfApplication(): string[] {
+    return [...this.rows.values()].flatMap((row) => row.permissions);
   }
 
   async insert(role: Role): Promise<RoleWriteResult> {

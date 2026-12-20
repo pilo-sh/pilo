@@ -31142,7 +31142,7 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/Member"
+                        "$ref": "#/components/schemas/DirectoryMember"
                       }
                     },
                     "pageInfo": {
@@ -31636,6 +31636,18 @@
                           "role": {
                             "$ref": "#/components/schemas/NamedRef"
                           },
+                          "permissions": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "The member's effective permissions in this organization, as `permissions` of an organization read with the person's session.",
+                            "example": [
+                              "projects.create",
+                              "project.view",
+                              "studio:apps.publish"
+                            ]
+                          },
                           "joinedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -31646,6 +31658,7 @@
                           "organization",
                           "membershipId",
                           "role",
+                          "permissions",
                           "joinedAt"
                         ],
                         "additionalProperties": false
@@ -78954,6 +78967,68 @@
           "expiresAt",
           "createdAt",
           "closedAt"
+        ],
+        "additionalProperties": false
+      },
+      "DirectoryMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "mem_01jbz3k6w0q8m2v4t6y8a0c2e4"
+          },
+          "accountId": {
+            "type": "string",
+            "example": "usr_01jbz3k6w0q8m2v4t6y8a0c2e4"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "firstName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "avatarUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/NamedRef"
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The member's effective permissions in this organization, as `permissions` of an organization read with the person's session.",
+            "example": [
+              "projects.create",
+              "project.view",
+              "studio:apps.publish"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "email",
+          "firstName",
+          "avatarUrl",
+          "role",
+          "joinedAt",
+          "permissions"
         ],
         "additionalProperties": false
       },

@@ -422,7 +422,7 @@ _, err = client.Organizations.ChangeMemberRole(ctx, team.ID, members.Items[0].ID
 err = client.Organizations.RemoveMember(ctx, team.ID, members.Items[0].ID, as)
 ```
 
-`organization.permissions` (`Permissions`) lists what the signed-in person may do there: decide on it, not on the role's name.
+`organization.permissions` (`Permissions`) lists what the signed-in person may do there: decide on it, not on the role's name. It holds your custom permissions (`prefix:name`) too, every one of them for an owner. Without a person, the directory gives each member's `permissions` the same way.
 
 ### Invitations
 

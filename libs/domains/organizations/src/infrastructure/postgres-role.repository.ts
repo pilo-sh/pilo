@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, eq, sql, type SQL } from 'drizzle-orm';
 import {
   type Database,
   foreignKeyViolationConstraint,
@@ -10,11 +10,23 @@ import type {
   RoleRepository,
   RoleWriteResult,
 } from '../application/organizations.types.js';
+import { OWNER_ROLE_KEY } from '../domain/organizations.constants.js';
 import type { RoleScope } from '../domain/organizations.types.js';
 import type { Role } from '../domain/role.js';
 import { ORGANIZATIONS_CONSTRAINTS } from './organizations.constants.js';
 import { toRole } from './organizations.mapping.js';
 import { organizationMemberships, roles } from './organizations.schema.js';
+
+// For an owner's row, the custom permissions the application's roles hold, which the owner holds
+// too (#473); empty for any other role. Row level security keeps it to the current application.
+export function customPermissionsOfApplication(): SQL<string[]> {
+  return sql<string[]>`case when ${roles.key} = ${OWNER_ROLE_KEY} then (
+    select coalesce(array_agg(distinct granted.permission), '{}'::text[])
+    from ${roles} as application_roles
+    cross join lateral unnest(application_roles.permissions) as granted(permission)
+    where position(':' in granted.permission) > 0
+  ) else '{}'::text[] end`;
+}
 
 // Roles are instance data, not tenant-owned: no row level security.
 export class PostgresRoleRepository implements RoleRepository {
@@ -22,16 +34,19 @@ export class PostgresRoleRepository implements RoleRepository {
 
   async list(scope?: RoleScope): Promise<Role[]> {
     const rows = await this.db
-      .select()
+      .select({ role: roles, customOfApplication: customPermissionsOfApplication() })
       .from(roles)
       .where(scope === undefined ? undefined : eq(roles.scope, scope))
       .orderBy(asc(roles.scope), asc(roles.createdAt), asc(roles.name));
-    return rows.map(toRole);
+    return rows.map((row) => toRole(row.role, row.customOfApplication));
   }
 
   async findById(id: string): Promise<Role | null> {
-    const [row] = await this.db.select().from(roles).where(eq(roles.id, id));
-    return row ? toRole(row) : null;
+    const [row] = await this.db
+      .select({ role: roles, customOfApplication: customPermissionsOfApplication() })
+      .from(roles)
+      .where(eq(roles.id, id));
+    return row ? toRole(row.role, row.customOfApplication) : null;
   }
 
   insert(role: Role): Promise<RoleWriteResult> {
