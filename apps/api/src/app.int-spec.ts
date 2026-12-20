@@ -12082,8 +12082,12 @@ const LOGO_PNG = Buffer.concat([
 ]);
 
 // A response body read whole, whatever its type: a logo is an image.
-const binary = (response: NodeJS.ReadableStream, callback: (error: null, body: Buffer) => void) => {
+const binary = (
+  response: request.Response,
+  callback: (error: Error | null, body: Buffer) => void,
+) => {
   const chunks: Buffer[] = [];
-  response.on('data', (chunk: Buffer) => chunks.push(chunk));
-  response.on('end', () => callback(null, Buffer.concat(chunks)));
+  const stream = response as unknown as NodeJS.ReadableStream;
+  stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+  stream.on('end', () => callback(null, Buffer.concat(chunks)));
 };
