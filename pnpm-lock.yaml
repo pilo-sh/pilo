@@ -109,6 +109,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../libs/shared/ids
+      '@pilo/images':
+        specifier: workspace:*
+        version: link:../../libs/shared/images
       '@pilo/jobs':
         specifier: workspace:*
         version: link:../../libs/shared/jobs
@@ -695,6 +698,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo/images':
+        specifier: workspace:^
+        version: link:../../shared/images
       '@pilo/outbound':
         specifier: workspace:^
         version: link:../../shared/outbound
@@ -808,6 +814,9 @@ importers:
       '@pilo/ids':
         specifier: workspace:^
         version: link:../../shared/ids
+      '@pilo/images':
+        specifier: workspace:^
+        version: link:../../shared/images
       '@pilo/pagination':
         specifier: workspace:^
         version: link:../../shared/pagination
@@ -1126,6 +1135,8 @@ importers:
         version: 5.0.6
 
   libs/shared/ids: {}
+
+  libs/shared/images: {}
 
   libs/shared/jobs:
     dependencies:

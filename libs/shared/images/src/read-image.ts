@@ -1,21 +1,27 @@
+import { ImageFormatUnsupportedError, ImageTooLargeError } from './errors.js';
 import {
+  IMAGE_MAX_BYTES,
   JPEG_DROPPED_MARKERS,
-  LOGO_MAX_BYTES,
   PNG_DROPPED_CHUNKS,
   PNG_SIGNATURE,
   WEBP_DROPPED_CHUNKS,
   WEBP_METADATA_FLAGS,
-} from './organizations.constants.js';
-import type { LogoImage } from './organizations.types.js';
-import { LogoFormatUnsupportedError, LogoTooLargeError } from './errors.js';
+} from './images.constants.js';
+import type { Image } from './images.types.js';
 
-// Reads an uploaded logo (ADR-026 § 2): a PNG, JPEG or WebP image recognized by its bytes, never
+// The uploaded image, as the raw body parser read it for an image content type. Any other body
+// reads as no bytes, which readImage refuses as an unsupported format.
+export function imageBytesOf(body: unknown): Buffer {
+  return Buffer.isBuffer(body) ? body : Buffer.alloc(0);
+}
+
+// Reads an uploaded image (ADR-026 § 2, ADR-027): a PNG, JPEG or WebP image recognized by its bytes, never
 // by a declared type or a name, its photo metadata (EXIF, XMP, text) removed. The image itself is
 // neither decoded nor re-encoded: what is not one of these containers, or cannot be walked to its
 // end, is refused.
-export function readLogoImage(bytes: Buffer): LogoImage {
-  if (bytes.length > LOGO_MAX_BYTES) {
-    throw new LogoTooLargeError(LOGO_MAX_BYTES);
+export function readImage(bytes: Buffer): Image {
+  if (bytes.length > IMAGE_MAX_BYTES) {
+    throw new ImageTooLargeError(IMAGE_MAX_BYTES);
   }
   if (startsWith(bytes, PNG_SIGNATURE)) {
     return { contentType: 'image/png', bytes: withoutPngMetadata(bytes) };
@@ -26,7 +32,7 @@ export function readLogoImage(bytes: Buffer): LogoImage {
   if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WEBP') {
     return { contentType: 'image/webp', bytes: withoutWebpMetadata(bytes) };
   }
-  throw new LogoFormatUnsupportedError();
+  throw new ImageFormatUnsupportedError();
 }
 
 function startsWith(bytes: Buffer, prefix: readonly number[]): boolean {
@@ -41,7 +47,7 @@ function ascii(bytes: Buffer, offset: number, length: number): string {
 
 function refuseUnless(condition: boolean): void {
   if (!condition) {
-    throw new LogoFormatUnsupportedError();
+    throw new ImageFormatUnsupportedError();
   }
 }
 

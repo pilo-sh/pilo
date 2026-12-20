@@ -4,6 +4,8 @@ import {
   bigint,
   boolean,
   check,
+  customType,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -16,7 +18,12 @@ import {
   unique,
 } from 'drizzle-orm/pg-core';
 import type { OAuthProviderOptions } from '../domain/identity.types.js';
-import { IDENTITY_CONSTRAINTS, IDENTITY_SETTINGS_ROW_ID } from './identity.constants.js';
+import {
+  IDENTITY_CONSTRAINTS,
+  IDENTITY_SETTINGS_ROW_ID,
+  PRESENTED_AVATAR_SETTING,
+  STORED_AVATAR_CONTENT_TYPES,
+} from './identity.constants.js';
 
 // Tables of the authentication provider (Better Auth, ADR-003). The JS keys are the field
 // names Better Auth expects; the SQL columns use Pilo's vocabulary. Private to identity.
@@ -60,6 +67,49 @@ export const authUsers = pgTable(
       for: 'all',
       using: sameApplication(table.applicationId),
       withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+const contentTypes = sql.raw(STORED_AVATAR_CONTENT_TYPES.map((type) => `'${type}'`).join(', '));
+
+// Uploaded avatars (ADR-027): one per account, its metadata already removed, deleted with the
+// account. Application-owned; the public route reads one by its random id, whatever its
+// application, through the presented policy below (read only).
+export const accountAvatars = pgTable(
+  'account_avatars',
+  {
+    accountId: text('account_id').primaryKey(),
+    applicationId: applicationId(),
+    id: text('id').notNull(),
+    contentType: text('content_type').notNull(),
+    bytes: bytea('bytes').notNull(),
+    digest: text('digest').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(IDENTITY_CONSTRAINTS.uniqueAvatarId).on(table.id),
+    check(
+      IDENTITY_CONSTRAINTS.avatarContentTypeCheck,
+      sql`${table.contentType} in (${contentTypes})`,
+    ),
+    foreignKey({
+      name: IDENTITY_CONSTRAINTS.avatarAccountForeignKey,
+      columns: [table.accountId],
+      foreignColumns: [authUsers.id],
+    }).onDelete('cascade'),
+    // The rows of the current application only (#324).
+    pgPolicy('account_avatars_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+    // The avatar a public request names by its id, whatever its application: an image tag sends
+    // no credential (ADR-027 § 2). Read only.
+    pgPolicy('account_avatars_presented', {
+      for: 'select',
+      using: sql`${table.id} = ${sql.raw(`current_setting('${PRESENTED_AVATAR_SETTING}', true)`)}`,
     }),
   ],
 );

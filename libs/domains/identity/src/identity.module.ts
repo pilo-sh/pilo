@@ -34,6 +34,7 @@ import { ListSignInMethods } from './application/list-sign-in-methods.js';
 import { ListSignInProviders } from './application/list-sign-in-providers.js';
 import { RemoveOAuthProvider } from './application/remove-oauth-provider.js';
 import {
+  ACCOUNT_AVATAR_STORE,
   ACCOUNT_REPOSITORY,
   ATTEMPT_COUNTER_REPOSITORY,
   ACCOUNT_REFERENCES,
@@ -52,6 +53,7 @@ import {
 } from './application/identity.constants.js';
 import type {
   AccountReferences,
+  AccountAvatarStore,
   AccountRepository,
   ApplicationNaming,
   AttemptCounterRepository,
@@ -78,6 +80,10 @@ import { StartProviderLink } from './application/start-provider-link.js';
 import { UnlinkProvider } from './application/unlink-provider.js';
 import { UpdateIdentitySettings } from './application/update-identity-settings.js';
 import { UpdateMyProfile } from './application/update-my-profile.js';
+import { AccountAvatars } from './application/account-avatars.js';
+import { ChangeMyAvatar, RemoveAccountAvatar } from './application/change-account-avatar.js';
+import { PostgresAccountAvatarStore } from './infrastructure/postgres-account-avatar.store.js';
+import { AccountAvatarsController } from './presentation/http/account-avatars.controller.js';
 import { VerifyEmailChange } from './application/verify-email-change.js';
 import { VerifySignUpCode } from './application/verify-sign-up-code.js';
 import {
@@ -123,6 +129,7 @@ export class IdentityModule {
         SignInMethodsController,
         TwoFactorController,
         IdentityAdminController,
+        AccountAvatarsController,
       ],
       providers: [
         { provide: IDENTITY_OPTIONS, useValue: options },
@@ -540,9 +547,38 @@ export class IdentityModule {
         },
         {
           provide: UpdateMyProfile,
-          useFactory: (authenticator: Authenticator, accounts: AccountRepository) =>
-            new UpdateMyProfile(authenticator, accounts),
-          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY],
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            avatars: AccountAvatarStore,
+          ) => new UpdateMyProfile(authenticator, accounts, avatars),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, ACCOUNT_AVATAR_STORE],
+        },
+        {
+          provide: ACCOUNT_AVATAR_STORE,
+          useFactory: (db: Database) => new PostgresAccountAvatarStore(db),
+          inject: [DATABASE],
+        },
+        {
+          provide: AccountAvatars,
+          useFactory: (avatars: AccountAvatarStore, accounts: AccountRepository) =>
+            new AccountAvatars(avatars, accounts),
+          inject: [ACCOUNT_AVATAR_STORE, ACCOUNT_REPOSITORY],
+        },
+        {
+          provide: ChangeMyAvatar,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            avatars: AccountAvatars,
+          ) => new ChangeMyAvatar(authenticator, accounts, avatars),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, AccountAvatars],
+        },
+        {
+          provide: RemoveAccountAvatar,
+          useFactory: (accounts: AccountRepository, avatars: AccountAvatars) =>
+            new RemoveAccountAvatar(accounts, avatars),
+          inject: [ACCOUNT_REPOSITORY, AccountAvatars],
         },
         {
           provide: ChangeMyPassword,

@@ -63,3 +63,6 @@ export const TOKEN_BYTES = 32;
 
 // Port implemented by apps/api with the webhooks domain's outbox (ADR-018 § 3).
 export const ORGANIZATION_EVENT_WRITER = Symbol('ORGANIZATION_EVENT_WRITER');
+// The types a stored logo may have: @pilo/images's, written here since drizzle-kit reads the
+// schema without the workspace packages. The check constraint holds them (migration 0090).
+export const STORED_LOGO_CONTENT_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;

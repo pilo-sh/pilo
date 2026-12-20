@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LogoFormatUnsupportedError, LogoTooLargeError } from './errors.js';
-import { readLogoImage } from './logo-image.js';
-import { LOGO_MAX_BYTES, PNG_SIGNATURE } from './organizations.constants.js';
+import { ImageFormatUnsupportedError, ImageTooLargeError } from './errors.js';
+import { IMAGE_MAX_BYTES, PNG_SIGNATURE } from './images.constants.js';
+import { imageBytesOf, readImage } from './read-image.js';
 
 function pngChunk(type: string, data: Buffer = Buffer.alloc(0)): Buffer {
   const length = Buffer.alloc(4);
@@ -40,9 +40,9 @@ const ihdr = pngChunk('IHDR', Buffer.alloc(13, 1));
 const idat = pngChunk('IDAT', Buffer.from('pixels'));
 const iend = pngChunk('IEND');
 
-describe('readLogoImage (ADR-026)', () => {
+describe('readImage (ADR-026)', () => {
   it('keeps a PNG without its text and EXIF chunks', () => {
-    const image = readLogoImage(
+    const image = readImage(
       png(
         ihdr,
         pngChunk('tEXt', Buffer.from('Author\0Ada')),
@@ -60,7 +60,7 @@ describe('readLogoImage (ADR-026)', () => {
       jpegSegment(0xda, Buffer.from('sos')),
       Buffer.from([1, 2, 0xff, 0xd9]),
     ]);
-    const image = readLogoImage(
+    const image = readImage(
       Buffer.concat([
         Buffer.from([0xff, 0xd8]),
         app0,
@@ -79,7 +79,7 @@ describe('readLogoImage (ADR-026)', () => {
     const flags = Buffer.alloc(10);
     flags[0] = 0x0c | 0x10;
     const vp8 = webpChunk('VP8 ', Buffer.from('frame'));
-    const image = readLogoImage(
+    const image = readImage(
       webp(
         webpChunk('VP8X', flags),
         vp8,
@@ -107,12 +107,17 @@ describe('readLogoImage (ADR-026)', () => {
       Buffer.concat([webp(webpChunk('VP8 ', Buffer.from('frame'))), Buffer.from('extra')]),
       Buffer.alloc(0),
     ]) {
-      expect(() => readLogoImage(bytes)).toThrow(LogoFormatUnsupportedError);
+      expect(() => readImage(bytes)).toThrow(ImageFormatUnsupportedError);
     }
   });
 
   it('refuses an image over the size limit', () => {
-    const large = png(ihdr, pngChunk('IDAT', Buffer.alloc(LOGO_MAX_BYTES)), iend);
-    expect(() => readLogoImage(large)).toThrow(LogoTooLargeError);
+    const large = png(ihdr, pngChunk('IDAT', Buffer.alloc(IMAGE_MAX_BYTES)), iend);
+    expect(() => readImage(large)).toThrow(ImageTooLargeError);
+  });
+
+  it('reads a body that is not raw bytes as none', () => {
+    expect(imageBytesOf({ name: 'x' })).toEqual(Buffer.alloc(0));
+    expect(() => readImage(imageBytesOf(undefined))).toThrow(ImageFormatUnsupportedError);
   });
 });

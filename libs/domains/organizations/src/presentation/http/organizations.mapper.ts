@@ -1,4 +1,5 @@
 import { HttpError } from '@pilo/http';
+import { ImageFormatUnsupportedError, ImageTooLargeError } from '@pilo/images';
 import type {
   ActivityPage,
   AdminMemberPage,
@@ -31,8 +32,6 @@ import {
   MembershipNotFoundError,
   OrganizationNotFoundError,
   AccountNotFoundError,
-  LogoFormatUnsupportedError,
-  LogoTooLargeError,
   OrganizationLogoNotFoundError,
   OrganizationsInvalidError,
   OwnerRequiredError,
@@ -279,10 +278,10 @@ export function toOrganizationsHttpError(error: unknown): unknown {
   if (error instanceof OrganizationNotFoundError) {
     return organizationNotFound();
   }
-  if (error instanceof LogoFormatUnsupportedError) {
+  if (error instanceof ImageFormatUnsupportedError) {
     return new HttpError(422, ORGANIZATIONS_ERROR_CODES.logoFormatUnsupported, error.message);
   }
-  if (error instanceof LogoTooLargeError) {
+  if (error instanceof ImageTooLargeError) {
     return new HttpError(413, ORGANIZATIONS_ERROR_CODES.payloadTooLarge, error.message);
   }
   if (error instanceof OrganizationLogoNotFoundError) {

@@ -638,6 +638,13 @@
       "when": 1797779593118,
       "tag": "0090_organization_logos",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797802992071,
+      "tag": "0091_account_avatars",
+      "breakpoints": true
     }
   ]
 }

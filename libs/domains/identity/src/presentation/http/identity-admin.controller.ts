@@ -19,6 +19,7 @@ import {
   ADMIN_AREAS,
   ApiQueryParams,
 } from '@pilo/http';
+import { RemoveAccountAvatar } from '../../application/change-account-avatar.js';
 import { ChangeAccountAccess } from '../../application/change-account-access.js';
 import { ConfigureOAuthProvider } from '../../application/configure-oauth-provider.js';
 import { ListOAuthProviders } from '../../application/list-oauth-providers.js';
@@ -75,6 +76,7 @@ import type {
 @Controller('admin')
 export class IdentityAdminController {
   constructor(
+    @Inject(RemoveAccountAvatar) private readonly removeAvatar: RemoveAccountAvatar,
     @Inject(GetIdentitySettings) private readonly getSettings: GetIdentitySettings,
     @Inject(UpdateIdentitySettings) private readonly updateSettings: UpdateIdentitySettings,
     @Inject(FindAccount) private readonly findAccount: FindAccount,
@@ -192,6 +194,24 @@ export class IdentityAdminController {
   async delete(@Param('id') id: string): Promise<void> {
     try {
       await this.deleteAccount.execute(id);
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @Delete('accounts/:id/avatar')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Remove the photo of an account',
+    description:
+      'Whatever its source: an uploaded photo, the application’s address or a sign-in provider’s. For an offensive photo, for example. The admin never uploads one: the person chooses their own (ADR-027 § 5).',
+  })
+  @ApiParam({ name: 'id', example: ACCOUNT_ID_EXAMPLE })
+  @ApiResponse({ status: 204 })
+  @ApiErrorResponses(401, 404)
+  async deleteAvatar(@Param('id') id: string): Promise<void> {
+    try {
+      await this.removeAvatar.execute(id);
     } catch (error) {
       throw toIdentityHttpError(error);
     }

@@ -11408,6 +11408,54 @@ describe('Pilo API', () => {
         .expect(403);
     });
 
+    it("uploads a person's photo, serves it publicly, and deletes it with the account (#483, ADR-027)", async () => {
+      const grace = await signUpAs('Grace', '203.0.113.71');
+      const upload = (bytes: Buffer, type = 'image/png') =>
+        http()
+          .put('/v1/me/avatar')
+          .set({ ...grace.as(), 'content-type': type })
+          .send(bytes);
+      const read = (path: string) => http().get(path).buffer(true).parse(binary);
+      const avatarOf = async () =>
+        (await http().get('/v1/me').set(grace.as()).expect(200)).body.avatarUrl as string | null;
+
+      const first = (await upload(LOGO_PNG).expect(200)).body.avatarUrl as string;
+      expect(first).toMatch(/^\/v1\/account-avatars\/avt_[0-9a-z]{40}$/);
+      expect(await avatarOf()).toBe(first);
+      const served = await read(first).expect(200);
+      expect(served.headers).toMatchObject({
+        'content-type': 'image/png',
+        'x-content-type-options': 'nosniff',
+        'content-security-policy': "default-src 'none'; sandbox",
+        'cross-origin-resource-policy': 'cross-origin',
+        'cache-control': 'public, max-age=31536000, immutable',
+      });
+      expect((served.body as Buffer).toString('latin1')).not.toContain('Author');
+
+      const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>');
+      expect((await upload(svg, 'image/svg+xml').expect(422)).body.code).toBe(
+        'IMAGE_FORMAT_UNSUPPORTED',
+      );
+      expect((await upload(Buffer.alloc(262_145)).expect(413)).body.code).toBe('PAYLOAD_TOO_LARGE');
+
+      // A new upload, then an address, each make the previous photo stop answering.
+      const second = (await upload(LOGO_PNG).expect(200)).body.avatarUrl as string;
+      expect((await http().get(first).expect(404)).body.code).toBe('AVATAR_NOT_FOUND');
+      await http()
+        .patch('/v1/me')
+        .set(grace.as())
+        .send({ avatarUrl: 'https://cdn.example.com/grace.png' })
+        .expect(200);
+      await http().get(second).expect(404);
+
+      // The admin removes any photo; deleting the account deletes a stored one.
+      await http().delete(`/v1/admin/accounts/${grace.accountId}/avatar`).set(admin).expect(204);
+      expect(await avatarOf()).toBeNull();
+      const last = (await upload(LOGO_PNG).expect(200)).body.avatarUrl as string;
+      await http().delete(`/v1/admin/accounts/${grace.accountId}`).set(admin).expect(204);
+      await http().get(last).expect(404);
+    });
+
     it('uploads an organization logo and serves it publicly (#477, ADR-026)', async () => {
       const { owner: ada, organizationId } = await organizationOf('Ada', '203.0.113.61');
       const upload = (bytes: Buffer, type = 'image/png') =>

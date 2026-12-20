@@ -29,6 +29,7 @@
     "@pilo/http": "workspace:^",
     "@pilo/identity": "workspace:*",
     "@pilo/ids": "workspace:^",
+    "@pilo/images": "workspace:*",
     "@pilo/jobs": "workspace:*",
     "@pilo/logging": "workspace:^",
     "@pilo/notifications": "workspace:*",

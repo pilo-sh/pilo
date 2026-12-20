@@ -8,7 +8,7 @@ Accepted with Issue #483. Applies ADR-026 (organization logos) to a person's pho
 
 An account has an `avatarUrl`. It is returned on the account, among an organization's members and in the directory. It is only an address:
 
-- the application sets its own with `PATCH /v1/account`;
+- the application sets its own with `PATCH /v1/me`;
 - a Google or GitHub sign-in fills the provider's photo (`lh3.googleusercontent.com`, `avatars.githubusercontent.com`). Better Auth writes it when the account is created and never overwrites it at a later sign-in, since Pilo does not turn `overrideUserInfoOnSignIn` on. Microsoft's photo is turned off, because it would be stored inline as a data URL.
 
 A person cannot upload a photo, so every application stores and serves avatars itself. A photo is personal data, more so than a logo: a phone's photo often carries its GPS position in its EXIF metadata.
@@ -17,7 +17,7 @@ A person cannot upload a photo, so every application stores and serves avatars i
 
 ### 1. Uploads, as for logos
 
-- `PUT /v1/account/avatar` with the person's session (`users.act`) uploads the image itself as the body. `DELETE /v1/account/avatar` removes the photo, whatever its source.
+- `PUT /v1/me/avatar` with the person's session (`users.act`) uploads the image itself as the body. `DELETE /v1/me/avatar` removes the photo, whatever its source. `PATCH /v1/me` with `avatarUrl` (an address, or null) deletes a stored photo too.
 - The rules are ADR-026 § 2's:
   - PNG, JPEG or WebP, recognized by their bytes, never SVG (`422 LOGO_FORMAT_UNSUPPORTED` becomes the shared `IMAGE_FORMAT_UNSUPPORTED`, see § 4);
   - 256 KB at most (`413 PAYLOAD_TOO_LARGE`);
@@ -45,6 +45,11 @@ Pilo never copies a provider's photo: copying it would mean fetching an address 
 ### 5. Moderation
 
 `DELETE /v1/admin/accounts/{accountId}/avatar` (`admin.identity.write`) removes a person's photo, whatever its source, for example an offensive one. The admin cannot upload a photo for someone: a face is the person's to choose.
+
+## Amendment at implementation (#483)
+
+- The person's routes are under `/v1/me`, as every route of the signed-in person: `PUT` / `DELETE /v1/me/avatar`. The issue and the first text said `/v1/account`.
+- The table schemas name the three stored types themselves (`STORED_LOGO_CONTENT_TYPES`, `STORED_AVATAR_CONTENT_TYPES`), not `@pilo/images`: drizzle-kit reads the schemas without the workspace packages. The check constraints hold them, and `@pilo/images` keeps the list the code reads.
 
 ## Consequences
 

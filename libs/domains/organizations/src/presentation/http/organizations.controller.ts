@@ -45,8 +45,7 @@ import { ListOrganizationRoles } from '../../application/list-organization-roles
 import { RemoveMember } from '../../application/remove-member.js';
 import { RenameOrganization } from '../../application/rename-organization.js';
 import { ChangeOrganizationLogo } from '../../application/change-organization-logo.js';
-import { LOGO_CONTENT_TYPES } from '../../domain/organizations.constants.js';
-import { logoBytesOf } from './organization-logo.http.js';
+import { IMAGE_CONTENT_TYPES, imageBytesOf } from '@pilo/images';
 import { ConvertOrganizationToTeam } from '../../application/convert-organization-to-team.js';
 import {
   MEMBERSHIP_ID_EXAMPLE,
@@ -237,7 +236,7 @@ export class OrganizationsController {
       'The body is the image itself: PNG, JPEG or WebP, recognized by its bytes, 256 KB at most (`PAYLOAD_TOO_LARGE`); SVG and every other format answer `LOGO_FORMAT_UNSUPPORTED`. Its metadata (EXIF, XMP, text) is removed. Pilo serves it publicly at the new `logoUrl`, a path of this API that changes at each upload (ADR-026).',
   })
   @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
-  @ApiConsumes(...LOGO_CONTENT_TYPES)
+  @ApiConsumes(...IMAGE_CONTENT_TYPES)
   @ApiBody({ schema: LOGO_UPLOAD_OPENAPI })
   @ApiResponse({ status: 200, schema: ORGANIZATION_RESPONSE_OPENAPI })
   @ApiErrorCodes({
@@ -256,7 +255,11 @@ export class OrganizationsController {
     assertOrganizationId(organizationId);
     try {
       return toOrganizationResponse(
-        await this.changeLogo.upload({ sessionToken, organizationId, bytes: logoBytesOf(request) }),
+        await this.changeLogo.upload({
+          sessionToken,
+          organizationId,
+          bytes: imageBytesOf(request.body),
+        }),
       );
     } catch (error) {
       throw toOrganizationsHttpError(error);

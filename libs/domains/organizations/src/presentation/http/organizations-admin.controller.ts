@@ -15,8 +15,7 @@ import {
 import { ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AdminChangeOrganizationLogo } from '../../application/change-organization-logo.js';
-import { LOGO_CONTENT_TYPES } from '../../domain/organizations.constants.js';
-import { logoBytesOf } from './organization-logo.http.js';
+import { IMAGE_CONTENT_TYPES, imageBytesOf } from '@pilo/images';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -286,14 +285,14 @@ export class OrganizationsAdminController {
       'The body is the image itself: PNG, JPEG or WebP, recognized by its bytes, 256 KB at most (`PAYLOAD_TOO_LARGE`); SVG and every other format answer `LOGO_FORMAT_UNSUPPORTED`. Its metadata is removed, and Pilo serves it publicly at the organization’s new `logoUrl` (ADR-026).',
   })
   @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
-  @ApiConsumes(...LOGO_CONTENT_TYPES)
+  @ApiConsumes(...IMAGE_CONTENT_TYPES)
   @ApiBody({ schema: LOGO_UPLOAD_OPENAPI })
   @ApiResponse({ status: 204 })
   @ApiErrorResponses(401, 404, 413, 422)
   async uploadLogo(@Param('id') id: string, @Req() request: Request): Promise<void> {
     assertOrganizationId(id);
     try {
-      await this.changeLogo.upload({ organizationId: id, bytes: logoBytesOf(request) });
+      await this.changeLogo.upload({ organizationId: id, bytes: imageBytesOf(request.body) });
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }

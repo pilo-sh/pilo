@@ -3,8 +3,8 @@ import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ApiErrorResponses, PublicRoute } from '@pilo/http';
 import type { Response } from 'express';
 import { OrganizationLogos } from '../../application/organization-logos.js';
-import { LOGO_CONTENT_TYPES } from '../../domain/organizations.constants.js';
-import { LOGO_RESPONSE_HEADERS, ORGANIZATION_LOGO_ID_EXAMPLE } from './organizations.constants.js';
+import { IMAGE_CONTENT_TYPES, IMAGE_RESPONSE_HEADERS } from '@pilo/images';
+import { ORGANIZATION_LOGO_ID_EXAMPLE } from './organizations.constants.js';
 import { toOrganizationsHttpError } from './organizations.mapper.js';
 
 // Uploaded logos, public (ADR-026 § 3): an image tag sends no credential, so the route names no
@@ -26,11 +26,11 @@ export class OrganizationLogosController {
   @ApiResponse({
     status: 200,
     content: Object.fromEntries(
-      LOGO_CONTENT_TYPES.map((type) => [type, { schema: { type: 'string', format: 'binary' } }]),
+      IMAGE_CONTENT_TYPES.map((type) => [type, { schema: { type: 'string', format: 'binary' } }]),
     ),
   })
   @ApiErrorResponses(404)
-  @Header('X-Content-Type-Options', LOGO_RESPONSE_HEADERS.contentTypeOptions)
+  @Header('X-Content-Type-Options', IMAGE_RESPONSE_HEADERS.contentTypeOptions)
   async logo(@Param('logoId') logoId: string, @Res() response: Response): Promise<void> {
     try {
       const logo = await this.logos.read(logoId);
@@ -38,9 +38,9 @@ export class OrganizationLogosController {
         .status(200)
         .set({
           'Content-Type': logo.contentType,
-          'Content-Security-Policy': LOGO_RESPONSE_HEADERS.contentSecurityPolicy,
-          'Cross-Origin-Resource-Policy': LOGO_RESPONSE_HEADERS.crossOriginResourcePolicy,
-          'Cache-Control': LOGO_RESPONSE_HEADERS.cacheControl,
+          'Content-Security-Policy': IMAGE_RESPONSE_HEADERS.contentSecurityPolicy,
+          'Cross-Origin-Resource-Policy': IMAGE_RESPONSE_HEADERS.crossOriginResourcePolicy,
+          'Cache-Control': IMAGE_RESPONSE_HEADERS.cacheControl,
           ETag: `"${logo.digest}"`,
         })
         .end(logo.bytes);

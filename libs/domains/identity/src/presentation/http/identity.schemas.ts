@@ -111,12 +111,10 @@ export const completeOAuthSchema = z
 export const updateProfileSchema = z
   .strictObject({
     firstName: firstNameSchema.optional(),
-    avatarUrl: z
-      .url()
-      .max(AVATAR_URL_MAX_LENGTH)
-      .nullable()
-      .optional()
-      .meta({ description: 'https URL; null removes it.' }),
+    avatarUrl: z.url().max(AVATAR_URL_MAX_LENGTH).nullable().optional().meta({
+      description:
+        'The application’s own https address (Pilo never fetches it), or null to remove the photo. Replaces a photo the person uploaded (PUT /v1/me/avatar).',
+    }),
     locale: localeSchema.optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'at least one field is required' });
@@ -239,7 +237,10 @@ export const accountResponseSchema = z.object({
       'The address a pending email change asks for, until its code is verified or the change is cancelled; null otherwise. The account signs in with `email` meanwhile.',
   }),
   firstName: z.string(),
-  avatarUrl: z.string().nullable(),
+  avatarUrl: z.string().nullable().meta({
+    description:
+      'The person’s photo: an https address (the application’s, or a sign-in provider’s), or for an uploaded photo a path of this API (`/v1/account-avatars/avt_…`), to resolve against the API’s address. Public, needs no credential, changes at each upload.',
+  }),
   locale: z.string(),
   access: z.enum(ACCESS_LEVELS),
   twoFactor: z.boolean().meta({
@@ -530,3 +531,10 @@ export const OAUTH_PROVIDER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
 export const SIGN_IN_PROVIDER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   signInProviderListResponseSchema,
 );
+
+// The body of an avatar upload: the image itself (ADR-027).
+export const AVATAR_UPLOAD_OPENAPI = {
+  type: 'string',
+  format: 'binary',
+  description: 'The image: PNG, JPEG or WebP, 256 KB at most.',
+} as const;

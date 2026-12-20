@@ -20,16 +20,16 @@ import {
   ACCESS_REQUEST_STATUSES,
   ACTIVITY_CATEGORIES,
   INVITATION_STATUSES,
-  LOGO_CONTENT_TYPES,
   ORGANIZATION_KINDS,
   ROLE_SCOPES,
 } from '../domain/organizations.constants.js';
 import type { OrganizationKind } from '../domain/organizations.types.js';
 import {
-  ORGANIZATION_SETTINGS_ROW_ID,
+  CROSS_TENANT_VALUE,
   ORGANIZATIONS_CONSTRAINTS,
   ORGANIZATIONS_POLICIES,
-  CROSS_TENANT_VALUE,
+  ORGANIZATION_SETTINGS_ROW_ID,
+  STORED_LOGO_CONTENT_TYPES,
   TENANT_SETTING_NAMES,
 } from './organizations.constants.js';
 
@@ -413,7 +413,7 @@ export const organizationLogos = pgTable(
     unique(ORGANIZATIONS_CONSTRAINTS.uniqueLogoId).on(table.id),
     check(
       ORGANIZATIONS_CONSTRAINTS.logoContentTypeCheck,
-      sql`${table.contentType} in (${inList(LOGO_CONTENT_TYPES)})`,
+      sql`${table.contentType} in (${inList(STORED_LOGO_CONTENT_TYPES)})`,
     ),
     foreignKey({
       name: ORGANIZATIONS_CONSTRAINTS.logoOrganizationForeignKey,

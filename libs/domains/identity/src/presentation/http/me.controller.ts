@@ -1,5 +1,18 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, Patch, Post, Put } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Patch,
+  Post,
+  Put,
+  Req,
+} from '@nestjs/common';
+import { ApiBody, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { IMAGE_CONTENT_TYPES, imageBytesOf } from '@pilo/images';
+import type { Request } from 'express';
 import {
   ApiClientIpHeader,
   ApiSessionTokenHeader,
@@ -11,6 +24,7 @@ import {
   ApiErrorCodes,
 } from '@pilo/http';
 import { CancelEmailChange } from '../../application/cancel-email-change.js';
+import { ChangeMyAvatar } from '../../application/change-account-avatar.js';
 import { ChangeMyPassword } from '../../application/change-my-password.js';
 import { DeleteMyAccount } from '../../application/delete-my-account.js';
 import { GetCurrentSession } from '../../application/get-current-session.js';
@@ -26,6 +40,7 @@ import {
 } from './identity.mapper.js';
 import {
   ACCOUNT_RESPONSE_OPENAPI,
+  AVATAR_UPLOAD_OPENAPI,
   CHANGE_PASSWORD_OPENAPI,
   changePasswordSchema,
   CODE_SENT_RESPONSE_OPENAPI,
@@ -61,6 +76,7 @@ export class MeController {
   constructor(
     @Inject(GetCurrentSession) private readonly currentSession: GetCurrentSession,
     @Inject(UpdateMyProfile) private readonly updateProfile: UpdateMyProfile,
+    @Inject(ChangeMyAvatar) private readonly changeAvatar: ChangeMyAvatar,
     @Inject(ChangeMyPassword) private readonly changeMyPassword: ChangeMyPassword,
     @Inject(StartEmailChange) private readonly startEmailChange: StartEmailChange,
     @Inject(ResendEmailChangeCode) private readonly resendEmailChange: ResendEmailChangeCode,
@@ -125,6 +141,56 @@ export class MeController {
   ): Promise<AccountResponse> {
     try {
       return toAccountResponse(await this.updateProfile.execute({ sessionToken, changes: body }));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @ApiTags('Account')
+  @Put('me/avatar')
+  @ApiOperation({
+    operationId: 'account.uploadAvatar',
+    summary: 'Upload the own photo',
+    description:
+      'The body is the image itself: PNG, JPEG or WebP, recognized by its bytes, 256 KB at most (`PAYLOAD_TOO_LARGE`); SVG and every other format answer `IMAGE_FORMAT_UNSUPPORTED`. Its metadata (EXIF, a phone photo’s position included) is removed. Pilo serves it publicly at the new `avatarUrl`, a path of this API that changes at each upload (ADR-027). It replaces any address, a sign-in provider’s included.',
+  })
+  @ApiConsumes(...IMAGE_CONTENT_TYPES)
+  @ApiBody({ schema: AVATAR_UPLOAD_OPENAPI })
+  @ApiResponse({ status: 200, schema: ACCOUNT_RESPONSE_OPENAPI })
+  @ApiErrorCodes({
+    400: [],
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+    413: [IDENTITY_ERROR_CODES.payloadTooLarge],
+    422: [IDENTITY_ERROR_CODES.imageFormatUnsupported],
+  })
+  async uploadAvatar(
+    @SessionToken() sessionToken: string,
+    @Req() request: Request,
+  ): Promise<AccountResponse> {
+    try {
+      return toAccountResponse(
+        await this.changeAvatar.upload({ sessionToken, bytes: imageBytesOf(request.body) }),
+      );
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @ApiTags('Account')
+  @Delete('me/avatar')
+  @ApiOperation({
+    operationId: 'account.removeAvatar',
+    summary: 'Remove the own photo, whatever its source',
+  })
+  @ApiResponse({ status: 200, schema: ACCOUNT_RESPONSE_OPENAPI })
+  @ApiErrorCodes({
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+  })
+  async removeAvatar(@SessionToken() sessionToken: string): Promise<AccountResponse> {
+    try {
+      return toAccountResponse(await this.changeAvatar.remove(sessionToken));
     } catch (error) {
       throw toIdentityHttpError(error);
     }
