@@ -6226,7 +6226,12 @@ describe('Pilo API', () => {
       );
       expect(bob).toMatchObject({
         id: ending.id,
-        organization: { id: y.organizationId, name: 'Bob', ownerEmail: 'bob@example.com' },
+        organization: {
+          id: y.organizationId,
+          name: 'Bob',
+          ownerEmail: 'bob@example.com',
+          logoUrl: null,
+        },
         product: { key: 'PRO' },
         price: { amount: 2900, currency: 'EUR', interval: 'month' },
         status: 'ending',
@@ -6287,7 +6292,12 @@ describe('Pilo API', () => {
       );
       expect(bob).toMatchObject({
         id: refunded.id,
-        organization: { id: y.organizationId, name: 'Bob', ownerEmail: 'bob@example.com' },
+        organization: {
+          id: y.organizationId,
+          name: 'Bob',
+          ownerEmail: 'bob@example.com',
+          logoUrl: null,
+        },
         product: { key: 'PACK' },
         price: { amount: 2000, currency: 'EUR' },
         status: 'refunded',

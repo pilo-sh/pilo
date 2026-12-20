@@ -111,6 +111,7 @@ export class ListSalesPurchases {
           id: purchase.organizationId,
           name: null,
           ownerEmail: null,
+          logoUrl: null,
         },
         management: purchase.reference === null ? ('AUTONOMOUS' as const) : ('BILLING' as const),
       })),

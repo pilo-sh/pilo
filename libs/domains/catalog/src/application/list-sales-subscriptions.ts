@@ -154,6 +154,7 @@ export class ListSalesSubscriptions {
             id: subscription.organizationId,
             name: null,
             ownerEmail: null,
+            logoUrl: null,
           },
           renewsAt:
             status === 'active' || status === 'trialing' || status === 'past_due'

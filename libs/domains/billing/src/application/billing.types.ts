@@ -751,6 +751,8 @@ export interface CustomerLabel {
   // null for a PERSONAL organization.
   name: string | null;
   ownerEmail: string | null;
+  // An https URL, or a path relative to the API for an uploaded logo (ADR-026); null without one.
+  logoUrl: string | null;
 }
 
 // The organizations domain, for the admin's Sales list of checkouts (apps/api bridge).

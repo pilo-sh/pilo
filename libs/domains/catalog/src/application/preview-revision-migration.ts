@@ -99,6 +99,7 @@ export class PreviewRevisionMigration {
           id: organizationId,
           name: null,
           ownerEmail: null,
+          logoUrl: null,
         },
         fromRevision: sources.get(revisionId)!.number,
       })),

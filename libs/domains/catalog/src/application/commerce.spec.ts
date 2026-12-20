@@ -464,6 +464,7 @@ describe('PreviewRevisionMigration (#218)', () => {
       id: 'org_x',
       name: 'Acme',
       ownerEmail: 'ada@acme.test',
+      logoUrl: 'https://cdn.example.com/acme.png',
     });
     const x = await context.subscribe.execute({
       organizationId: 'org_x',
@@ -505,7 +506,12 @@ describe('PreviewRevisionMigration (#218)', () => {
     expect(moveOf('org_x')).toEqual({
       kind: 'subscription',
       id: x.subscription.id,
-      organization: { id: 'org_x', name: 'Acme', ownerEmail: 'ada@acme.test' },
+      organization: {
+        id: 'org_x',
+        name: 'Acme',
+        ownerEmail: 'ada@acme.test',
+        logoUrl: 'https://cdn.example.com/acme.png',
+      },
       fromRevision: 1,
       priceId: prices.monthly.id,
       quantity: 1,
@@ -1369,6 +1375,7 @@ async function fourSubscriptions(context: Context) {
       id: organizationId,
       name: organizationId === 'org_x' ? 'Acme Studio' : organizationId,
       ownerEmail: `${organizationId}@example.com`,
+      logoUrl: null,
     });
     const { subscription } = await context.subscribe.execute({
       organizationId,
@@ -1534,6 +1541,7 @@ async function threePurchases(context: Context) {
       id: organizationId,
       name: organizationId === 'org_a' ? 'Acme Studio' : organizationId,
       ownerEmail: `${organizationId}@example.com`,
+      logoUrl: null,
     });
   }
   const bought = await context.purchase.execute({
