@@ -1,4 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
+import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { useI18n } from '@/i18n/i18n';
 import { formatDate } from '@/lib/format';
 import { useCatalogFormat } from '../catalog.format';
@@ -80,7 +81,14 @@ export function MigrationPreviewPanel({ preview }: { preview: MigrationPreview }
         >
           {preview.moves.map((move) => (
             <li key={move.id} className="flex items-center justify-between gap-3 px-2.5 py-1.5">
-              <span className="flex min-w-0 flex-col">
+              <EntityAvatar
+                seed={move.organization.id}
+                label={move.organization.name}
+                imageUrl={move.organization.logoUrl}
+                shape="square"
+                size="sm"
+              />
+              <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate">{move.organization.name}</span>
                 <span className="truncate text-xs text-foreground-secondary">
                   {t(`moveCustomers.preview.kinds.${move.kind}`)} ·{' '}

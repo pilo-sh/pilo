@@ -105,6 +105,8 @@ export interface OrganizationFact {
 export interface OrganizationRef {
   name: string | null;
   ownerEmail: string | null;
+  // Its logo (ADR-026), where the API gives it (the sales lists, #487); else its initials.
+  logoUrl?: string | null;
 }
 
 export interface Page<Item> {

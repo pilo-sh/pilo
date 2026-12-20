@@ -19,6 +19,7 @@ export function OrganizationCell({
       <EntityAvatar
         seed={id}
         label={organization.name ?? organization.ownerEmail ?? '?'}
+        imageUrl={organization.logoUrl}
         shape="square"
       />
       <div className="flex min-w-0 flex-col">
