@@ -1341,4 +1341,19 @@ describe('free trials (#240)', () => {
       trialDays: 14,
     });
   });
+
+  it('starts paid when the application skips the trial (#481)', async () => {
+    const context = await setup();
+    context.catalog.sales.set('prc_pro', { ...PRO_SALE, trialDays: 14 });
+    // A ONCE code applies, as without a trial.
+    await offer(context, {}, { code: 'ONCE' });
+    const checkout = await context.create.execute({
+      ...subscribe,
+      promotionCode: 'ONCE',
+      skipTrial: true,
+    });
+    expect(checkout.toState()).toMatchObject({ trialDays: null, promotionCode: 'ONCE' });
+    expect(checkout.toState().amount).toBeGreaterThan(0);
+    expect(context.world.trials.get('cs_1')).toBeUndefined();
+  });
 });

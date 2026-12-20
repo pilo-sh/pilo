@@ -707,12 +707,13 @@ Both SDKs are tested against the same vectors (`sdks/*/testdata/webhook-vectors.
 
 ## Changes in 0.9
 
-Additions, and one change for Go callers (ADR-026, #477):
+Additions, and one change for Go callers (ADR-026, #477, #481):
 
 - **An organization's logo** (see [An organization's logo](#an-organizations-logo)): `organizations.uploadLogo` and `organizations.removeLogo` (Go: `client.Organizations.UploadLogo`, `RemoveLogo`). They send a file as it is: `PiloFile` (Go: `pilo.File`).
 - `organizations.update` takes `logoUrl` beside `name`, one of the two at least, so `name` is optional now. **Go: one change to make**: `OrganizationsUpdateParams.Name` is a `*string`, write `Name: pilo.Ptr("Acme")`. TypeScript callers change nothing.
 - Organizations gain `logoUrl` wherever they are returned, the directory included.
 - New error codes: `LOGO_FORMAT_UNSUPPORTED`, `LOGO_NOT_FOUND`, `PAYLOAD_TOO_LARGE` (Go: `pilo.CodeLogoFormatUnsupported`…).
+- `billing.createCheckout` takes `skipTrial` (Go: `BillingCreateCheckoutParams.SkipTrial`, `pilo.Ptr(true)`): the subscription starts paid even when the price has a trial, for an application that grants trials its own way (#481).
 
 ## Changes in 0.5
 

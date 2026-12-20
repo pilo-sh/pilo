@@ -555,6 +555,10 @@ export const createCheckoutSchema = z
       description:
         "A code the buyer typed, compared without case; it replaces a link's code. Refused with 422 PROMOTION_CODE_INVALID and the reason in details.reason.",
     }),
+    skipTrial: z.boolean().optional().meta({
+      description:
+        'true: the subscription starts paid, even when the price has trial days. For an application that grants trials its own way, e.g. once per person rather than once per organization and product. Charged at the checkout, and a promotion code applies as without a trial. Ignored for a one-time price.',
+    }),
   })
   .refine((body) => (body.priceId === undefined) !== (body.checkoutLink === undefined), {
     message: 'Give priceId or checkoutLink, not both',

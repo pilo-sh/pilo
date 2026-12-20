@@ -87,7 +87,8 @@ export class CreateCheckout {
     const mode = sale.type === 'recurring' ? 'subscription' : 'payment';
     const subtotal = sale.amount * quantity;
     // A free trial charges nothing now; the card is collected for its first paid period (#240).
-    const trialDays = mode === 'subscription' ? sale.trialDays : null;
+    // The application may skip it, when it grants trials its own way (#481).
+    const trialDays = mode === 'subscription' && input.skipTrial !== true ? sale.trialDays : null;
     const promotionSale: PromotionSale = {
       productId: sale.productId,
       currency: sale.currency,
