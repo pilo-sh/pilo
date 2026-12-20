@@ -1009,6 +1009,9 @@ export interface CreateCheckoutInput {
   quantity?: number;
   // A code the buyer typed (ADR-017 § 1); it replaces a link's code.
   promotionCode?: string;
+  // The subscription starts paid even when the price has a trial: the application grants
+  // trials its own way (#481).
+  skipTrial?: boolean;
 }
 
 export interface CheckoutInput {
