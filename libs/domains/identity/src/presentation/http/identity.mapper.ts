@@ -1,3 +1,4 @@
+import { ImageFormatUnsupportedError, ImageTooLargeError } from '@pilo/images';
 import { HttpError } from '@pilo/http';
 import type {
   AccountListItem,
@@ -20,6 +21,7 @@ import type { OAuthProviderSettings } from '../../domain/oauth-provider-settings
 import {
   AccountAlreadyExistsError,
   AccountDeletionBlockedError,
+  AccountAvatarNotFoundError,
   AccountNotFoundError,
   AccountSuspendedError,
   AttemptsLockedError,
@@ -283,6 +285,15 @@ export function toIdentityHttpError(error: unknown): unknown {
   }
   if (error instanceof AccountAlreadyExistsError) {
     return new HttpError(409, IDENTITY_ERROR_CODES.accountAlreadyExists, error.message);
+  }
+  if (error instanceof ImageFormatUnsupportedError) {
+    return new HttpError(422, IDENTITY_ERROR_CODES.imageFormatUnsupported, error.message);
+  }
+  if (error instanceof ImageTooLargeError) {
+    return new HttpError(413, IDENTITY_ERROR_CODES.payloadTooLarge, error.message);
+  }
+  if (error instanceof AccountAvatarNotFoundError) {
+    return new HttpError(404, IDENTITY_ERROR_CODES.avatarNotFound, error.message);
   }
   if (error instanceof AccountNotFoundError) {
     return new HttpError(404, IDENTITY_ERROR_CODES.accountNotFound, error.message);

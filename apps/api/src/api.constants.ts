@@ -230,6 +230,11 @@ export const OPENAPI_TAG_GROUPS = [
         description:
           'Uploaded organization logos, for an image tag: found by their random id. No credential.',
       },
+      {
+        name: 'Account avatars',
+        description:
+          'Photos people uploaded, for an image tag: found by their random id. No credential.',
+      },
     ],
   },
   {

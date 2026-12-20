@@ -24,6 +24,12 @@ export const LOCALE_PATTERN = /^[a-z]{2}(-[A-Z]{2})?$/;
 export const EMAIL_MAX_LENGTH = 254;
 export const FIRST_NAME_MAX_LENGTH = 100;
 export const AVATAR_URL_MAX_LENGTH = 2048;
+// Uploaded avatars (ADR-027): a random public id, 40 Crockford base32 characters (200 bits).
+export const ACCOUNT_AVATAR_ID_PREFIX = 'avt';
+export const ACCOUNT_AVATAR_ID_LENGTH = 40;
+export const ACCOUNT_AVATAR_ID_PATTERN = /^avt_[0-9a-hjkmnp-tv-z]{40}$/;
+// Where Pilo serves an uploaded avatar: a path of the API, on whichever host serves it.
+export const ACCOUNT_AVATAR_PATH = '/v1/account-avatars/';
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 

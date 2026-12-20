@@ -275,3 +275,10 @@ export class OAuthProviderUrlRefusedError extends Error {
     this.name = 'OAuthProviderUrlRefusedError';
   }
 }
+
+export class AccountAvatarNotFoundError extends Error {
+  constructor() {
+    super('Avatar not found');
+    this.name = 'AccountAvatarNotFoundError';
+  }
+}

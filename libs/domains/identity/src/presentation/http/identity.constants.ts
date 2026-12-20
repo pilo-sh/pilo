@@ -1,5 +1,8 @@
 export const IDENTITY_ERROR_CODES = {
   invalidRequest: 'INVALID_REQUEST',
+  avatarNotFound: 'AVATAR_NOT_FOUND',
+  imageFormatUnsupported: 'IMAGE_FORMAT_UNSUPPORTED',
+  payloadTooLarge: 'PAYLOAD_TOO_LARGE',
   accountAlreadyExists: 'ACCOUNT_ALREADY_EXISTS',
   accountNotFound: 'ACCOUNT_NOT_FOUND',
   accountSuspended: 'ACCOUNT_SUSPENDED',
@@ -46,3 +49,5 @@ export const SESSION_ID_EXAMPLE = 'ses_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const OAUTH_REDIRECT_URI_EXAMPLE = 'https://app.example.com/auth/callback';
 export const PASSWORD_RESET_URL_TEMPLATE_EXAMPLE =
   'https://auth.example.com/reset-password?token={token}';
+
+export const ACCOUNT_AVATAR_ID_EXAMPLE = 'avt_0123456789abcdefghjkmnpqrstvwxyz012345';

@@ -1,3 +1,4 @@
+import type { ImageContentType } from '@pilo/images';
 import type { RateLimiter } from '@pilo/rate-limit';
 import type { Account } from '../domain/account.js';
 import type { ACCOUNT_STATUSES } from './identity.constants.js';
@@ -583,4 +584,27 @@ export interface CurrentPasswordPorts {
 export interface UpdateProfileInput {
   sessionToken: string;
   changes: ProfileChanges;
+}
+
+// An uploaded avatar, its metadata already removed (ADR-027).
+export interface StoredAvatar {
+  id: string;
+  contentType: ImageContentType;
+  bytes: Buffer;
+  digest: string;
+  createdAt: Date;
+}
+
+// Where uploaded avatars are kept: PostgreSQL today, behind this port (ADR-027 § 1).
+export interface AccountAvatarStore {
+  // Replaces the account's stored avatar, if any.
+  replace(accountId: string, avatar: StoredAvatar): Promise<void>;
+  remove(accountId: string): Promise<void>;
+  // The avatar a public request names by its id, whatever its application; null when unknown.
+  findPresented(avatarId: string): Promise<StoredAvatar | null>;
+}
+
+export interface ChangeMyAvatarInput {
+  sessionToken: string;
+  bytes: Buffer;
 }

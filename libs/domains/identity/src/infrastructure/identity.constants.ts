@@ -12,9 +12,17 @@ export const IDENTITY_CONSTRAINTS = {
   accountsProviderIndex: 'auth_accounts_provider_account_idx',
   singleSettingsRowCheck: 'identity_settings_single_row_check',
   twoFactorChallengesUserIndex: 'auth_two_factor_challenges_user_id_idx',
+  uniqueAvatarId: 'account_avatars_id_unique',
+  avatarContentTypeCheck: 'account_avatars_content_type_check',
+  avatarAccountForeignKey: 'account_avatars_account_fk',
 } as const;
 
 export const IDENTITY_SETTINGS_ROW_ID = 1;
+// The avatar a public request names (ADR-027 § 2), set for one transaction only.
+export const PRESENTED_AVATAR_SETTING = 'app.account_avatar_id';
+// The types a stored avatar may have: @pilo/images's, written here since drizzle-kit reads the
+// schema without the workspace packages. The check constraint holds them.
+export const STORED_AVATAR_CONTENT_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 export const BETTER_AUTH_LOGGER_CONTEXT = 'BetterAuth';
 // Fixed messages written for Better Auth's log lines: its own text is never written (#70).
 export const BETTER_AUTH_LOG_MESSAGES: Record<string, string> = {

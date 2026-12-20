@@ -1,7 +1,9 @@
+import { ImageFormatUnsupportedError } from '@pilo/images';
 import { RateLimitExceededError } from '@pilo/rate-limit';
 import { describe, expect, it } from 'vitest';
 import {
   AccountAlreadyExistsError,
+  AccountAvatarNotFoundError,
   AccountDeletionBlockedError,
   AccountNotFoundError,
   AccountSuspendedError,
@@ -24,6 +26,7 @@ import { ResolveSignUpAccess } from './resolve-sign-up-access.js';
 import { SignUp } from './sign-up.js';
 import {
   CountingRateLimiter,
+  InMemoryAccountAvatars,
   InMemoryAccountReferences,
   InMemorySignUpInvitations,
   InMemoryAttemptCounters,
@@ -32,6 +35,8 @@ import {
   secondStepOf,
 } from './testing.js';
 import { UpdateMyProfile } from './update-my-profile.js';
+import { AccountAvatars } from './account-avatars.js';
+import { ChangeMyAvatar, RemoveAccountAvatar } from './change-account-avatar.js';
 import { VerifySignUpCode } from './verify-sign-up-code.js';
 import { DeleteAccount } from './delete-account.js';
 import { ManageAccount } from './manage-account.js';
@@ -250,10 +255,53 @@ describe('sign-in', () => {
 });
 
 describe('account', () => {
+  it('stores the photo a person uploads, serves it, and lets an address or the admin replace it (ADR-027)', async () => {
+    const context = setup();
+    const { session, account } = await signedUp(context);
+    const store = new InMemoryAccountAvatars();
+    const avatars = new AccountAvatars(store, context.identity);
+    const mine = new ChangeMyAvatar(context.identity, context.identity, avatars);
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      pngChunk('IHDR', Buffer.alloc(13, 1)),
+      pngChunk('eXIf', Buffer.from('GPS 48.85 2.35')),
+      pngChunk('IEND'),
+    ]);
+
+    const uploaded = await mine.upload({ sessionToken: session.token, bytes: png });
+    const avatarUrl = uploaded.toState().avatarUrl!;
+    expect(avatarUrl).toMatch(/^\/v1\/account-avatars\/avt_[0-9a-z]{40}$/);
+    const served = await avatars.read(avatarUrl.split('/').at(-1)!);
+    expect(served.contentType).toBe('image/png');
+    expect(served.bytes.toString('latin1')).not.toContain('GPS');
+    await expect(
+      mine.upload({ sessionToken: session.token, bytes: Buffer.from('<svg/>') }),
+    ).rejects.toThrow(ImageFormatUnsupportedError);
+
+    // An address replaces the stored photo, whose id stops answering.
+    await new UpdateMyProfile(context.identity, context.identity, store).execute({
+      sessionToken: session.token,
+      changes: { avatarUrl: 'https://cdn.example.com/ada.png' },
+    });
+    await expect(avatars.read(served.id)).rejects.toThrow(AccountAvatarNotFoundError);
+
+    // The admin removes any photo, an address included.
+    await new RemoveAccountAvatar(context.identity, avatars).execute(account.id);
+    expect((await context.identity.findById(account.id))!.toState().avatarUrl).toBeNull();
+    await expect(
+      new RemoveAccountAvatar(context.identity, avatars).execute('usr_x'),
+    ).rejects.toThrow(AccountNotFoundError);
+    await expect(avatars.read('not-an-id')).rejects.toThrow(AccountAvatarNotFoundError);
+  });
+
   it('updates the own profile and lets the admin change access', async () => {
     const context = setup();
     const { session, account } = await signedUp(context);
-    const updated = await new UpdateMyProfile(context.identity, context.identity).execute({
+    const updated = await new UpdateMyProfile(
+      context.identity,
+      context.identity,
+      new InMemoryAccountAvatars(),
+    ).execute({
       sessionToken: session.token,
       changes: { firstName: 'Ada L.', locale: 'en' },
     });
@@ -357,3 +405,10 @@ describe('admin account deletion (#216)', () => {
     expect(await context.identity.findById(account.id)).not.toBeNull();
   });
 });
+
+// A PNG chunk; its CRC is not checked, four bytes stand for it.
+function pngChunk(type: string, data: Buffer = Buffer.alloc(0)): Buffer {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  return Buffer.concat([length, Buffer.from(type, 'latin1'), data, Buffer.alloc(4)]);
+}

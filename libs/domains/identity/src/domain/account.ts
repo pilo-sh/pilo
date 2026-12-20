@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_AVATAR_PATH,
   AVATAR_URL_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
   EMAIL_PATTERN,
@@ -70,6 +71,16 @@ export class Account {
       locale: changes.locale === undefined ? this.state.locale : assertLocale(changes.locale),
       updatedAt: now,
     };
+  }
+
+  // A photo the person uploaded (ADR-027): Pilo serves it at a path of the API.
+  useUploadedAvatar(avatarId: string, now: Date): void {
+    this.state = { ...this.state, avatarUrl: `${ACCOUNT_AVATAR_PATH}${avatarId}`, updatedAt: now };
+  }
+
+  // No photo at all, whatever its source (the person, or an admin moderating).
+  removeAvatar(now: Date): void {
+    this.state = { ...this.state, avatarUrl: null, updatedAt: now };
   }
 
   // The account asks for another address (#404): it keeps signing in with the current one until

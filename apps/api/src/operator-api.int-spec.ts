@@ -1474,6 +1474,7 @@ const fillEveryTable = async (applicationId: string, tag: string) => {
   const [joined, alone] = [id('org_joined'), id('org_alone')];
 
   await of('auth_users', { id: member });
+  await of('account_avatars', { account_id: member, id: `avt_${tag}`, content_type: 'image/png' });
   await of('auth_accounts', { user_id: member });
   await of('auth_sessions', { user_id: member });
   await of('auth_two_factors', { user_id: member });
@@ -2627,5 +2628,31 @@ describe("an operated instance serves each application's organization logos (ADR
         [percy],
       ),
     ).toEqual([{ count: 1 }]);
+  });
+});
+
+describe("an operated instance serves each application's account avatars (ADR-027)", () => {
+  it('serves an avatar by its id, whatever its application, and nothing else', async () => {
+    const percy = await created('avatar-percy');
+    const bytes = Buffer.from('a stored avatar');
+    const id = `avt_${'a'.repeat(40)}`;
+    await insert('auth_users', { application_id: percy, id: 'usr_avatar_percy' });
+    await insert('account_avatars', {
+      application_id: percy,
+      account_id: 'usr_avatar_percy',
+      id,
+      content_type: 'image/jpeg',
+      bytes,
+    });
+    const served = await http()
+      .get(`/v1/account-avatars/${id}`)
+      .buffer(true)
+      .parse(binary)
+      .expect(200);
+    expect(served.headers['content-type']).toBe('image/jpeg');
+    expect(served.body).toEqual(bytes);
+    await http()
+      .get(`/v1/account-avatars/avt_${'b'.repeat(40)}`)
+      .expect(404);
   });
 });

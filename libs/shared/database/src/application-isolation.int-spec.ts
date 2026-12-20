@@ -19,6 +19,7 @@ describe('application isolation', () => {
   // a person's own admin memberships (#326), the payment configurations a provider's webhook
   // names by key (#464).
   const ACROSS_APPLICATIONS = new Set([
+    'account_avatars',
     'admin_api_keys',
     'admin_memberships',
     'api_keys',

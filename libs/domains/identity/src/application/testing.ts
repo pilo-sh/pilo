@@ -1,4 +1,5 @@
 import type { RateLimiter, RateLimitRule } from '@pilo/rate-limit';
+import type { AccountAvatarStore, StoredAvatar } from './identity.types.js';
 import type { AccountDeletionBlock } from '../domain/identity.types.js';
 import { RateLimitExceededError } from '@pilo/rate-limit';
 import { Account } from '../domain/account.js';
@@ -827,4 +828,21 @@ export function secondStepOf(identity: InMemoryIdentity, clock: Clock): SecondSt
     new FakeTwoFactorCodes(),
     clock,
   );
+}
+
+// Uploaded avatars by account, with the public lookup of the presented policy (ADR-027).
+export class InMemoryAccountAvatars implements AccountAvatarStore {
+  readonly byAccount = new Map<string, StoredAvatar>();
+
+  async replace(accountId: string, avatar: StoredAvatar): Promise<void> {
+    this.byAccount.set(accountId, avatar);
+  }
+
+  async remove(accountId: string): Promise<void> {
+    this.byAccount.delete(accountId);
+  }
+
+  async findPresented(avatarId: string): Promise<StoredAvatar | null> {
+    return [...this.byAccount.values()].find((avatar) => avatar.id === avatarId) ?? null;
+  }
 }

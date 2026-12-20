@@ -52,6 +52,8 @@ const PUBLIC_ROUTES = [
   'POST /billing/webhooks/:provider/:configurationKey',
   // An uploaded organization logo, for an image tag (ADR-026 § 3).
   'GET /organization-logos/:logoId',
+  // An uploaded account photo (ADR-027 § 2).
+  'GET /account-avatars/:avatarId',
 ];
 // The console's routes without a credential (ADR-015 § 4): its first run and its sign-in, on the
 // console's host only.
@@ -259,7 +261,7 @@ describe('route declarations', () => {
     ).toEqual([]);
   });
 
-  it('keeps public routes to health checks, provider webhooks, logos and the console files', () => {
+  it('keeps public routes to health checks, provider webhooks, images and the console files', () => {
     expect(
       routes
         .filter((route) => route.audience === 'public')
