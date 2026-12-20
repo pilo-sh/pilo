@@ -279,9 +279,9 @@ Application data scopes (ADR-014 § 5) are a dynamic namespace, one pair per col
 
 ```text
 GET /v1/directory/organizations/{organizationId}                the organization: id, kind, name, createdBy, createdAt, updatedAt
-GET /v1/directory/organizations/{organizationId}/members        its members with their roles (as GET /v1/organizations/{organizationId}/members)
+GET /v1/directory/organizations/{organizationId}/members        its members with their roles (as GET /v1/organizations/{organizationId}/members) and each one's effective `permissions` (#474)
 GET /v1/directory/organizations/{organizationId}/invitations    its pending invitations (as GET /v1/organizations/{organizationId}/invitations), never a link token
-GET /v1/directory/accounts/{accountId}/organizations            the organizations of an account: organization, membershipId, role, joinedAt
+GET /v1/directory/accounts/{accountId}/organizations            the organizations of an account: organization, membershipId, role, permissions, joinedAt
 ```
 
 They take no session and ignore one. The scope only reads: it opens no other route, and the directory has no route that changes anything. The key names its application: an organization or an account of another application, a deleted organization and an unknown or malformed id answer the same `404` (`ORGANIZATION_NOT_FOUND`, `ACCOUNT_NOT_FOUND`). These routes return members' email addresses and names: keep the key on a server, like every `sk_…` key (Pilo has no publishable key, so nothing meant for a browser can hold this scope).

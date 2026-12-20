@@ -200,6 +200,14 @@ export const directoryOrganizationResponseSchema = z.object(organizationFields).
   permissions: true,
 });
 
+// What a member may do in the organization, for an application's backend reading without a
+// person (#474): its role's permissions, Pilo's and custom ones, every one for an owner.
+const memberPermissionsSchema = z.array(z.string()).meta({
+  description:
+    "The member's effective permissions in this organization, as `permissions` of an organization read with the person's session.",
+  example: PERMISSION_EXAMPLES,
+});
+
 export const directoryAccountOrganizationsResponseSchema = z.object({
   items: z
     .array(
@@ -214,6 +222,7 @@ export const directoryAccountOrganizationsResponseSchema = z.object({
           example: MEMBERSHIP_ID_EXAMPLE,
         }),
         role: namedRefSchema,
+        permissions: memberPermissionsSchema,
         joinedAt: z.iso.datetime(),
       }),
     )
@@ -245,6 +254,15 @@ export const memberResponseSchema = z
 
 export const memberListResponseSchema = z.object({
   items: z.array(memberResponseSchema),
+  pageInfo: pageInfoSchema,
+});
+
+export const directoryMemberListResponseSchema = z.object({
+  items: z.array(
+    memberResponseSchema
+      .extend({ permissions: memberPermissionsSchema })
+      .meta({ id: 'DirectoryMember' }),
+  ),
   pageInfo: pageInfoSchema,
 });
 
@@ -555,6 +573,9 @@ export const DIRECTORY_ACCOUNT_ORGANIZATIONS_RESPONSE_OPENAPI = toOpenApiSchema(
 );
 export const MEMBER_RESPONSE_OPENAPI = toOpenApiSchema(memberResponseSchema);
 export const MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(memberListResponseSchema);
+export const DIRECTORY_MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  directoryMemberListResponseSchema,
+);
 export const CHANGE_MEMBER_ROLE_OPENAPI = toOpenApiSchema(changeMemberRoleSchema, 'input');
 export const ROLE_RESPONSE_OPENAPI = toOpenApiSchema(roleResponseSchema);
 export const ROLE_LIST_RESPONSE_OPENAPI = toOpenApiSchema(roleListResponseSchema);
