@@ -2,6 +2,8 @@ import { generateId } from '@pilo/ids';
 import { describe, expect, it } from 'vitest';
 import {
   AccessPendingError,
+  LogoFormatUnsupportedError,
+  OrganizationLogoNotFoundError,
   LastOwnerError,
   OrganizationAlreadyTeamError,
   OrganizationConversionRequiredError,
@@ -39,6 +41,8 @@ import { ListOrganizations } from './list-organizations.js';
 import { OrganizationAccess } from './organization-access.js';
 import { RemoveMember } from './remove-member.js';
 import { RenameOrganization } from './rename-organization.js';
+import { OrganizationLogos } from './organization-logos.js';
+import { AdminChangeOrganizationLogo, ChangeOrganizationLogo } from './change-organization-logo.js';
 import {
   InMemoryMemberships,
   InMemoryOrganizations,
@@ -48,6 +52,7 @@ import {
   InMemoryCommerce,
   FakeProjectRoleMembers,
   InMemoryActivity,
+  InMemoryOrganizationLogos,
 } from './testing.js';
 
 // The first page of a list, as the API asks it by default.
@@ -68,7 +73,13 @@ function setup() {
   const settings = new InMemoryOrganizationSettings();
   const access = new OrganizationAccess(people, organizations);
   const commerce = new InMemoryCommerce();
+  const logoStore = new InMemoryOrganizationLogos();
+  const logos = new OrganizationLogos(logoStore, organizations, clock);
   return {
+    logoStore,
+    logos,
+    changeLogo: new ChangeOrganizationLogo(access, logos),
+    adminLogo: new AdminChangeOrganizationLogo(organizations, logos),
     people,
     memberships,
     roles,
@@ -77,7 +88,7 @@ function setup() {
     list: new ListMyOrganizations(access, organizations, settings, clock),
     create: new CreateOrganization(access, organizations, settings, clock),
     convert: new ConvertOrganizationToTeam(access, organizations, settings, clock),
-    rename: new RenameOrganization(access, organizations, clock),
+    rename: new RenameOrganization(access, organizations, logos, clock),
     remove: new DeleteOrganization(access, organizations, clock),
     members: new ListMembers(access, memberships, roles, people),
     changeRole: new ChangeMemberRole(access, memberships, roles, people, clock),
@@ -697,5 +708,94 @@ describe('ListAdminMembers', () => {
     await expect(
       list.execute(generateId(ORGANIZATION_ID_PREFIX, now.getTime()), { limit: 5 }),
     ).rejects.toBeInstanceOf(OrganizationNotFoundError);
+  });
+});
+
+// The smallest PNG the reader accepts, with a text chunk it removes.
+const chunk = (type: string, data = Buffer.alloc(0)) => {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  return Buffer.concat([length, Buffer.from(type, 'latin1'), data, Buffer.alloc(4)]);
+};
+const logo = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  chunk('IHDR', Buffer.alloc(13, 1)),
+  chunk('tEXt', Buffer.from('Author\0Ada')),
+  chunk('IEND'),
+]);
+
+describe('organization logos (ADR-026)', () => {
+  it('lets a member holding organization.update upload a logo Pilo serves', async () => {
+    const context = setup();
+    const { organizationId } = await withTeam(context);
+    await expect(
+      context.changeLogo.upload({ sessionToken: 'bob', organizationId, bytes: logo }),
+    ).rejects.toThrow(PermissionDeniedError);
+    const access = await context.changeLogo.upload({
+      sessionToken: 'ada',
+      organizationId,
+      bytes: logo,
+    });
+    const logoUrl = access.organization.toState().logoUrl ?? '';
+    expect(logoUrl).toMatch(/^\/v1\/organization-logos\/olg_[0-9a-z]{40}$/);
+    const served = await context.logos.read(logoUrl.split('/').at(-1) ?? '');
+    expect(served.contentType).toBe('image/png');
+    expect(served.bytes.toString('latin1')).not.toContain('Author');
+    expect(served.digest).toMatch(/^[0-9a-f]{64}$/);
+    expect((await context.organizations.findById(organizationId))?.toState().logoUrl).toBe(logoUrl);
+
+    // A new upload gets a new address: the previous one stops answering.
+    const next = await context.changeLogo.upload({
+      sessionToken: 'ada',
+      organizationId,
+      bytes: logo,
+    });
+    expect(next.organization.toState().logoUrl).not.toBe(logoUrl);
+    await expect(context.logos.read(logoUrl.split('/').at(-1) ?? '')).rejects.toThrow(
+      OrganizationLogoNotFoundError,
+    );
+    await expect(context.logos.read('nope')).rejects.toThrow(OrganizationLogoNotFoundError);
+  });
+
+  it("takes the application's own https address instead, and removes either", async () => {
+    const context = setup();
+    const { organizationId } = await withTeam(context);
+    await context.changeLogo.upload({ sessionToken: 'ada', organizationId, bytes: logo });
+    await expect(
+      context.rename.execute({
+        sessionToken: 'ada',
+        organizationId,
+        logoUrl: 'http://cdn.example.com/acme.png',
+      }),
+    ).rejects.toThrow(OrganizationsInvalidError);
+    const own = await context.rename.execute({
+      sessionToken: 'ada',
+      organizationId,
+      logoUrl: 'https://cdn.example.com/acme.png',
+    });
+    expect(own.organization.toState()).toMatchObject({
+      name: 'Acme',
+      logoUrl: 'https://cdn.example.com/acme.png',
+    });
+    // The stored image went with it.
+    expect(context.logoStore.rows.size).toBe(0);
+    const removed = await context.changeLogo.remove({ sessionToken: 'ada', organizationId });
+    expect(removed.organization.toState().logoUrl).toBeNull();
+  });
+
+  it('lets the admin upload and remove a logo, for an organization of the application', async () => {
+    const context = setup();
+    const { organizationId } = await withTeam(context);
+    await expect(
+      context.adminLogo.upload({ organizationId: 'org_unknown', bytes: logo }),
+    ).rejects.toThrow(OrganizationNotFoundError);
+    await context.adminLogo.upload({ organizationId, bytes: logo });
+    expect(context.logoStore.rows.size).toBe(1);
+    await expect(
+      context.adminLogo.upload({ organizationId, bytes: Buffer.from('<svg/>') }),
+    ).rejects.toThrow(LogoFormatUnsupportedError);
+    await context.adminLogo.remove({ organizationId });
+    expect(context.logoStore.rows.size).toBe(0);
+    expect((await context.organizations.findById(organizationId))?.toState().logoUrl).toBeNull();
   });
 });

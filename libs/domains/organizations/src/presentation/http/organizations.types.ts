@@ -25,6 +25,7 @@ import type {
   directoryOrganizationResponseSchema,
   organizationListResponseSchema,
   organizationNameBodySchema,
+  updateOrganizationBodySchema,
   createOrganizationSchema,
   organizationResponseSchema,
   organizationSettingsResponseSchema,
@@ -38,6 +39,7 @@ import type {
 } from './organizations.schemas.js';
 
 export type OrganizationNameBody = z.output<typeof organizationNameBodySchema>;
+export type UpdateOrganizationBody = z.output<typeof updateOrganizationBodySchema>;
 export type CreateOrganizationBody = z.output<typeof createOrganizationSchema>;
 export type OrganizationResponse = z.infer<typeof organizationResponseSchema>;
 export type OrganizationListResponse = z.infer<typeof organizationListResponseSchema>;

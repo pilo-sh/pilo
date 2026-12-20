@@ -25,6 +25,7 @@
 6. Une personne avec accès reçoit une Organization `TEAM` à sa première visite si l'instance l'active (`autoCreateOrganization`) et qu'elle n'en a aucune, une seule fois par compte.
 7. La suppression d'une Organization est logique (`deletedAt`, `deletedBy`).
 8. Une personne encore en liste d'attente (WAITLIST) n'accède à aucune Organization.
+9. Une Organization a au plus un logo (`logoUrl`, ADR-026) : une image envoyée, que Pilo stocke et sert à une adresse publique qui change à chaque envoi, ou l'adresse `https` de l'application, que Pilo ne lit jamais. L'un remplace l'autre ; supprimer l'Organization supprime l'image stockée. Une Organization PERSONAL peut avoir un logo.
 
 ### Organisations personnelles et d'équipe (#50)
 

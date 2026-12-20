@@ -3,6 +3,7 @@ import {
   type AnyPgColumn,
   boolean,
   check,
+  customType,
   foreignKey,
   index,
   jsonb,
@@ -19,6 +20,7 @@ import {
   ACCESS_REQUEST_STATUSES,
   ACTIVITY_CATEGORIES,
   INVITATION_STATUSES,
+  LOGO_CONTENT_TYPES,
   ORGANIZATION_KINDS,
   ROLE_SCOPES,
 } from '../domain/organizations.constants.js';
@@ -70,6 +72,8 @@ export const organizations = pgTable(
     // Existing organizations are teams (#50).
     kind: text('kind').$type<OrganizationKind>().notNull().default('TEAM'),
     name: text('name'),
+    // ADR-026: a path of the API serving an uploaded image, or the application's https address.
+    logoUrl: text('logo_url'),
     createdBy: text('created_by').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
@@ -385,6 +389,48 @@ export const organizationActivity = pgTable(
       for: 'all',
       using: sameApplication(table.applicationId),
       withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+// Uploaded logos (ADR-026): one per organization, its metadata already removed. Application-owned;
+// the public route reads one by its random id, whatever its application, through the presented
+// policy below (read only).
+export const organizationLogos = pgTable(
+  'organization_logos',
+  {
+    organizationId: text('organization_id').primaryKey(),
+    applicationId: applicationId(),
+    id: text('id').notNull(),
+    contentType: text('content_type').notNull(),
+    bytes: bytea('bytes').notNull(),
+    digest: text('digest').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique(ORGANIZATIONS_CONSTRAINTS.uniqueLogoId).on(table.id),
+    check(
+      ORGANIZATIONS_CONSTRAINTS.logoContentTypeCheck,
+      sql`${table.contentType} in (${inList(LOGO_CONTENT_TYPES)})`,
+    ),
+    foreignKey({
+      name: ORGANIZATIONS_CONSTRAINTS.logoOrganizationForeignKey,
+      columns: [table.organizationId],
+      foreignColumns: [organizations.id],
+    }).onDelete('cascade'),
+    // The rows of the current application only (#324).
+    pgPolicy('organization_logos_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+    // The logo a public request names by its id, whatever its application: an image tag sends no
+    // credential (ADR-026 § 3). Read only.
+    pgPolicy('organization_logos_presented', {
+      for: 'select',
+      using: sql`${table.id} = ${sql.raw(`current_setting('${TENANT_SETTING_NAMES.presentedLogoId}', true)`)}`,
     }),
   ],
 );

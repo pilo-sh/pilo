@@ -8,9 +8,19 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
+  Req,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { Request } from 'express';
 import {
   ApiSessionTokenHeader,
   RuntimeRoute,
@@ -34,6 +44,9 @@ import { ListMyOrganizations } from '../../application/list-my-organizations.js'
 import { ListOrganizationRoles } from '../../application/list-organization-roles.js';
 import { RemoveMember } from '../../application/remove-member.js';
 import { RenameOrganization } from '../../application/rename-organization.js';
+import { ChangeOrganizationLogo } from '../../application/change-organization-logo.js';
+import { LOGO_CONTENT_TYPES } from '../../domain/organizations.constants.js';
+import { logoBytesOf } from './organization-logo.http.js';
 import { ConvertOrganizationToTeam } from '../../application/convert-organization-to-team.js';
 import {
   MEMBERSHIP_ID_EXAMPLE,
@@ -60,6 +73,9 @@ import {
   createOrganizationSchema,
   organizationNameBodySchema,
   ROLE_LIST_RESPONSE_OPENAPI,
+  LOGO_UPLOAD_OPENAPI,
+  UPDATE_ORGANIZATION_OPENAPI,
+  updateOrganizationBodySchema,
 } from './organizations.schemas.js';
 import type {
   ChangeMemberRoleBody,
@@ -70,6 +86,7 @@ import type {
   OrganizationNameBody,
   OrganizationResponse,
   RoleListResponse,
+  UpdateOrganizationBody,
 } from './organizations.types.js';
 
 // Routes acting as the signed-in person (API key + X-Session-Token). People still on the
@@ -84,6 +101,7 @@ export class OrganizationsController {
     @Inject(CreateOrganization) private readonly createOrganization: CreateOrganization,
     @Inject(GetOrganization) private readonly getOrganization: GetOrganization,
     @Inject(RenameOrganization) private readonly renameOrganization: RenameOrganization,
+    @Inject(ChangeOrganizationLogo) private readonly changeLogo: ChangeOrganizationLogo,
     @Inject(ConvertOrganizationToTeam)
     private readonly convertOrganization: ConvertOrganizationToTeam,
     @Inject(DeleteOrganization) private readonly deleteOrganization: DeleteOrganization,
@@ -182,10 +200,12 @@ export class OrganizationsController {
   @Patch(':organizationId')
   @ApiOperation({
     operationId: 'organizations.update',
-    summary: 'Rename an organization (organization.update)',
+    summary: 'Rename an organization, or set its logo address (organization.update)',
+    description:
+      'Takes `name`, `logoUrl` or both. `logoUrl` is the application’s own https address for the logo (Pilo never fetches it), or null to remove the logo; it replaces an image Pilo stored. A PERSONAL organization has no name (`CONVERSION_REQUIRED`), but may have a logo.',
   })
   @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
-  @ApiBody({ schema: ORGANIZATION_NAME_OPENAPI })
+  @ApiBody({ schema: UPDATE_ORGANIZATION_OPENAPI })
   @ApiResponse({ status: 200, schema: ORGANIZATION_RESPONSE_OPENAPI })
   @ApiErrorCodes({
     400: [ORGANIZATIONS_ERROR_CODES.invalidRequest],
@@ -197,13 +217,71 @@ export class OrganizationsController {
   async rename(
     @SessionToken() sessionToken: string,
     @Param('organizationId') organizationId: string,
-    @Body(new ZodValidationPipe(organizationNameBodySchema)) body: OrganizationNameBody,
+    @Body(new ZodValidationPipe(updateOrganizationBodySchema)) body: UpdateOrganizationBody,
   ): Promise<OrganizationResponse> {
     assertOrganizationId(organizationId);
     try {
       return toOrganizationResponse(
         await this.renameOrganization.execute({ sessionToken, organizationId, ...body }),
       );
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Put(':organizationId/logo')
+  @ApiOperation({
+    operationId: 'organizations.uploadLogo',
+    summary: 'Upload the organization’s logo (organization.update)',
+    description:
+      'The body is the image itself: PNG, JPEG or WebP, recognized by its bytes, 256 KB at most (`PAYLOAD_TOO_LARGE`); SVG and every other format answer `LOGO_FORMAT_UNSUPPORTED`. Its metadata (EXIF, XMP, text) is removed. Pilo serves it publicly at the new `logoUrl`, a path of this API that changes at each upload (ADR-026).',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiConsumes(...LOGO_CONTENT_TYPES)
+  @ApiBody({ schema: LOGO_UPLOAD_OPENAPI })
+  @ApiResponse({ status: 200, schema: ORGANIZATION_RESPONSE_OPENAPI })
+  @ApiErrorCodes({
+    400: [],
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+    413: [ORGANIZATIONS_ERROR_CODES.payloadTooLarge],
+    422: [ORGANIZATIONS_ERROR_CODES.logoFormatUnsupported],
+  })
+  async uploadLogo(
+    @SessionToken() sessionToken: string,
+    @Param('organizationId') organizationId: string,
+    @Req() request: Request,
+  ): Promise<OrganizationResponse> {
+    assertOrganizationId(organizationId);
+    try {
+      return toOrganizationResponse(
+        await this.changeLogo.upload({ sessionToken, organizationId, bytes: logoBytesOf(request) }),
+      );
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Delete(':organizationId/logo')
+  @ApiOperation({
+    operationId: 'organizations.removeLogo',
+    summary: 'Remove the organization’s logo (organization.update)',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: ORGANIZATION_RESPONSE_OPENAPI })
+  @ApiErrorCodes({
+    401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
+    403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
+    404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+  })
+  async removeLogo(
+    @SessionToken() sessionToken: string,
+    @Param('organizationId') organizationId: string,
+  ): Promise<OrganizationResponse> {
+    assertOrganizationId(organizationId);
+    try {
+      return toOrganizationResponse(await this.changeLogo.remove({ sessionToken, organizationId }));
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }

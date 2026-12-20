@@ -50,6 +50,8 @@ const PUBLIC_ROUTES = [
   'GET /openapi.json',
   'GET /docs',
   'POST /billing/webhooks/:provider/:configurationKey',
+  // An uploaded organization logo, for an image tag (ADR-026 § 3).
+  'GET /organization-logos/:logoId',
 ];
 // The console's routes without a credential (ADR-015 § 4): its first run and its sign-in, on the
 // console's host only.
@@ -131,6 +133,8 @@ const ADMIN_KEY_REFUSED_ROUTES = [
 // error handler. Nothing else may be mounted with app.use (ADR-013 § 7).
 const EXPRESS_MIDDLEWARE = [
   '<anonymous>',
+  // An organization logo, uploaded as the image itself (ADR-026).
+  'rawParser',
   'requestIdMiddleware',
   'consoleAtRootMiddleware',
   'jsonParser',
@@ -255,7 +259,7 @@ describe('route declarations', () => {
     ).toEqual([]);
   });
 
-  it('keeps public routes to health checks, provider webhooks and the console files', () => {
+  it('keeps public routes to health checks, provider webhooks, logos and the console files', () => {
     expect(
       routes
         .filter((route) => route.audience === 'public')

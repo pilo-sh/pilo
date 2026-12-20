@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { type ApiConfig, LOG_LEVELS } from '@pilo/config';
 import { RedactingLogger } from '@pilo/logging';
+import { LOGO_CONTENT_TYPES, LOGO_MAX_BYTES } from '@pilo/organizations';
 import { ApiDocs } from './api-docs.js';
 import { API_GLOBAL_PREFIX, UNVERSIONED_ROUTES } from './api.constants.js';
 import { AppModule } from './app.module.js';
@@ -28,6 +29,9 @@ export async function createApp(
     },
   );
   app.disable('x-powered-by');
+  // An organization logo is uploaded as the image itself (ADR-026): read raw, within its limit, so
+  // that a larger body is refused before it is read.
+  app.useBodyParser('raw', { type: [...LOGO_CONTENT_TYPES], limit: LOGO_MAX_BYTES });
   app.setGlobalPrefix(API_GLOBAL_PREFIX, { exclude: UNVERSIONED_ROUTES });
   // The only middlewares outside Nest's routing: every route is a controller route, behind the
   // instance guard (route-declarations spec). The second only rewrites a console page request

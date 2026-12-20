@@ -10,8 +10,13 @@ import {
   Post,
   Put,
   Query,
+  Req,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import { ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { AdminChangeOrganizationLogo } from '../../application/change-organization-logo.js';
+import { LOGO_CONTENT_TYPES } from '../../domain/organizations.constants.js';
+import { logoBytesOf } from './organization-logo.http.js';
 import {
   AdminRoute,
   ApiErrorResponses,
@@ -75,6 +80,7 @@ import {
   roleListQuerySchema,
   UPDATE_ROLE_OPENAPI,
   updateRoleSchema,
+  LOGO_UPLOAD_OPENAPI,
 } from './organizations.schemas.js';
 import type {
   AccountOrganizationsResponse,
@@ -100,6 +106,7 @@ import type {
 @Controller('admin')
 export class OrganizationsAdminController {
   constructor(
+    @Inject(AdminChangeOrganizationLogo) private readonly changeLogo: AdminChangeOrganizationLogo,
     @Inject(CreateRole) private readonly createRole: CreateRole,
     @Inject(ListAdminRoles) private readonly listRoles: ListAdminRoles,
     @Inject(UpdateRole) private readonly updateRole: UpdateRole,
@@ -265,6 +272,44 @@ export class OrganizationsAdminController {
     assertOrganizationId(id);
     try {
       return toAdminOrganizationDetailResponse(await this.getOrganization.execute(id));
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Put('organizations/:id/logo')
+  @HttpCode(204)
+  @AdminScope(ADMIN_AREAS.organizations.write)
+  @ApiOperation({
+    summary: 'Upload an organization’s logo',
+    description:
+      'The body is the image itself: PNG, JPEG or WebP, recognized by its bytes, 256 KB at most (`PAYLOAD_TOO_LARGE`); SVG and every other format answer `LOGO_FORMAT_UNSUPPORTED`. Its metadata is removed, and Pilo serves it publicly at the organization’s new `logoUrl` (ADR-026).',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiConsumes(...LOGO_CONTENT_TYPES)
+  @ApiBody({ schema: LOGO_UPLOAD_OPENAPI })
+  @ApiResponse({ status: 204 })
+  @ApiErrorResponses(401, 404, 413, 422)
+  async uploadLogo(@Param('id') id: string, @Req() request: Request): Promise<void> {
+    assertOrganizationId(id);
+    try {
+      await this.changeLogo.upload({ organizationId: id, bytes: logoBytesOf(request) });
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Delete('organizations/:id/logo')
+  @HttpCode(204)
+  @AdminScope(ADMIN_AREAS.organizations.write)
+  @ApiOperation({ summary: 'Remove an organization’s logo' })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiResponse({ status: 204 })
+  @ApiErrorResponses(401, 404)
+  async removeLogo(@Param('id') id: string): Promise<void> {
+    assertOrganizationId(id);
+    try {
+      await this.changeLogo.remove({ organizationId: id });
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }

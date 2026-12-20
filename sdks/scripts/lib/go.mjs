@@ -273,6 +273,10 @@ function method(models, operation) {
     parameters.push(`params ${type}`);
     body = 'params';
   }
+  if (operation.binary) {
+    parameters.push('file File');
+    body = 'file';
+  }
   let query = 'nil';
   if (operation.query.length > 0) {
     parameters.push(`query ${operation.typeName}Query`);

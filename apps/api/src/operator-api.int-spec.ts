@@ -1429,6 +1429,7 @@ const FILLERS: Record<string, (unique: string) => unknown> = {
   'text[]': () => [],
   date: () => '2026-12-09',
   'timestamp with time zone': () => new Date(),
+  bytea: () => Buffer.from('bytes'),
 };
 let inserted = 0;
 const insert = async (table: string, values: Record<string, unknown>) => {
@@ -1502,6 +1503,11 @@ const fillEveryTable = async (applicationId: string, tag: string) => {
     status: 'pending',
   });
   await of('organization_activity', { organization_id: joined, category: 'members' });
+  await of('organization_logos', {
+    organization_id: joined,
+    id: `olg_${tag}`,
+    content_type: 'image/png',
+  });
   await of('organization_settings');
 
   await of('projects', { id: id('prj_joined'), organization_id: joined, visibility: 'restricted' });
@@ -2576,5 +2582,50 @@ describe("an operated instance receives each application's payment webhooks (#46
     const unknown = await stripeCall('stripe-unknown', 'evt_5', 'whsec_percy').expect(404);
     expect(unknown.body.code).toBe('CONFIGURATION_NOT_FOUND');
     expect(await inbox()).toHaveLength(3);
+  });
+});
+
+// A response body read whole, whatever its type: a logo is an image.
+const binary = (
+  response: request.Response,
+  callback: (error: Error | null, body: Buffer) => void,
+) => {
+  const chunks: Buffer[] = [];
+  const stream = response as unknown as NodeJS.ReadableStream;
+  stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+  stream.on('end', () => callback(null, Buffer.concat(chunks)));
+};
+
+describe("an operated instance serves each application's organization logos (ADR-026)", () => {
+  it('serves a logo by its id, whatever its application, and nothing else', async () => {
+    const percy = await created('logo-percy');
+    const bytes = Buffer.from('a stored logo');
+    const id = `olg_${'a'.repeat(40)}`;
+    await insert('organizations', { application_id: percy, id: 'org_logo_percy', name: 'Percy' });
+    await insert('organization_logos', {
+      application_id: percy,
+      organization_id: 'org_logo_percy',
+      id,
+      content_type: 'image/webp',
+      bytes,
+    });
+    // The public route names no application: the request runs in the instance's own.
+    const served = await http()
+      .get(`/v1/organization-logos/${id}`)
+      .buffer(true)
+      .parse(binary)
+      .expect(200);
+    expect(served.headers['content-type']).toBe('image/webp');
+    expect(served.body).toEqual(bytes);
+    // An id it was not given stays hidden: the presented policy opens that row only.
+    await http()
+      .get(`/v1/organization-logos/olg_${'b'.repeat(40)}`)
+      .expect(404);
+    expect(
+      await rows(
+        `select count(*)::int as count from organization_logos where application_id = $1`,
+        [percy],
+      ),
+    ).toEqual([{ count: 1 }]);
   });
 });

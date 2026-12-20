@@ -5203,6 +5203,7 @@ describe('Pilo API', () => {
         id: bob.organizationId,
         kind: 'TEAM',
         name: 'Bob',
+        logoUrl: null,
         owner: { accountId: bob.owner.accountId, email: expect.stringContaining('@') },
         memberCount: 1,
         createdAt: expect.any(String),
@@ -11407,6 +11408,65 @@ describe('Pilo API', () => {
         .expect(403);
     });
 
+    it('uploads an organization logo and serves it publicly (#477, ADR-026)', async () => {
+      const { owner: ada, organizationId } = await organizationOf('Ada', '203.0.113.61');
+      const upload = (bytes: Buffer, type = 'image/png') =>
+        http()
+          .put(`/v1/organizations/${organizationId}/logo`)
+          .set({ ...ada.as(), 'content-type': type })
+          .send(bytes);
+      const read = (path: string) => http().get(path).buffer(true).parse(binary);
+
+      const uploaded = await upload(LOGO_PNG).expect(200);
+      const logoUrl = uploaded.body.logoUrl as string;
+      expect(logoUrl).toMatch(/^\/v1\/organization-logos\/olg_[0-9a-z]{40}$/);
+      const asMember = await http().get(`/v1/organizations/${organizationId}`).set(ada.as());
+      expect(asMember.body.logoUrl).toBe(logoUrl);
+
+      // Served without any credential, never sniffed nor run, cached for good, without its text.
+      const served = await read(logoUrl).expect(200);
+      expect(served.headers).toMatchObject({
+        'content-type': 'image/png',
+        'x-content-type-options': 'nosniff',
+        'content-security-policy': "default-src 'none'; sandbox",
+        'cross-origin-resource-policy': 'cross-origin',
+        'cache-control': 'public, max-age=31536000, immutable',
+      });
+      expect(served.headers['etag']).toMatch(/^"[0-9a-f]{64}"$/);
+      expect((served.body as Buffer).toString('latin1')).not.toContain('Author');
+
+      // Only PNG, JPEG and WebP, recognized by their bytes, within 256 KB.
+      const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>');
+      expect((await upload(svg).expect(422)).body.code).toBe('LOGO_FORMAT_UNSUPPORTED');
+      expect((await upload(svg, 'image/svg+xml').expect(422)).body.code).toBe(
+        'LOGO_FORMAT_UNSUPPORTED',
+      );
+      const large = await upload(Buffer.alloc(262_145)).expect(413);
+      expect(large.body.code).toBe('PAYLOAD_TOO_LARGE');
+
+      // The application's own address replaces the stored image, whose address stops answering.
+      const own = await http()
+        .patch(`/v1/organizations/${organizationId}`)
+        .set(ada.as())
+        .send({ logoUrl: 'https://cdn.example.com/acme.png' })
+        .expect(200);
+      expect(own.body).toMatchObject({ name: 'Ada', logoUrl: 'https://cdn.example.com/acme.png' });
+      expect((await http().get(logoUrl).expect(404)).body.code).toBe('LOGO_NOT_FOUND');
+
+      // The admin uploads too; a deleted organization's logo is not served any more.
+      await http()
+        .put(`/v1/admin/organizations/${organizationId}/logo`)
+        .set({ ...admin, 'content-type': 'image/png' })
+        .send(LOGO_PNG)
+        .expect(204);
+      const byAdmin = (
+        await http().get(`/v1/organizations/${organizationId}`).set(ada.as()).expect(200)
+      ).body.logoUrl as string;
+      await read(byAdmin).expect(200);
+      await http().delete(`/v1/organizations/${organizationId}`).set(ada.as()).expect(204);
+      await http().get(byAdmin).expect(404);
+    });
+
     it('reads organizations for a backend without a person, and never writes (#389)', async () => {
       await configureLinks();
       const { owner: ada, organizationId } = await organizationOf('Ada', '203.0.113.53');
@@ -11446,6 +11506,7 @@ describe('Pilo API', () => {
         id: organizationId,
         kind: 'TEAM',
         name: 'Ada',
+        logoUrl: null,
         createdBy: ada.accountId,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
@@ -11484,7 +11545,7 @@ describe('Pilo API', () => {
       const ofBob = await read(`/v1/directory/accounts/${bob.accountId}/organizations`).expect(200);
       expect(ofBob.body.items).toEqual([
         {
-          organization: { id: organizationId, kind: 'TEAM', name: 'Ada' },
+          organization: { id: organizationId, kind: 'TEAM', name: 'Ada', logoUrl: null },
           membershipId: members.body.items[1].id,
           role: { id: developer.body.id, name: 'Developer' },
           permissions: ['project.view', 'acme:deploy'],
@@ -12006,3 +12067,27 @@ describe('Pilo API', () => {
     });
   });
 });
+
+// The smallest PNG Pilo reads as a logo, with a text chunk it removes (ADR-026).
+const pngChunk = (type: string, data: Buffer = Buffer.alloc(0)) => {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  return Buffer.concat([length, Buffer.from(type, 'latin1'), data, Buffer.alloc(4)]);
+};
+const LOGO_PNG = Buffer.concat([
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  pngChunk('IHDR', Buffer.alloc(13, 1)),
+  pngChunk('tEXt', Buffer.from('Author\0Ada')),
+  pngChunk('IEND'),
+]);
+
+// A response body read whole, whatever its type: a logo is an image.
+const binary = (
+  response: request.Response,
+  callback: (error: Error | null, body: Buffer) => void,
+) => {
+  const chunks: Buffer[] = [];
+  const stream = response as unknown as NodeJS.ReadableStream;
+  stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+  stream.on('end', () => callback(null, Buffer.concat(chunks)));
+};

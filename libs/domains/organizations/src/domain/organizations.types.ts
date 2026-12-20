@@ -5,6 +5,7 @@ import type {
   ACCESS_REQUEST_STATUSES,
   BUILT_IN_ROLE_KEYS,
   INVITATION_STATUSES,
+  LOGO_CONTENT_TYPES,
   ORGANIZATION_KINDS,
   ORGANIZATION_PERMISSIONS,
   PROJECT_PERMISSIONS,
@@ -35,11 +36,21 @@ export interface OrganizationState {
   kind: OrganizationKind;
   // null for a PERSONAL organization: never exposed, never invented.
   name: string | null;
+  // An image Pilo serves (a path of the API) or the application's own https address (ADR-026).
+  logoUrl: string | null;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
   deletedBy: string | null;
+}
+
+export type LogoContentType = (typeof LOGO_CONTENT_TYPES)[number];
+
+// An image read from an upload: its detected type and its bytes, metadata removed (ADR-026 § 2).
+export interface LogoImage {
+  contentType: LogoContentType;
+  bytes: Buffer;
 }
 
 export interface MembershipState {

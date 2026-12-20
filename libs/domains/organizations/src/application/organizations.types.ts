@@ -7,6 +7,7 @@ import type { Organization } from '../domain/organization.js';
 import type {
   ActivityCategory,
   ActivityEntry,
+  LogoContentType,
   InvitationStatus,
   OrganizationSettingsChanges,
   Permission,
@@ -471,4 +472,22 @@ export interface AdminMemberView {
 export interface AdminMemberPage {
   items: AdminMemberView[];
   nextCursor: string | null;
+}
+
+// An uploaded logo as stored (ADR-026 § 2): its random public id, detected type, bytes and digest.
+export interface StoredLogo {
+  id: string;
+  contentType: LogoContentType;
+  bytes: Buffer;
+  digest: string;
+  createdAt: Date;
+}
+
+// Where uploaded logos are kept: PostgreSQL today, behind this port (ADR-026 § 2).
+export interface OrganizationLogoStore {
+  // Replaces the organization's stored logo, if any.
+  replace(organizationId: string, logo: StoredLogo): Promise<void>;
+  remove(organizationId: string): Promise<void>;
+  // The logo a public request names by its id, whatever its application; null when unknown.
+  findPresented(logoId: string): Promise<StoredLogo | null>;
 }
