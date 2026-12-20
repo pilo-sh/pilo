@@ -10,7 +10,7 @@ export type AccountAccess = 'GRANTED' | 'WAITLIST';
 export type AccessFilter = 'ALL' | AccountAccess | 'SUSPENDED';
 
 // What an account action the console confirms first does: sign out everywhere, suspend, reinstate.
-export type AccountActionKind = 'signOut' | 'suspend' | 'reinstate' | 'delete';
+export type AccountActionKind = 'signOut' | 'suspend' | 'reinstate' | 'delete' | 'removeAvatar';
 
 // An account action waiting for its confirmation.
 export interface PendingAccountAction {
@@ -24,6 +24,8 @@ export interface CustomerAccount {
   email: string;
   emailVerified: boolean;
   firstName: string;
+  // Its photo (ADR-027): an https address (the application's, Google's, GitHub's) or, for one it
+  // uploaded, a path of this API (same origin as the console). Null: its initials show.
   avatarUrl: string | null;
   locale: string;
   access: AccountAccess;

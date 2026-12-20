@@ -673,6 +673,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
     adminKeys: [],
     auditEvents: [],
     organizations: [],
+    accounts: [],
     admins,
     platformSession: developers.find((one) => one.email === options.platformSession) ?? null,
     instanceSession: signedInDeveloper

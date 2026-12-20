@@ -7,9 +7,9 @@ import type { AccountActions } from './customers.types';
 // everywhere, suspend or delete. Each shows its own refusal.
 export function AccountDialogs({ actions }: { actions: AccountActions }) {
   const { t } = useI18n();
-  const { change, suspension, signOut, deletion, demoting, confirming } = actions;
+  const { change, suspension, signOut, deletion, avatar, demoting, confirming } = actions;
   const kind = confirming?.kind ?? 'suspend';
-  const confirmError = suspension.error ?? signOut.error ?? deletion.error;
+  const confirmError = suspension.error ?? signOut.error ?? deletion.error ?? avatar.error;
   return (
     <>
       <ConfirmDialog
@@ -44,8 +44,10 @@ export function AccountDialogs({ actions }: { actions: AccountActions }) {
           )
         }
         confirmLabel={t(`customers.accounts.${kind}.confirm`)}
-        destructive={confirming?.kind === 'suspend' || confirming?.kind === 'delete'}
-        pending={suspension.isPending || signOut.isPending || deletion.isPending}
+        destructive={kind === 'suspend' || kind === 'delete' || kind === 'removeAvatar'}
+        pending={
+          suspension.isPending || signOut.isPending || deletion.isPending || avatar.isPending
+        }
         onConfirm={actions.confirmPending}
       >
         {confirmError ? <AccountErrorAlert error={confirmError} /> : null}

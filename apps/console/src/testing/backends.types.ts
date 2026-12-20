@@ -214,6 +214,8 @@ export interface Backends {
   auditEvents: StubAuditEvent[];
   // The application's organizations (the customers pages), with their logos (ADR-026).
   organizations: StubOrganization[];
+  // The application's accounts (the customers pages), with their photos (ADR-027).
+  accounts: StubAccount[];
   admins: StubAdmin[];
   // The developer signed in to the platform.
   platformSession: StubDeveloper | null;
@@ -241,4 +243,11 @@ export interface StubOrganization {
   name: string | null;
   ownerEmail: string | null;
   logoUrl: string | null;
+}
+
+export interface StubAccount {
+  id: string;
+  email: string;
+  firstName: string;
+  avatarUrl: string | null;
 }

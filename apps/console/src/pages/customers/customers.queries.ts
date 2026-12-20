@@ -133,6 +133,16 @@ export function useEndAccountSessions() {
 // Deletes an account for good: its sessions, sign-in methods and personal organization go with it,
 // it leaves its other organizations. Refused (409) while it owns a team organization or one of its
 // organizations has a running paid subscription. The lists lose it at once, then read again.
+// Removes an account's photo, whatever its source (ADR-027): moderation. An admin never uploads
+// one. The account then shows its initials.
+export function useRemoveAccountAvatar() {
+  const update = useAccountUpdate();
+  return useMutation({
+    mutationFn: (account: CustomerAccount) => del<void>(`${accountPath(account.id)}/avatar`),
+    onSuccess: (_, account) => update({ ...account, avatarUrl: null }),
+  });
+}
+
 export function useDeleteAccount() {
   const client = useQueryClient();
   return useMutation({

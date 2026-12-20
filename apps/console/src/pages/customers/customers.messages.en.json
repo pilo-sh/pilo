@@ -74,6 +74,15 @@
         "joined": "Joined {date}"
       },
       "noneSuspendedLead": "Accounts you suspend appear here until they are reinstated.",
+      "removeAvatar": {
+        "action": "Remove the photo",
+        "title": "Remove the photo of {email}?",
+        "lead": "The photo goes, whether it was uploaded or comes from Google or GitHub. The account shows its initials.",
+        "unchanged": "The person can set a photo again from your app; nothing else about the account changes.",
+        "confirm": "Remove the photo",
+        "sectionTitle": "Photo",
+        "sectionLead": "Remove a photo that doesn’t belong in your app."
+      },
       "delete": {
         "action": "Delete",
         "title": "Delete {email}?",

@@ -8,7 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@shadcnstack/react/components/sheet';
-import { Ban, Building2, LogOut, Trash2 } from 'lucide-react';
+import { Ban, Building2, ImageOff, LogOut, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DetailsList } from '@/components/patterns/DetailsList';
@@ -40,6 +40,7 @@ export function AccountSheet({
   onSuspend,
   onReinstate,
   onDelete,
+  onRemoveAvatar,
 }: {
   account: CustomerAccount | undefined;
   onClose: () => void;
@@ -52,6 +53,7 @@ export function AccountSheet({
   onSuspend: (account: CustomerAccount) => void;
   onReinstate: (account: CustomerAccount) => void;
   onDelete: (account: CustomerAccount) => void;
+  onRemoveAvatar: (account: CustomerAccount) => void;
 }) {
   const { t, locale } = useI18n();
   const canWrite = useCan('write');
@@ -169,6 +171,25 @@ export function AccountSheet({
                     >
                       <LogOut aria-hidden="true" />
                       {t('customers.accounts.signOut.action')}
+                    </Button>
+                  </div>
+                </SheetSection>
+              )}
+              {canWrite && account.avatarUrl && (
+                <SheetSection title={t('customers.accounts.removeAvatar.sectionTitle')}>
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="text-sm text-foreground-secondary">
+                      {t('customers.accounts.removeAvatar.sectionLead')}
+                    </p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      disabled={pending}
+                      onClick={() => onRemoveAvatar(account)}
+                    >
+                      <ImageOff aria-hidden="true" />
+                      {t('customers.accounts.removeAvatar.action')}
                     </Button>
                   </div>
                 </SheetSection>
