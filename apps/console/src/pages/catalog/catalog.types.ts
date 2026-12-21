@@ -200,7 +200,8 @@ export interface RevisionDifference {
 export interface MigrationMove {
   kind: 'subscription' | 'purchase';
   id: string;
-  organization: { id: string; name: string; ownerEmail: string };
+  // logoUrl (ADR-026): an https address, or a path of this API (same origin as the console).
+  organization: { id: string; name: string; ownerEmail: string; logoUrl: string | null };
   fromRevision: number;
   priceId: string;
   quantity: number;
