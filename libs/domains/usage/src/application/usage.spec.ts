@@ -133,7 +133,10 @@ describe('credit balance for a usage source (#490)', () => {
   it('gives the same view as a member sees, without a session', async () => {
     const context = await setup();
     await context.record.execute(tokens(300));
-    const balance = await context.balance.execute({ apiKeyId: 'key_core', organizationId: 'org_1' });
+    const balance = await context.balance.execute({
+      apiKeyId: 'key_core',
+      organizationId: 'org_1',
+    });
     const mine = await context.mine.execute({ sessionToken: 'bob', organizationId: 'org_1' });
     expect(balance).toEqual(mine);
     expect(balance).toMatchObject({ availableMicro: 7_000_000, allowanceMicro: 10_000_000 });
