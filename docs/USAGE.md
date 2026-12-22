@@ -262,7 +262,8 @@ Les transitions de plan et migrations de révision sont décidées par le catalo
 ## 14. Lecture et vérification
 
 ```text
-GET /v1/organizations/{organizationId}/credits      (session, tout membre)
+GET /v1/organizations/{organizationId}/credits          (session, tout membre)
+GET /v1/organizations/{organizationId}/credit-balance   (clé API liée à une source, sans session)
 → { unitName, available, reserved, nextExpiry: { at, amount } | null, debt,
     period: { start, end }, allowance, used,
     included: [ { meter, amount, used, remaining } ] }
@@ -271,6 +272,7 @@ GET /v1/organizations/{organizationId}/credits      (session, tout membre)
 - `reserved` = ce que retiennent les réservations en cours ; `available` ne les déduit pas.
 - `nextExpiry` = la prochaine date où des octrois avec des crédits restants expirent, et ce qu'ils retirent (#215) ; `null` quand rien n'expire.
 - `period`, `allowance` = période et allocation de crédits récurrente en cours ; `used` = crédits consommés sur cette période ; `included` = quantités incluses des compteurs. Le plan et son changement programmé se lisent dans le catalogue.
+- `credit-balance` (#490) donne la même vue à une tâche de fond de l'application, sans personne connectée : la clé API doit être liée à une source active (`USAGE_SOURCE_FORBIDDEN` sinon), comme pour remonter de l'usage ou réserver. Elle fait avancer les périodes comme toute lecture (§ 12).
 - Il n'y a pas de vérification par lecture du solde (sujette aux courses entre requêtes) : l'autorisation d'une opération passe par une **réservation** (§ 9).
 
 ## 15. Agrégats
