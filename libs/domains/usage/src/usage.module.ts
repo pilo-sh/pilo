@@ -5,6 +5,7 @@ import { DefineMeter } from './application/define-meter.js';
 import { GetMyCredits } from './application/get-my-credits.js';
 import { GetOrganizationCredits } from './application/get-organization-credits.js';
 import { GetReservation } from './application/get-reservation.js';
+import { GetSourceCredits } from './application/get-source-credits.js';
 import { GetUsageReport } from './application/get-usage-report.js';
 import { GetUsageSettings } from './application/get-usage-settings.js';
 import { GrantCredits } from './application/grant-credits.js';
@@ -57,6 +58,7 @@ import { PostgresPricingVersionRepository } from './infrastructure/postgres-pric
 import { PostgresUsageSettingsRepository } from './infrastructure/postgres-usage-settings.repository.js';
 import { PostgresUsageSourceRepository } from './infrastructure/postgres-usage-source.repository.js';
 import { CreditsAdminController } from './presentation/http/credits-admin.controller.js';
+import { CreditBalanceController } from './presentation/http/credit-balance.controller.js';
 import { CreditReservationsController } from './presentation/http/credit-reservations.controller.js';
 import { CreditsController } from './presentation/http/credits.controller.js';
 import { UsageAdminController } from './presentation/http/usage-admin.controller.js';
@@ -72,6 +74,7 @@ import { UsageEventsController } from './presentation/http/usage-events.controll
     UsageEventsController,
     CreditsController,
     CreditReservationsController,
+    CreditBalanceController,
   ],
   providers: [
     {
@@ -185,6 +188,12 @@ import { UsageEventsController } from './presentation/http/usage-events.controll
       useFactory: (access: OrganizationAccess, credits: GetOrganizationCredits) =>
         new GetMyCredits(access, credits),
       inject: [OrganizationAccess, GetOrganizationCredits],
+    },
+    {
+      provide: GetSourceCredits,
+      useFactory: (sources: UsageSourceRepository, credits: GetOrganizationCredits) =>
+        new GetSourceCredits(sources, credits),
+      inject: [USAGE_SOURCE_REPOSITORY, GetOrganizationCredits],
     },
     {
       provide: GrantCredits,

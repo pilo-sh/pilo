@@ -7135,6 +7135,19 @@ describe('Pilo API', () => {
         .set(r.owner.as())
         .expect(200);
       expect(credits.body).toMatchObject({ available: 80, reserved: 40 });
+      // The usage source's key reads the same credits without a session (#490).
+      const balance = `/v1/organizations/${r.organizationId}/credit-balance`;
+      expect((await http().get(balance).set(runtime()).expect(200)).body).toEqual(credits.body);
+      const reader = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({ name: 'Reader', scopes: ['usage.read'] })
+        .expect(201);
+      const unlinked = await http()
+        .get(balance)
+        .set({ authorization: `Bearer ${reader.body.secret}` })
+        .expect(403);
+      expect(unlinked.body.code).toBe('USAGE_SOURCE_FORBIDDEN');
       // The 20 already consumed are not held twice: 80 − 40 = 40 reservable.
       const partial = await reserve({ amount: 41, idempotencyKey: 'op_41' }).expect(402);
       expect(partial.body.details).toEqual({ available: 40 });
