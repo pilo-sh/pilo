@@ -191,6 +191,12 @@ export interface ReservationResult {
   created: boolean;
 }
 
+// An organization's credits read by a usage source's API key, without a session.
+export interface SourceCreditsInput {
+  apiKeyId: string;
+  organizationId: string;
+}
+
 export interface ReservationInput {
   apiKeyId: string;
   organizationId: string;

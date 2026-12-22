@@ -13,6 +13,7 @@ import { CreditsEngine } from './credits-engine.js';
 import { DefineMeter } from './define-meter.js';
 import { GetMyCredits } from './get-my-credits.js';
 import { GetOrganizationCredits } from './get-organization-credits.js';
+import { GetSourceCredits } from './get-source-credits.js';
 import { GetUsageReport } from './get-usage-report.js';
 import { GrantCredits } from './grant-credits.js';
 import { LinkSourceCredential } from './link-source-credential.js';
@@ -113,6 +114,7 @@ async function setup() {
     }),
     credits,
     mine: new GetMyCredits(access, credits),
+    balance: new GetSourceCredits(sources, credits),
     report: new GetUsageReport(access, store),
     grant: new GrantCredits(access, store, engine, clock),
     updateMeter: new UpdateMeter(meters, clock),
@@ -125,6 +127,34 @@ const tokens = (quantity: number, id = 'task_1') => ({
   organizationId: 'org_1',
   occurredAt: new Date('2026-10-05T09:00:00Z'),
   items: [{ meter: 'llm.output_tokens', quantity, dimensions: { model: 'm1' } }],
+});
+
+describe('credit balance for a usage source (#490)', () => {
+  it('gives the same view as a member sees, without a session', async () => {
+    const context = await setup();
+    await context.record.execute(tokens(300));
+    const balance = await context.balance.execute({
+      apiKeyId: 'key_core',
+      organizationId: 'org_1',
+    });
+    const mine = await context.mine.execute({ sessionToken: 'bob', organizationId: 'org_1' });
+    expect(balance).toEqual(mine);
+    expect(balance).toMatchObject({ availableMicro: 7_000_000, allowanceMicro: 10_000_000 });
+  });
+
+  it('refuses a key that is not linked to a usage source, or an inactive source', async () => {
+    const context = await setup();
+    await expect(
+      context.balance.execute({ apiKeyId: 'key_other', organizationId: 'org_1' }),
+    ).rejects.toThrow(SourceForbiddenError);
+    await new UpdateSource(context.sources, context.clock).execute({
+      sourceKey: 'core',
+      active: false,
+    });
+    await expect(
+      context.balance.execute({ apiKeyId: 'key_core', organizationId: 'org_1' }),
+    ).rejects.toThrow(UnknownSourceError);
+  });
 });
 
 describe('usage events', () => {
