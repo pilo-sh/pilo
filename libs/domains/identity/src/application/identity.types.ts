@@ -148,8 +148,8 @@ export interface Authenticator {
     newEmail: string,
     code: string,
   ): Promise<EmailChangeResult>;
-  // Forgets the code sent for this change.
-  cancelEmailChange(email: string, newEmail: string): Promise<void>;
+  // Forgets the code sent to the account for this change.
+  cancelEmailChange(accountId: string, newEmail: string): Promise<void>;
   // Emails a reset link to the account (through the identity email notifier).
   requestPasswordReset(email: string): Promise<void>;
   findPasswordReset(token: string): Promise<PasswordReset | null>;

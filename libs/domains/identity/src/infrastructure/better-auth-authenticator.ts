@@ -320,10 +320,11 @@ export class BetterAuthAuthenticator implements Authenticator {
     }
   }
 
-  async cancelEmailChange(email: string, newEmail: string): Promise<void> {
+  // Better Auth names an email change's code by the account and the new address (1.7.16).
+  async cancelEmailChange(accountId: string, newEmail: string): Promise<void> {
     const context = await (await this.registry.current()).$context;
     await context.internalAdapter.deleteVerificationByIdentifier(
-      `${EMAIL_CHANGE_IDENTIFIER_PREFIX}${email}-${newEmail}`,
+      `${EMAIL_CHANGE_IDENTIFIER_PREFIX}${accountId}:${newEmail}`,
     );
   }
 

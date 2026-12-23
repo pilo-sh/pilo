@@ -55,7 +55,7 @@ export class StartEmailChange {
     }
     const previous = account.pendingEmail;
     if (previous !== null) {
-      await this.authenticator.cancelEmailChange(account.email, previous);
+      await this.authenticator.cancelEmailChange(account.id, previous);
     }
     account.startEmailChange(email, this.clock());
     await this.accounts.savePendingEmail(account);

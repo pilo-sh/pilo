@@ -2866,7 +2866,7 @@ describe('Pilo API', () => {
         });
 
         it('keeps one pending change per account: a new one replaces the previous', async () => {
-          const { session } = await signUpAndVerify();
+          const { session, account } = await signUpAndVerify();
           await startEmailChange(session.token, newEmail, password).expect(202);
           const first = await emailChangeCode(newEmail);
           await allowNextEmailChangeCode();
@@ -2876,7 +2876,7 @@ describe('Pilo API', () => {
             `select identifier from auth_verifications where identifier like 'change-email-otp-%'`,
           );
           expect(rows).toEqual([
-            { identifier: 'change-email-otp-ada@example.com-ada@other.example.com' },
+            { identifier: `change-email-otp-${account.id}:ada@other.example.com` },
           ]);
           const old = await verifyEmailChange(session.token, first).expect(400);
           expect(old.body.code).toBe('INVALID_CODE');

@@ -25,7 +25,7 @@ export class ResendEmailChangeCode {
     }
     await this.rateLimiter.consume(IDENTITY_RATE_LIMITS.emailChangeCodePerAccount, account.id);
     await claimPendingAddress(this.authenticator, this.accounts, account, email, this.clock);
-    await this.authenticator.cancelEmailChange(account.email, email);
+    await this.authenticator.cancelEmailChange(account.id, email);
     await this.authenticator.startEmailChange(input.sessionToken, email);
     return { email, retryAfterSeconds: VERIFICATION_CODE_RESEND_SECONDS };
   }

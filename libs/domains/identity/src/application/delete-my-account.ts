@@ -38,7 +38,7 @@ export class DeleteMyAccount {
     await this.deleteAccount.execute(account.id, account.id);
     // The code of a pending email change dies with the account.
     if (account.pendingEmail !== null) {
-      await this.authenticator.cancelEmailChange(account.email, account.pendingEmail);
+      await this.authenticator.cancelEmailChange(account.id, account.pendingEmail);
     }
   }
 }

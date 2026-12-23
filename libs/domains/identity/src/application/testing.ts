@@ -73,6 +73,8 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   // The valid code of each pending email change (`<email>:<new email>`), and every code sent.
   readonly emailChangeCodes = new Map<string, string>();
   readonly sentEmailChangeCodes: { accountId: string; newEmail: string; code: string }[] = [];
+  // The code key of each change, by `<account id>:<new email>`.
+  private readonly emailChangeOwners = new Map<string, string>();
   // Addresses another account takes between the code check and the change (a race).
   readonly takenAtVerification = new Set<string>();
   // Provider identities linked to accounts (#424). An account without a password and without any
@@ -208,6 +210,7 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       this.sequence += 1;
       const code = String(100000 + this.sequence);
       this.emailChangeCodes.set(`${account.email}:${newEmail}`, code);
+      this.emailChangeOwners.set(`${account.id}:${newEmail}`, `${account.email}:${newEmail}`);
       this.sentEmailChangeCodes.push({ accountId: account.id, newEmail, code });
     }
   }
@@ -239,8 +242,12 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return 'changed';
   }
 
-  async cancelEmailChange(email: string, newEmail: string) {
-    this.emailChangeCodes.delete(`${email}:${newEmail}`);
+  async cancelEmailChange(accountId: string, newEmail: string) {
+    // Named by the account, as Better Auth does: found even once the account is deleted.
+    const key = this.emailChangeOwners.get(`${accountId}:${newEmail}`);
+    if (key !== undefined) {
+      this.emailChangeCodes.delete(key);
+    }
   }
 
   async findSession(token: string) {
