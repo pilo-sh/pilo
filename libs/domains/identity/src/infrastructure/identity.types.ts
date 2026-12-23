@@ -37,7 +37,8 @@ export interface BetterAuthDependencies {
   sendPasswordReset: (email: string, token: string) => Promise<void>;
   // Access given to an account created through OAuth: granted when invited, otherwise the
   // instance setting.
-  signUpAccess: (email: string) => Promise<AccessLevel>;
+  // emailVerified: whether the provider vouched for the address (#497).
+  signUpAccess: (email: string, emailVerified: boolean) => Promise<AccessLevel>;
   // Called once a password reset changed the account's password (#219).
   passwordChanged: (accountId: string) => Promise<void>;
   // Called once a sign-in with a provider linked it to an existing account (#219).

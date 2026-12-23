@@ -93,7 +93,13 @@ export class InMemoryPeople implements PersonResolver, AccountDirectory {
 
   add(token: string, accountId: string, hasAccess = true): void {
     const firstName = token.charAt(0).toUpperCase() + token.slice(1);
-    this.people.set(token, { accountId, email: `${token}@example.com`, firstName, hasAccess });
+    this.people.set(token, {
+      accountId,
+      email: `${token}@example.com`,
+      firstName,
+      hasAccess,
+      emailVerified: true,
+    });
   }
 
   async resolve(sessionToken: string): Promise<Person | null> {

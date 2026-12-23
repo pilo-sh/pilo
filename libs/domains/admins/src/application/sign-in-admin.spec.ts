@@ -22,7 +22,11 @@ function setup() {
   });
   const admins = {
     findByEmail: vi.fn(async (email: string) => (email === 'ada@example.test' ? admin : null)),
-    save: vi.fn(async () => undefined),
+    // The stored hash is still the one checked, unless a test changes it meanwhile.
+    storedHash: 'hash-of:right password',
+    recordSignIn: vi.fn(async (_admin: unknown, checked?: string): Promise<boolean> =>
+      checked === undefined ? true : checked === admins.storedHash,
+    ),
   };
   const sessions = { create: vi.fn(async () => undefined) };
   const passwords = {
@@ -62,8 +66,20 @@ describe('SignInAdmin', () => {
       adminId: 'adm_1',
       tokenHash: 'digest:session-token',
     });
-    expect(admins.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'adm_1' }));
+    expect(admins.recordSignIn).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'adm_1' }),
+      'hash-of:right password',
+    );
     expect(opened.admin.toState().lastSignedInAt).toEqual(now);
+  });
+
+  it('opens nothing when the password changed while it was checked (#497)', async () => {
+    const { signIn, sessions, admins } = setup();
+    admins.storedHash = 'hash-of:new password';
+    await expect(signIn.execute(input('ada@example.test', 'right password'))).rejects.toThrow(
+      AdminCredentialsInvalidError,
+    );
+    expect(sessions.create).not.toHaveBeenCalled();
   });
 
   it('answers a wrong password and an unknown email alike, after the same work', async () => {

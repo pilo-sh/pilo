@@ -43,6 +43,8 @@ export class CompletePasswordReset {
     ) {
       throw new ResetTokenInvalidError();
     }
+    // The other links sent before this reset are spent with it (#497).
+    await this.authenticator.revokePasswordResets(account.id);
 
     const policy = ATTEMPT_POLICIES.signIn;
     const counter =

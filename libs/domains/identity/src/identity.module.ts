@@ -417,7 +417,8 @@ export class IdentityModule {
                     });
                   }
                 },
-                signUpAccess: (email) => resolveSignUpAccess.execute({ email }),
+                signUpAccess: (email, emailVerified) =>
+                  resolveSignUpAccess.execute({ email, emailVerified }),
                 passwordChanged: async (accountId) => {
                   const account = await accounts.findById(accountId);
                   if (account) {

@@ -79,11 +79,25 @@ export class PostgresAdminRepository implements AdminRepository {
     return row ? toAdmin(row) : null;
   }
 
-  async save(admin: Admin): Promise<void> {
-    const { id, ...values } = toAdminRow(admin);
-    await this.db
-      .insert(admins)
-      .values({ id, ...values })
-      .onConflictDoUpdate({ target: admins.id, set: values });
+  async recordSignIn(admin: Admin, checkedPasswordHash?: string): Promise<boolean> {
+    const { id, lastSignedInAt, updatedAt } = toAdminRow(admin);
+    const recorded = await this.db
+      .update(admins)
+      .set({ lastSignedInAt, updatedAt })
+      .where(
+        and(
+          eq(admins.id, id),
+          checkedPasswordHash === undefined
+            ? undefined
+            : eq(admins.passwordHash, checkedPasswordHash),
+        ),
+      )
+      .returning({ id: admins.id });
+    return recorded.length > 0;
+  }
+
+  async savePassword(admin: Admin): Promise<void> {
+    const { id, passwordHash, updatedAt } = toAdminRow(admin);
+    await this.db.update(admins).set({ passwordHash, updatedAt }).where(eq(admins.id, id));
   }
 }

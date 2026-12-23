@@ -19,7 +19,7 @@ function rosterOf(roles: Record<string, AdminRole>) {
   const locked: LockedAdmins = {
     findById: async (id) => admins.get(id) ?? null,
     countOwners: async () => [...admins.values()].filter((admin) => admin.isOwner).length,
-    save: async (admin) => {
+    saveRole: async (admin) => {
       admins.set(admin.id, admin);
     },
     remove: async (id) => {

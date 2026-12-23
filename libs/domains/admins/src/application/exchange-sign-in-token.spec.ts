@@ -26,7 +26,7 @@ function setup() {
   };
   const admins = {
     findById: vi.fn(async (id: string) => (id === 'adm_1' ? admin : null)),
-    save: vi.fn(async () => undefined),
+    recordSignIn: vi.fn(async () => true),
   };
   const sessions = { create: vi.fn(async () => undefined) };
   const tokens = {

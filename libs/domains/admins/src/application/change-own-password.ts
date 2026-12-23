@@ -35,7 +35,7 @@ export class ChangeOwnPassword {
     }
     assertAdminPassword(input.newPassword);
     admin.changePassword(await this.passwords.hash(input.newPassword), this.clock());
-    await this.admins.save(admin);
+    await this.admins.savePassword(admin);
     await this.sessions.deleteForAdmin(admin.id, input.sessionId);
   }
 }

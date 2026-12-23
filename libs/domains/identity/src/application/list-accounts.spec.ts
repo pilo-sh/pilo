@@ -66,7 +66,7 @@ describe('ListAccounts', () => {
       throw new Error('expected Bob');
     }
     bob.suspend(now);
-    await identity.save(bob);
+    await identity.saveStanding(bob);
     expect(emails(await list.execute({ status: 'SUSPENDED' }))).toEqual(['bob@example.com']);
     expect(emails(await list.execute({ status: 'ACTIVE' }))).toEqual([
       'adam@example.com',

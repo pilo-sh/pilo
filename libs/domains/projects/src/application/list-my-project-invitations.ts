@@ -21,6 +21,11 @@ export class ListMyProjectInvitations {
 
   async execute(input: SessionInput & PageInput): Promise<PageSlice<ProjectInvitationView>> {
     const person = await this.access.authenticated(input.sessionToken);
+    // Invitations are found by address: only an address the person proved is theirs finds them
+    // (#497). An account a provider created without verifying its address sees none.
+    if (!person.emailVerified) {
+      return { items: [], next: null };
+    }
     const now = this.clock();
     const email = person.email.toLowerCase();
     return fillPage(input.page, {

@@ -23,7 +23,7 @@ export class UpdateMyProfile {
     if (input.changes.avatarUrl !== undefined) {
       await this.avatars.remove(account.id);
     }
-    await this.accounts.save(account);
+    await this.accounts.saveProfile(account);
     return account;
   }
 }

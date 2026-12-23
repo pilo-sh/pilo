@@ -203,6 +203,17 @@ describe('invitations', () => {
         (view) => view.organizationName,
       ),
     ).toEqual(['Acme']);
+    // The same address, not verified (a provider that did not vouch for it): nothing listed (#497).
+    context.people.add('bob-unverified', {
+      accountId: 'usr_bob_unverified',
+      firstName: 'Bob',
+      hasAccess: true,
+      email: 'bob@example.com',
+      emailVerified: false,
+    });
+    expect(
+      (await context.mine.execute({ sessionToken: 'bob-unverified', page: FIRST_PAGE })).items,
+    ).toEqual([]);
 
     const joined = await context.accept.execute({ sessionToken: 'bob', token: 'token-1' });
     expect(joined.role.id).toBe(BUILT_IN_ROLE_IDS.admin);

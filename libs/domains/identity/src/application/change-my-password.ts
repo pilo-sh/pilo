@@ -44,6 +44,7 @@ export class ChangeMyPassword {
         )) === 'changed',
     );
     await this.authenticator.revokeOtherSessions(account.id, session.sessionId);
+    await this.authenticator.revokePasswordResets(account.id);
     await this.notifier.sendPasswordChanged({
       email: account.email,
       firstName: account.firstName,

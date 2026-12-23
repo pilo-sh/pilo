@@ -46,6 +46,9 @@ export const SESSION_UPDATE_AGE_SECONDS = 24 * 3600;
 // yields no usable session. The migration that hashed existing sessions uses the same format.
 export const SESSION_TOKEN_HASH_PREFIX = 'sha256:';
 export const SESSION_MODEL = 'session';
+// Better Auth's verification model: a reset link's value is the account id (#497).
+export const VERIFICATION_MODEL = 'verification';
+export const VERIFICATION_VALUE_FIELD = 'value';
 export const SESSION_TOKEN_FIELD = 'token';
 export const SESSION_ACCOUNT_FIELD = 'userId';
 export const SESSION_ID_FIELD = 'id';

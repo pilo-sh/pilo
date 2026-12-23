@@ -18,7 +18,12 @@ export interface AdminRepository {
   findByEmail(email: string): Promise<Admin | null>;
   // False, storing nothing, when another admin has the email.
   insert(admin: Admin): Promise<boolean>;
-  save(admin: Admin): Promise<void>;
+  // Records a sign-in, and nothing else (#497). With the hash the password was checked against:
+  // false, recording nothing, when the password changed meanwhile, so that a sign-in with the
+  // old password never completes after a change.
+  recordSignIn(admin: Admin, checkedPasswordHash?: string): Promise<boolean>;
+  // Writes the new password hash, and nothing else.
+  savePassword(admin: Admin): Promise<void>;
 }
 
 // The admins as seen while role changes and removals are serialized: the owner count read there
@@ -26,7 +31,8 @@ export interface AdminRepository {
 export interface LockedAdmins {
   findById(id: string): Promise<Admin | null>;
   countOwners(): Promise<number>;
-  save(admin: Admin): Promise<void>;
+  // Writes the admin's role, and nothing else (#497).
+  saveRole(admin: Admin): Promise<void>;
   // Their sessions end with them.
   remove(id: string): Promise<void>;
 }

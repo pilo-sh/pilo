@@ -39,13 +39,13 @@ export class AccountAvatars {
     };
     await this.avatars.replace(account.id, avatar);
     account.useUploadedAvatar(avatar.id, now);
-    await this.accounts.save(account);
+    await this.accounts.saveProfile(account);
   }
 
   async remove(account: Account): Promise<void> {
     account.removeAvatar(this.clock());
     await this.avatars.remove(account.id);
-    await this.accounts.save(account);
+    await this.accounts.saveProfile(account);
   }
 
   // The public route: an unknown id, a replaced photo and a deleted account's alike.

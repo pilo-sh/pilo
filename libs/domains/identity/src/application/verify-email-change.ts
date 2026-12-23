@@ -73,6 +73,8 @@ export class VerifyEmailChange {
     }
     await recordSuccess(this.counters, counter);
     await this.authenticator.revokeOtherSessions(account.id, session.sessionId);
+    // A link sent to the old address resets nothing any more.
+    await this.authenticator.revokePasswordResets(account.id);
     const changed = await this.accounts.findById(account.id);
     if (!changed) {
       throw new AccountNotFoundError();
