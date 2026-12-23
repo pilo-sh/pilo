@@ -57,6 +57,8 @@ export class EnableTwoFactor {
     if (!enabled) {
       throw new TwoFactorAlreadyEnabledError();
     }
+    // This session proved the factor it turned on: it counts as a second step (ADR-028 § 3).
+    await this.authenticator.recordSecondFactor(session.sessionId, 'otp');
     await this.authenticator.revokeOtherSessions(account.id, session.sessionId);
     await this.notifier.sendTwoFactorEnabled({
       email: account.email,

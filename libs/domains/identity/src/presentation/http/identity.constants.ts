@@ -45,6 +45,8 @@ export const TWO_FACTOR_REQUIRED_DESCRIPTION =
 export const RECOVERY_CODE_EXAMPLE = 'K7M2Q-9XWPA';
 
 export const ACCOUNT_ID_EXAMPLE = 'usr_01jbz3k6w0q8m2v4t6y8a0c2e4';
+// The RFC 8176 value added to `amr` when two factors were proven (ADR-028 § 3).
+export const MFA_AMR = 'mfa';
 export const SESSION_ID_EXAMPLE = 'ses_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const OAUTH_REDIRECT_URI_EXAMPLE = 'https://app.example.com/auth/callback';
 export const PASSWORD_RESET_URL_TEMPLATE_EXAMPLE =

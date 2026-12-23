@@ -1,6 +1,6 @@
 import type { RateLimiter, RateLimitRule } from '@pilo/rate-limit';
 import type { AccountAvatarStore, StoredAvatar } from './identity.types.js';
-import type { AccountDeletionBlock } from '../domain/identity.types.js';
+import type { AccountDeletionBlock, AuthenticationMethod } from '../domain/identity.types.js';
 import { RateLimitExceededError } from '@pilo/rate-limit';
 import { Account } from '../domain/account.js';
 import { AttemptCounter } from '../domain/attempt-counter.js';
@@ -143,7 +143,9 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       emailVerified: true,
       emailVerifiedAt: account.emailVerifiedAt ?? this.now(),
     });
-    return this.gated(account.id) ?? { status: 'verified', session: this.issue(account.id) };
+    return (
+      this.gated(account.id) ?? { status: 'verified', session: this.issue(account.id, ['otp']) }
+    );
   }
 
   async signInWithPassword(email: string, password: string): Promise<PasswordSignInResult> {
@@ -154,11 +156,29 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     if (!account.emailVerified) {
       return { status: 'unverified' };
     }
-    return this.gated(account.id) ?? { status: 'signed-in', session: this.issue(account.id) };
+    return (
+      this.gated(account.id) ?? { status: 'signed-in', session: this.issue(account.id, ['pwd']) }
+    );
   }
 
-  async openSession(accountId: string) {
-    return this.issue(accountId);
+  async openSession(accountId: string, methods: AuthenticationMethod[]) {
+    return this.issue(accountId, methods, true);
+  }
+
+  async recordSecondFactor(sessionId: string, method: AuthenticationMethod) {
+    for (const [token, session] of this.sessions) {
+      if (session.sessionId === sessionId) {
+        const { assurance } = session;
+        this.sessions.set(token, {
+          ...session,
+          assurance: {
+            ...assurance,
+            methods: [...assurance.methods, method],
+            twoFactorAt: this.now(),
+          },
+        });
+      }
+    }
   }
 
   async signOut(token: string) {
@@ -332,7 +352,9 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     if (!this.passwords.has(account.id) && !linked.some((one) => one.provider === provider)) {
       this.identities.set(account.id, [...linked, { provider, email, linkedAt: this.now() }]);
     }
-    return this.gated(account.id) ?? { status: 'signed-in', session: this.issue(account.id) };
+    return (
+      this.gated(account.id) ?? { status: 'signed-in', session: this.issue(account.id, ['fed']) }
+    );
   }
 
   async startProviderLink(sessionToken: string, provider: OAuthProviderId): Promise<OAuthStart> {
@@ -499,11 +521,23 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     return this.twoFactor.has(accountId) ? { status: 'second-factor-required', accountId } : null;
   }
 
-  private issue(accountId: string): IssuedSession {
+  private issue(
+    accountId: string,
+    methods: AuthenticationMethod[],
+    twoFactor = false,
+  ): IssuedSession {
     this.sequence += 1;
     const token = `token_${this.sequence}`;
-    const expiresAt = new Date(this.now().getTime() + 86_400_000);
-    this.sessions.set(token, { sessionId: `ses_${this.sequence}`, accountId, expiresAt });
+    const now = this.now();
+    const expiresAt = new Date(now.getTime() + 86_400_000);
+    this.sessions.set(token, {
+      sessionId: `ses_${this.sequence}`,
+      accountId,
+      expiresAt,
+      createdAt: now,
+      lastActiveAt: now,
+      assurance: { authenticatedAt: now, methods, twoFactorAt: twoFactor ? now : null },
+    });
     const account = this.accounts.get(accountId);
     if (account) {
       this.accounts.set(accountId, { ...account, lastSignedInAt: this.now() });

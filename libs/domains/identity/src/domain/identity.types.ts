@@ -120,16 +120,49 @@ export type AttemptReservation =
   | { allowed: true; failures: number }
   | { allowed: false; retryAfterSeconds: number };
 
+// How a person proved who they are (ADR-028 § 3), in RFC 8176 values where one fits: pwd a
+// password, otp a code (authenticator application or emailed), hwk a passkey, fed a provider, rec
+// a recovery code (Pilo's value).
+export type AuthenticationMethod = 'pwd' | 'otp' | 'hwk' | 'fed' | 'rec';
+
+// How a session was opened. A session opened before Pilo recorded it has no methods and no
+// second step: unknown, never taken for two-factor.
+export interface SessionAssurance {
+  authenticatedAt: Date;
+  methods: AuthenticationMethod[];
+  twoFactorAt: Date | null;
+}
+
+// How long sessions last (ADR-028 § 5).
+export interface SessionLifetimes {
+  // A session not used for this long ends.
+  idleDays: number;
+  // A session ends this long after it opened, used or not; null: no such limit.
+  maxDays: number | null;
+  // How often use pushes a session's end further.
+  extendAfterHours: number;
+}
+
+// The times a session's lifetime is decided by.
+export interface SessionTimes {
+  createdAt: Date;
+  // Its last use, known to `extendAfterHours`.
+  lastActiveAt: Date;
+}
+
 export interface IdentitySettingsState {
   signUpAccess: AccessLevel;
   // Where password reset links point to (the customer's front); null disables password reset.
   passwordResetUrlTemplate: string | null;
+  sessions: SessionLifetimes;
   updatedAt: Date | null;
 }
 
 export interface IdentitySettingsChanges {
   signUpAccess: AccessLevel;
   passwordResetUrlTemplate?: string | null;
+  // Omitted: kept.
+  sessions?: SessionLifetimes;
 }
 
 // Non-secret options of some provider types.

@@ -25,8 +25,8 @@ import {
   PASSWORD_RESET_IDENTIFIER_PREFIX,
   SESSION_EXPIRES_IN_SECONDS,
   SESSION_GATE,
-  SESSION_UPDATE_AGE_SECONDS,
 } from './identity.constants.js';
+import { sessionEndsAt } from '../domain/session-lifetime.js';
 import { betterAuthLogger } from './better-auth-logger.js';
 import { withHashedSessionTokens } from './hashed-session-tokens.js';
 import {
@@ -139,23 +139,51 @@ async function recordProviderEmail(db: Database, account: { id?: string }): Prom
 // `openSession`): every other sign-in (password, provider, emailed code, and any Better Auth may
 // add) is refused here, whoever called it, and the account is noted for the caller to ask for the
 // second step. The rule sits where sessions are born, so no sign-in path can forget it.
-async function gateSession(db: Database, session: { userId: string }): Promise<false | undefined> {
+async function gateSession(db: Database, session: { userId: string }): Promise<boolean> {
   const [enrolment] = await db
     .select({ userId: authTwoFactors.userId })
     .from(authTwoFactors)
     .where(and(eq(authTwoFactors.userId, session.userId), isNotNull(authTwoFactors.enabledAt)))
     .limit(1);
   if (!enrolment) {
-    return undefined;
+    return true;
   }
   const gate = SESSION_GATE.getStore();
   if (gate?.secondFactorProvenFor === session.userId) {
-    return undefined;
+    return true;
   }
   if (gate) {
     gate.refusedFor = session.userId;
   }
   return false;
+}
+
+// What every session is born with (ADR-028 §§ 3, 5): how the person proved who they are, and its
+// end under the application's lifetimes. A session born outside a known sign-in path records no
+// method: it is never taken for a second step.
+async function bornSession(
+  db: Database,
+  dependencies: BetterAuthDependencies,
+  session: Record<string, unknown> & { userId: string },
+): Promise<false | { data: Record<string, unknown> }> {
+  if (!(await gateSession(db, session))) {
+    return false;
+  }
+  const gate = SESSION_GATE.getStore();
+  const now = new Date();
+  const twoFactor = gate?.secondFactorProvenFor === session.userId;
+  return {
+    data: {
+      ...session,
+      expiresAt: sessionEndsAt(
+        { createdAt: now, lastActiveAt: now },
+        await dependencies.sessionLifetimes(),
+      ),
+      authenticatedAt: now,
+      authenticationMethods: (gate?.methods ?? []).join(' '),
+      twoFactorAt: twoFactor ? now : null,
+    },
+  };
 }
 
 // The last sign-in of an account: every session is created by a sign-in (#216).
@@ -205,7 +233,18 @@ export function createBetterAuth(
         overrides: { [PASSWORD_RESET_IDENTIFIER_PREFIX]: 'hashed' },
       },
     },
-    session: { expiresIn: SESSION_EXPIRES_IN_SECONDS, updateAge: SESSION_UPDATE_AGE_SECONDS },
+    // Pilo decides when a session ends and extends it (ADR-028 § 5): the end is set when the
+    // session is born and pushed further by its use (better-auth-authenticator.ts). Better Auth
+    // only refuses a session past that end; it never extends one itself.
+    session: {
+      expiresIn: SESSION_EXPIRES_IN_SECONDS,
+      disableSessionRefresh: true,
+      additionalFields: {
+        authenticatedAt: { type: 'date', required: false, input: false },
+        authenticationMethods: { type: 'string', required: false, input: false },
+        twoFactorAt: { type: 'date', required: false, input: false },
+      },
+    },
     user: {
       additionalFields: {
         // Accepted as input because the HTTP handler is never exposed: only use cases call it.
@@ -243,7 +282,8 @@ export function createBetterAuth(
       },
       session: {
         create: {
-          before: (session: { userId: string }) => gateSession(db, session),
+          before: (session: Record<string, unknown> & { userId: string }) =>
+            bornSession(db, dependencies, session),
           after: (session: { userId: string; createdAt: Date }) => recordSignIn(db, session),
         },
       },

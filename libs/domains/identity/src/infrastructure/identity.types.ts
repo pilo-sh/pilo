@@ -1,6 +1,10 @@
 import type { Database } from '@pilo/database';
 import type { ProviderLinkOwner } from '../application/identity.types.js';
-import type { AccessLevel } from '../domain/identity.types.js';
+import type {
+  AccessLevel,
+  AuthenticationMethod,
+  SessionLifetimes,
+} from '../domain/identity.types.js';
 import type { authTwoFactors, authUsers, oauthProviders } from './identity.schema.js';
 import type { createBetterAuth } from './better-auth.js';
 
@@ -43,6 +47,15 @@ export interface BetterAuthDependencies {
   passwordChanged: (accountId: string) => Promise<void>;
   // Called once a sign-in with a provider linked it to an existing account (#219).
   signInMethodLinked: (accountId: string, providerId: string) => Promise<void>;
+  // The application's session lifetimes, read when a session is born (ADR-028 § 5).
+  sessionLifetimes: () => Promise<SessionLifetimes>;
+}
+
+// The columns Pilo adds to Better Auth's sessions (ADR-028 § 3), as Better Auth reads them.
+export interface StoredSessionAssurance {
+  authenticatedAt?: Date | string | null;
+  authenticationMethods?: string | null;
+  twoFactorAt?: Date | string | null;
 }
 
 // What Better Auth hands its `validateUserInfo` gate: the identity it is about to admit, and how.
@@ -62,6 +75,8 @@ export interface OAuthFlow {
 // The gate of session creation (SESSION_GATE, #432). An account with two-factor authentication on
 // gets a session only where its second factor was just proven.
 export interface SessionGate {
+  // How the call in progress proved who the person is (ADR-028 § 3): recorded on the session.
+  methods?: AuthenticationMethod[];
   // The account whose second factor was proven by the call in progress.
   secondFactorProvenFor?: string;
   // Set by the gate when it refused a session: the account that needs its second step.

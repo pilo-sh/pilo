@@ -21,13 +21,25 @@ export class PostgresIdentitySettingsRepository implements IdentitySettingsRepos
     return IdentitySettings.restore({
       signUpAccess: row.signUpAccess as AccessLevel,
       passwordResetUrlTemplate: row.passwordResetUrlTemplate,
+      sessions: {
+        idleDays: row.sessionIdleDays,
+        maxDays: row.sessionMaxDays,
+        extendAfterHours: row.sessionExtendAfterHours,
+      },
       updatedAt: row.updatedAt,
     });
   }
 
   async save(settings: IdentitySettings): Promise<void> {
-    const { signUpAccess, passwordResetUrlTemplate, updatedAt } = settings.toState();
-    const values = { signUpAccess, passwordResetUrlTemplate, updatedAt: updatedAt ?? new Date() };
+    const { signUpAccess, passwordResetUrlTemplate, sessions, updatedAt } = settings.toState();
+    const values = {
+      signUpAccess,
+      passwordResetUrlTemplate,
+      sessionIdleDays: sessions.idleDays,
+      sessionMaxDays: sessions.maxDays,
+      sessionExtendAfterHours: sessions.extendAfterHours,
+      updatedAt: updatedAt ?? new Date(),
+    };
     await this.db
       .insert(identitySettings)
       .values({ id: IDENTITY_SETTINGS_ROW_ID, ...values })

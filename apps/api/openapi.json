@@ -15019,6 +15019,45 @@
                         "null"
                       ]
                     },
+                    "sessions": {
+                      "type": "object",
+                      "properties": {
+                        "idleDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365,
+                          "description": "A session not used for this long ends.",
+                          "example": 30
+                        },
+                        "maxDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 365
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "A session ends this long after it opened, used or not; at least `idleDays`. null: no such limit.",
+                          "example": null
+                        },
+                        "extendAfterHours": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 168,
+                          "description": "How often use pushes a session's end further; below `idleDays`. The last activity of a session is known to this much.",
+                          "example": 24
+                        }
+                      },
+                      "required": [
+                        "idleDays",
+                        "maxDays",
+                        "extendAfterHours"
+                      ],
+                      "additionalProperties": false
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -15035,6 +15074,7 @@
                   "required": [
                     "signUpAccess",
                     "passwordResetUrlTemplate",
+                    "sessions",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -15132,7 +15172,7 @@
         ]
       },
       "put": {
-        "description": "`signUpAccess`: `GRANTED` (default) or `WAITLIST` for new accounts. `passwordResetUrlTemplate`: link of the customer front where people set a new password.",
+        "description": "`signUpAccess`: `GRANTED` (default) or `WAITLIST` for new accounts. `passwordResetUrlTemplate`: link of the customer front where people set a new password. `sessions`: how long sessions last (`idleDays` 30, `maxDays` null, `extendAfterHours` 24 by default); a lower limit ends the open sessions already past it at their next request.",
         "operationId": "IdentityAdminController_replaceSettings",
         "parameters": [],
         "requestBody": {
@@ -15149,6 +15189,46 @@
                       "WAITLIST"
                     ],
                     "description": "Access given to new accounts."
+                  },
+                  "sessions": {
+                    "type": "object",
+                    "properties": {
+                      "idleDays": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365,
+                        "description": "A session not used for this long ends.",
+                        "example": 30
+                      },
+                      "maxDays": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "A session ends this long after it opened, used or not; at least `idleDays`. null: no such limit.",
+                        "example": null
+                      },
+                      "extendAfterHours": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 168,
+                        "description": "How often use pushes a session's end further; below `idleDays`. The last activity of a session is known to this much.",
+                        "example": 24
+                      }
+                    },
+                    "required": [
+                      "idleDays",
+                      "maxDays",
+                      "extendAfterHours"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Session lifetimes; omitted keeps the current ones. They apply to the open sessions at their next request: lowering them ends the sessions already past them."
                   },
                   "passwordResetUrlTemplate": {
                     "description": "Where reset links point to: absolute http(s) URL containing `{token}` once. null disables password reset; omitted keeps the current value.",
@@ -15193,6 +15273,45 @@
                         "null"
                       ]
                     },
+                    "sessions": {
+                      "type": "object",
+                      "properties": {
+                        "idleDays": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 365,
+                          "description": "A session not used for this long ends.",
+                          "example": 30
+                        },
+                        "maxDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 365
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "A session ends this long after it opened, used or not; at least `idleDays`. null: no such limit.",
+                          "example": null
+                        },
+                        "extendAfterHours": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 168,
+                          "description": "How often use pushes a session's end further; below `idleDays`. The last activity of a session is known to this much.",
+                          "example": 24
+                        }
+                      },
+                      "required": [
+                        "idleDays",
+                        "maxDays",
+                        "extendAfterHours"
+                      ],
+                      "additionalProperties": false
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -15209,6 +15328,7 @@
                   "required": [
                     "signUpAccess",
                     "passwordResetUrlTemplate",
+                    "sessions",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -82266,12 +82386,71 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the session ends if it is not used again. Use pushes it further, within the lifetimes of the identity settings."
+          },
+          "authenticatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the person proved who they are to open this session. A session opened before Pilo recorded it gives its creation."
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "pwd",
+                "otp",
+                "hwk",
+                "fed",
+                "rec"
+              ]
+            },
+            "description": "How, in RFC 8176 values: `pwd` password, `otp` code (authenticator application or emailed), `hwk` passkey, `fed` provider, `rec` recovery code. Empty for a session opened before Pilo recorded it.",
+            "example": [
+              "pwd",
+              "otp"
+            ]
+          },
+          "twoFactorAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a second factor was proven for this session (at sign-in, or by turning two-factor on in it); null without one."
+          },
+          "mfa": {
+            "type": "boolean",
+            "description": "`twoFactorAt` is not null."
+          },
+          "amr": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`methods`, plus `mfa` when two factors were proven (RFC 8176).",
+            "example": [
+              "pwd",
+              "otp",
+              "mfa"
+            ]
           }
         },
         "required": [
           "id",
-          "expiresAt"
+          "expiresAt",
+          "authenticatedAt",
+          "methods",
+          "twoFactorAt",
+          "mfa",
+          "amr"
         ],
         "additionalProperties": false
       },

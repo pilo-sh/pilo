@@ -10,12 +10,14 @@ import type {
   AccountDeletionBlock,
   AttemptPolicy,
   AttemptReservation,
+  AuthenticationMethod,
   IdentitySettingsChanges,
   OAuthProviderId,
   OAuthProviderOptions,
   OAuthProviderType,
   ProfileChanges,
   SecondFactorProof,
+  SessionAssurance,
   SignInMethod,
   SignInMethods,
   TwoFactorChallenge,
@@ -34,6 +36,10 @@ export interface SessionInfo {
   sessionId: string;
   accountId: string;
   expiresAt: Date;
+  createdAt: Date;
+  // Its last use, known to the application's `extendAfterHours` (ADR-028 § 5).
+  lastActiveAt: Date;
+  assurance: SessionAssurance;
 }
 
 // The first step was passed by an account with two-factor authentication on (#432): no session
@@ -120,7 +126,10 @@ export interface Authenticator {
   // Opens a session for an account that just proved its second factor (#432): the only way a
   // session opens for an account with two-factor authentication on. Every other operation that
   // would open one answers `second-factor-required` instead, and opens none.
-  openSession(accountId: string): Promise<IssuedSession>;
+  // methods: how the first and the second step were passed (ADR-028 § 3).
+  openSession(accountId: string, methods: AuthenticationMethod[]): Promise<IssuedSession>;
+  // The session proved a second factor (two-factor turned on within it): it records the step.
+  recordSecondFactor(sessionId: string, method: AuthenticationMethod): Promise<void>;
   signOut(token: string): Promise<void>;
   // Ends every session of the account (an admin's suspension or request).
   revokeSessions(accountId: string): Promise<void>;
@@ -137,6 +146,7 @@ export interface Authenticator {
     currentPassword: string,
     newPassword: string,
   ): Promise<'changed' | 'invalid'>;
+  // A session past the application's lifetimes is not found; a used one is extended (ADR-028 § 5).
   findSession(token: string): Promise<SessionInfo | null>;
   // Emails a code to the new address the session's account asks for (through the identity email
   // notifier). A code sent before stays valid until cancelEmailChange.

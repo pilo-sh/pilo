@@ -4,6 +4,10 @@ import { ACCOUNT_LIST_LIMITS, ACCOUNT_STATUSES } from '../../application/identit
 import { z } from 'zod';
 import {
   ACCESS_LEVELS,
+  AUTHENTICATION_METHODS,
+  DEFAULT_SESSION_LIFETIMES,
+  SESSION_EXTEND_AFTER_MAX_HOURS,
+  SESSION_LIFETIME_MAX_DAYS,
   ID_PREFIXES,
   AVATAR_URL_MAX_LENGTH,
   EMAIL_MAX_LENGTH,
@@ -281,7 +285,28 @@ export const secondStepSignedInResponseSchema = z
 const sessionSchema = z
   .object({
     id: z.string().meta({ example: SESSION_ID_EXAMPLE }),
-    expiresAt: z.iso.datetime(),
+    expiresAt: z.iso.datetime().meta({
+      description:
+        'When the session ends if it is not used again. Use pushes it further, within the lifetimes of the identity settings.',
+    }),
+    authenticatedAt: z.iso.datetime().meta({
+      description:
+        'When the person proved who they are to open this session. A session opened before Pilo recorded it gives its creation.',
+    }),
+    methods: z.array(z.enum(AUTHENTICATION_METHODS)).meta({
+      description:
+        'How, in RFC 8176 values: `pwd` password, `otp` code (authenticator application or emailed), `hwk` passkey, `fed` provider, `rec` recovery code. Empty for a session opened before Pilo recorded it.',
+      example: ['pwd', 'otp'],
+    }),
+    twoFactorAt: z.iso.datetime().nullable().meta({
+      description:
+        'When a second factor was proven for this session (at sign-in, or by turning two-factor on in it); null without one.',
+    }),
+    mfa: z.boolean().meta({ description: '`twoFactorAt` is not null.' }),
+    amr: z.array(z.string()).meta({
+      description: '`methods`, plus `mfa` when two factors were proven (RFC 8176).',
+      example: ['pwd', 'otp', 'mfa'],
+    }),
   })
   .meta({ id: 'Session' });
 
@@ -310,8 +335,31 @@ export const codeSentResponseSchema = z
 
 // Admin API.
 
+const sessionLifetimesSchema = z
+  .strictObject({
+    idleDays: z.number().int().min(1).max(SESSION_LIFETIME_MAX_DAYS).meta({
+      description: 'A session not used for this long ends.',
+      example: DEFAULT_SESSION_LIFETIMES.idleDays,
+    }),
+    maxDays: z.number().int().min(1).max(SESSION_LIFETIME_MAX_DAYS).nullable().meta({
+      description:
+        'A session ends this long after it opened, used or not; at least `idleDays`. null: no such limit.',
+      example: DEFAULT_SESSION_LIFETIMES.maxDays,
+    }),
+    extendAfterHours: z.number().int().min(1).max(SESSION_EXTEND_AFTER_MAX_HOURS).meta({
+      description:
+        "How often use pushes a session's end further; below `idleDays`. The last activity of a session is known to this much.",
+      example: DEFAULT_SESSION_LIFETIMES.extendAfterHours,
+    }),
+  })
+  .meta({ id: 'SessionLifetimes' });
+
 export const identitySettingsSchema = z.strictObject({
   signUpAccess: z.enum(ACCESS_LEVELS).meta({ description: 'Access given to new accounts.' }),
+  sessions: sessionLifetimesSchema.optional().meta({
+    description:
+      'Session lifetimes; omitted keeps the current ones. They apply to the open sessions at their next request: lowering them ends the sessions already past them.',
+  }),
   passwordResetUrlTemplate: z.string().max(URL_TEMPLATE_MAX_LENGTH).nullable().optional().meta({
     description:
       'Where reset links point to: absolute http(s) URL containing `{token}` once. null disables password reset; omitted keeps the current value.',
@@ -321,6 +369,7 @@ export const identitySettingsSchema = z.strictObject({
 export const identitySettingsResponseSchema = z.object({
   signUpAccess: z.enum(ACCESS_LEVELS),
   passwordResetUrlTemplate: z.string().nullable(),
+  sessions: sessionLifetimesSchema,
   updatedAt: z.iso.datetime().nullable(),
 });
 const providerBase = {
