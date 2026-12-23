@@ -226,6 +226,8 @@ describe('identity repositories', () => {
     expect((await settings.get()).toState()).toEqual({
       signUpAccess: 'WAITLIST',
       passwordResetUrlTemplate: 'https://app.example.com/reset?t={token}',
+      // Today's lifetimes until an admin changes them (ADR-028 § 5).
+      sessions: { idleDays: 30, maxDays: null, extendAfterHours: 24 },
       updatedAt: now,
     });
   });
