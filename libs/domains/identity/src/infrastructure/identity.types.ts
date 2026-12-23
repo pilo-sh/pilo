@@ -1,3 +1,4 @@
+import type { Database } from '@pilo/database';
 import type { ProviderLinkOwner } from '../application/identity.types.js';
 import type { AccessLevel } from '../domain/identity.types.js';
 import type { authTwoFactors, authUsers, oauthProviders } from './identity.schema.js';
@@ -10,6 +11,20 @@ export type AuthUserRow = typeof authUsers.$inferSelect;
 export type AuthTwoFactorRow = typeof authTwoFactors.$inferSelect;
 
 export type BetterAuthInstance = ReturnType<typeof createBetterAuth>;
+
+// Builds a Better Auth instance for some providers, ready to use (the registry's).
+export type BetterAuthFactory = (
+  db: Database,
+  dependencies: BetterAuthDependencies,
+  configuration: OAuthProvidersConfiguration,
+) => Promise<BetterAuthInstance>;
+
+// One application's Better Auth instance in the registry, with the providers it was built with.
+export interface BuiltBetterAuth {
+  fingerprint: string;
+  builtAt: number;
+  auth: BetterAuthInstance;
+}
 
 export interface BetterAuthDependencies {
   secret: string;
