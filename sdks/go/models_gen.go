@@ -486,8 +486,19 @@ type Role struct {
 
 // Session is a model of the runtime API.
 type Session struct {
-	ID        string    `json:"id"`
+	ID string `json:"id"`
+	// When the session ends if it is not used again. Use pushes it further, within the lifetimes of the identity settings.
 	ExpiresAt time.Time `json:"expiresAt"`
+	// When the person proved who they are to open this session. A session opened before Pilo recorded it gives its creation.
+	AuthenticatedAt time.Time `json:"authenticatedAt"`
+	// How, in RFC 8176 values: `pwd` password, `otp` code (authenticator application or emailed), `hwk` passkey, `fed` provider, `rec` recovery code. Empty for a session opened before Pilo recorded it.
+	Methods []string `json:"methods"`
+	// When a second factor was proven for this session (at sign-in, or by turning two-factor on in it); null without one.
+	TwoFactorAt *time.Time `json:"twoFactorAt"`
+	// `twoFactorAt` is not null.
+	Mfa bool `json:"mfa"`
+	// `methods`, plus `mfa` when two factors were proven (RFC 8176).
+	Amr []string `json:"amr"`
 }
 
 // SignInMethods is a model of the runtime API.

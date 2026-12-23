@@ -91,7 +91,7 @@ export interface paths {
         get: operations["IdentityAdminController_readSettings"];
         /**
          * Replace the identity settings
-         * @description `signUpAccess`: `GRANTED` (default) or `WAITLIST` for new accounts. `passwordResetUrlTemplate`: link of the customer front where people set a new password.
+         * @description `signUpAccess`: `GRANTED` (default) or `WAITLIST` for new accounts. `passwordResetUrlTemplate`: link of the customer front where people set a new password. `sessions`: how long sessions last (`idleDays` 30, `maxDays` null, `extendAfterHours` 24 by default); a lower limit ends the open sessions already past it at their next request.
          */
         put: operations["IdentityAdminController_replaceSettings"];
         post?: never;
@@ -2710,6 +2710,23 @@ export interface operations {
                         /** @enum {string} */
                         signUpAccess: "GRANTED" | "WAITLIST";
                         passwordResetUrlTemplate: string | null;
+                        sessions: {
+                            /**
+                             * @description A session not used for this long ends.
+                             * @example 30
+                             */
+                            idleDays: number;
+                            /**
+                             * @description A session ends this long after it opened, used or not; at least `idleDays`. null: no such limit.
+                             * @example null
+                             */
+                            maxDays: number | null;
+                            /**
+                             * @description How often use pushes a session's end further; below `idleDays`. The last activity of a session is known to this much.
+                             * @example 24
+                             */
+                            extendAfterHours: number;
+                        };
                         updatedAt: string | null;
                     };
                 };
@@ -2767,6 +2784,24 @@ export interface operations {
                      * @enum {string}
                      */
                     signUpAccess: "GRANTED" | "WAITLIST";
+                    /** @description Session lifetimes; omitted keeps the current ones. They apply to the open sessions at their next request: lowering them ends the sessions already past them. */
+                    sessions?: {
+                        /**
+                         * @description A session not used for this long ends.
+                         * @example 30
+                         */
+                        idleDays: number;
+                        /**
+                         * @description A session ends this long after it opened, used or not; at least `idleDays`. null: no such limit.
+                         * @example null
+                         */
+                        maxDays: number | null;
+                        /**
+                         * @description How often use pushes a session's end further; below `idleDays`. The last activity of a session is known to this much.
+                         * @example 24
+                         */
+                        extendAfterHours: number;
+                    };
                     /**
                      * @description Where reset links point to: absolute http(s) URL containing `{token}` once. null disables password reset; omitted keeps the current value.
                      * @example https://auth.example.com/reset-password?token={token}
@@ -2785,6 +2820,23 @@ export interface operations {
                         /** @enum {string} */
                         signUpAccess: "GRANTED" | "WAITLIST";
                         passwordResetUrlTemplate: string | null;
+                        sessions: {
+                            /**
+                             * @description A session not used for this long ends.
+                             * @example 30
+                             */
+                            idleDays: number;
+                            /**
+                             * @description A session ends this long after it opened, used or not; at least `idleDays`. null: no such limit.
+                             * @example null
+                             */
+                            maxDays: number | null;
+                            /**
+                             * @description How often use pushes a session's end further; below `idleDays`. The last activity of a session is known to this much.
+                             * @example 24
+                             */
+                            extendAfterHours: number;
+                        };
                         updatedAt: string | null;
                     };
                 };

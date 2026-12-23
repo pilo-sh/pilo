@@ -2320,8 +2320,37 @@ export interface components {
         Session: {
             /** @example ses_01jbz3k6w0q8m2v4t6y8a0c2e4 */
             id: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the session ends if it is not used again. Use pushes it further, within the lifetimes of the identity settings.
+             */
             expiresAt: string;
+            /**
+             * Format: date-time
+             * @description When the person proved who they are to open this session. A session opened before Pilo recorded it gives its creation.
+             */
+            authenticatedAt: string;
+            /**
+             * @description How, in RFC 8176 values: `pwd` password, `otp` code (authenticator application or emailed), `hwk` passkey, `fed` provider, `rec` recovery code. Empty for a session opened before Pilo recorded it.
+             * @example [
+             *       "pwd",
+             *       "otp"
+             *     ]
+             */
+            methods: ("pwd" | "otp" | "hwk" | "fed" | "rec")[];
+            /** @description When a second factor was proven for this session (at sign-in, or by turning two-factor on in it); null without one. */
+            twoFactorAt: string | null;
+            /** @description `twoFactorAt` is not null. */
+            mfa: boolean;
+            /**
+             * @description `methods`, plus `mfa` when two factors were proven (RFC 8176).
+             * @example [
+             *       "pwd",
+             *       "otp",
+             *       "mfa"
+             *     ]
+             */
+            amr: string[];
         };
         SessionToken: {
             /** @description Session token: send it back in `X-Session-Token`. Never logged by Pilo. */
