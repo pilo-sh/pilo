@@ -14,6 +14,7 @@ const OPERATION_ID = /^[a-z][A-Za-z]*\.[a-z][A-Za-z]*$/;
 const HEADERS = {
   'x-session-token': 'sessionToken',
   'x-client-ip': 'clientIp',
+  'x-client-user-agent': 'clientUserAgent',
   'x-request-id': 'requestId',
   'idempotency-key': 'idempotencyKey',
 };

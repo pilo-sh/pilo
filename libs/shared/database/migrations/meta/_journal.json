@@ -652,6 +652,13 @@
       "when": 1797992272698,
       "tag": "0092_session_assurance",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797999483759,
+      "tag": "0093_session_revoked_event",
+      "breakpoints": true
     }
   ]
 }

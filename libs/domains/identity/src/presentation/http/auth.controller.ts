@@ -1,5 +1,9 @@
-import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Post, UseInterceptors } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiClientUserAgentHeader,
+  SessionClientInterceptor,
+} from './session-client.interceptor.js';
 import {
   ApiClientIpHeader,
   ApiSessionTokenHeader,
@@ -73,6 +77,8 @@ import { IDENTITY_ERROR_CODES, TWO_FACTOR_REQUIRED_DESCRIPTION } from './identit
 
 @ApiTags('Auth')
 @RuntimeRoute(RUNTIME_AREAS.authFlows)
+@UseInterceptors(SessionClientInterceptor)
+@ApiClientUserAgentHeader()
 @Controller('auth')
 export class AuthController {
   constructor(

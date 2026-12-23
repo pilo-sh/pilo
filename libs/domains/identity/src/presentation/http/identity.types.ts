@@ -32,6 +32,7 @@ import type {
   secondStepSignedInResponseSchema,
   signedInResponseSchema,
   signInMethodsResponseSchema,
+  mySessionsResponseSchema,
   signInSchema,
   signInProviderListResponseSchema,
   signUpSchema,
@@ -67,6 +68,7 @@ export type TwoFactorSetupResponse = z.infer<typeof twoFactorSetupResponseSchema
 export type RecoveryCodesResponse = z.infer<typeof recoveryCodesResponseSchema>;
 export type SecondStepSignedInResponse = z.infer<typeof secondStepSignedInResponseSchema>;
 export type SignInMethodsResponse = z.infer<typeof signInMethodsResponseSchema>;
+export type MySessionsResponse = z.infer<typeof mySessionsResponseSchema>;
 export type AccountResponse = z.infer<typeof accountResponseSchema>;
 export type SignedInResponse = z.infer<typeof signedInResponseSchema>;
 export type CurrentSessionResponse = z.infer<typeof currentSessionResponseSchema>;

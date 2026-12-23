@@ -2,6 +2,7 @@ import type {
   ACCESS_LEVELS,
   ACCOUNT_DELETION_BLOCKERS,
   OAUTH_PROVIDER_TYPES,
+  SESSION_REVOCATION_REASONS,
 } from './identity.constants.js';
 
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
@@ -131,6 +132,14 @@ export interface SessionAssurance {
   authenticatedAt: Date;
   methods: AuthenticationMethod[];
   twoFactorAt: Date | null;
+}
+
+export type SessionRevocationReason = (typeof SESSION_REVOCATION_REASONS)[number];
+
+// The device of a session, as its user agent names it; null where it names none Pilo knows.
+export interface SessionDevice {
+  browser: string | null;
+  os: string | null;
 }
 
 // How long sessions last (ADR-028 § 5).

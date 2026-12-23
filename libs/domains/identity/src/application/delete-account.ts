@@ -1,5 +1,5 @@
 import { AccountDeletionBlockedError, AccountNotFoundError } from '../domain/errors.js';
-import type { AccountReferences, AccountRepository } from './identity.types.js';
+import type { AccountReferences, AccountRepository, Authenticator } from './identity.types.js';
 
 // Deletes an account: the admin's (#216), or the person's own (#404), who is then the actor of
 // what the other domains report. Refused while it owns a TEAM organization or one of its
@@ -11,6 +11,7 @@ export class DeleteAccount {
   constructor(
     private readonly accounts: AccountRepository,
     private readonly references: AccountReferences,
+    private readonly authenticator: Authenticator,
   ) {}
 
   async execute(accountId: string, actorAccountId?: string): Promise<void> {
@@ -22,6 +23,8 @@ export class DeleteAccount {
       throw new AccountDeletionBlockedError(block.blocker, block.organizations);
     }
     await this.references.release(accountId, actorAccountId);
+    // Ended first, so the application hears of each session (ADR-028 § 6).
+    await this.authenticator.revokeSessions(accountId, 'account_deleted');
     await this.accounts.delete(accountId);
   }
 }

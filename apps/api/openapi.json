@@ -7530,6 +7530,16 @@
             }
           },
           {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
+            }
+          },
+          {
             "name": "x-request-id",
             "in": "header",
             "required": false,
@@ -7771,6 +7781,16 @@
             "schema": {
               "type": "string",
               "example": "203.0.113.7"
+            }
+          },
+          {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
             }
           },
           {
@@ -8046,6 +8066,16 @@
             }
           },
           {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
+            }
+          },
+          {
             "name": "x-request-id",
             "in": "header",
             "required": false,
@@ -8263,6 +8293,16 @@
             "schema": {
               "type": "string",
               "example": "203.0.113.7"
+            }
+          },
+          {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
             }
           },
           {
@@ -8497,6 +8537,16 @@
             }
           },
           {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
+            }
+          },
+          {
             "name": "x-request-id",
             "in": "header",
             "required": false,
@@ -8717,6 +8767,16 @@
         "operationId": "auth.signOut",
         "parameters": [
           {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
+            }
+          },
+          {
             "name": "x-request-id",
             "in": "header",
             "required": false,
@@ -8841,6 +8901,16 @@
             "schema": {
               "type": "string",
               "example": "203.0.113.7"
+            }
+          },
+          {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
             }
           },
           {
@@ -9097,6 +9167,16 @@
             }
           },
           {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
+            }
+          },
+          {
             "name": "x-request-id",
             "in": "header",
             "required": false,
@@ -9331,6 +9411,16 @@
             }
           },
           {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
+            }
+          },
+          {
             "name": "x-request-id",
             "in": "header",
             "required": false,
@@ -9557,6 +9647,16 @@
             }
           },
           {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
+            }
+          },
+          {
             "name": "x-request-id",
             "in": "header",
             "required": false,
@@ -9780,6 +9880,16 @@
         "operationId": "auth.listOAuthProviders",
         "parameters": [
           {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
+            }
+          },
+          {
             "name": "x-request-id",
             "in": "header",
             "required": false,
@@ -9973,6 +10083,16 @@
             "schema": {
               "type": "string",
               "example": "203.0.113.7"
+            }
+          },
+          {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
             }
           },
           {
@@ -10246,6 +10366,16 @@
             "schema": {
               "type": "string",
               "example": "203.0.113.7"
+            }
+          },
+          {
+            "name": "x-client-user-agent",
+            "in": "header",
+            "description": "User agent of the visitor the caller acts for. Stored with a session it opens, and shown to its owner as browser and system (`GET /v1/me/sessions`).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15"
             }
           },
           {
@@ -12561,6 +12691,420 @@
           }
         ],
         "summary": "Verify the code of the pending email change: the address changes",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/me/sessions": {
+      "get": {
+        "description": "Newest first, the session of this request marked `current`. Each gives its approximate network and device, never its token nor the full address (ADR-028 § 4).",
+        "operationId": "account.listSessions",
+        "parameters": [
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MySession"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sessions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "SESSION_INVALID",
+                            "SESSION_REQUIRED",
+                            "UNAUTHENTICATED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INSUFFICIENT_SCOPE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": [
+              "users.act"
+            ]
+          }
+        ],
+        "summary": "The signed-in person’s open sessions",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/me/sessions/{sessionId}": {
+      "delete": {
+        "description": "Ends a session of the signed-in person, the current one included. Its holder is signed out at its next request, and the application’s endpoints receive `session.revoked` with the reason `revoked`. Another person’s session answers 404 exactly like an unknown one.",
+        "operationId": "account.revokeSession",
+        "parameters": [
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ended.",
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "SESSION_INVALID",
+                            "SESSION_REQUIRED",
+                            "UNAUTHENTICATED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INSUFFICIENT_SCOPE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "SESSION_NOT_FOUND"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": [
+              "users.act"
+            ]
+          }
+        ],
+        "summary": "End one of the person’s sessions",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/v1/me/sessions/revoke-others": {
+      "post": {
+        "description": "Keeps the session of this request. The application’s endpoints receive `session.revoked` with the reason `revoked`. Succeeds as well when there is no other session.",
+        "operationId": "account.revokeOtherSessions",
+        "parameters": [
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "A correlation id of the caller, kept when it matches `^[A-Za-z0-9._-]{1,128}$`; otherwise Pilo generates one (`req_…`).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-session-token",
+            "in": "header",
+            "description": "Session token of the signed-in person the caller acts for.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The other sessions are ended.",
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "SESSION_INVALID",
+                            "SESSION_REQUIRED",
+                            "UNAUTHENTICATED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.\n\nThe API key lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or the person lacks the permission the action requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "INSUFFICIENT_SCOPE"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "description": "The id of the request: the caller's when it sent one, or the one Pilo generated.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "api-key": [
+              "users.act"
+            ]
+          }
+        ],
+        "summary": "End every other session of the person",
         "tags": [
           "Account"
         ]
@@ -16965,7 +17509,7 @@
     },
     "/v1/admin/accounts/{id}/two-factor": {
       "delete": {
-        "description": "For a person who lost their authenticator application and their recovery codes. Removes the secret, the recovery codes and any pending setup: the account signs in with its first step alone (password or provider) and may turn two-factor on again. Its sessions are left as they are. When two-factor was on, the account’s address is told by email (`two_factor_disabled`). Succeeds as well when two-factor was not on.",
+        "description": "For a person who lost their authenticator application and their recovery codes. Removes the secret, the recovery codes and any pending setup: the account signs in with its first step alone (password or provider) and may turn two-factor on again. When two-factor was on, a factor is gone: its sessions end (`session.revoked`, reason `admin`) and the account’s address is told by email (`two_factor_disabled`). Succeeds as well when two-factor was not on.",
         "operationId": "IdentityAdminController_resetTwoFactor",
         "parameters": [
           {
@@ -76619,7 +77163,8 @@
                           "member.joined",
                           "member.role_changed",
                           "member.removed",
-                          "organization.deleted"
+                          "organization.deleted",
+                          "session.revoked"
                         ]
                       }
                     }
@@ -76770,7 +77315,8 @@
                                 "member.joined",
                                 "member.role_changed",
                                 "member.removed",
-                                "organization.deleted"
+                                "organization.deleted",
+                                "session.revoked"
                               ]
                             }
                           },
@@ -77017,7 +77563,8 @@
                           "member.joined",
                           "member.role_changed",
                           "member.removed",
-                          "organization.deleted"
+                          "organization.deleted",
+                          "session.revoked"
                         ]
                       }
                     },
@@ -77341,7 +77888,8 @@
                           "member.joined",
                           "member.role_changed",
                           "member.removed",
-                          "organization.deleted"
+                          "organization.deleted",
+                          "session.revoked"
                         ]
                       }
                     },
@@ -77628,7 +78176,8 @@
                           "member.joined",
                           "member.role_changed",
                           "member.removed",
-                          "organization.deleted"
+                          "organization.deleted",
+                          "session.revoked"
                         ]
                       }
                     },
@@ -78091,7 +78640,8 @@
                           "member.joined",
                           "member.role_changed",
                           "member.removed",
-                          "organization.deleted"
+                          "organization.deleted",
+                          "session.revoked"
                         ]
                       }
                     },
@@ -78375,7 +78925,8 @@
                               "member.joined",
                               "member.role_changed",
                               "member.removed",
-                              "organization.deleted"
+                              "organization.deleted",
+                              "session.revoked"
                             ]
                           },
                           "occurredAt": {
@@ -79012,7 +79563,8 @@
                         "member.joined",
                         "member.role_changed",
                         "member.removed",
-                        "organization.deleted"
+                        "organization.deleted",
+                        "session.revoked"
                       ]
                     },
                     "occurredAt": {
@@ -79133,7 +79685,8 @@
                             "member.joined",
                             "member.role_changed",
                             "member.removed",
-                            "organization.deleted"
+                            "organization.deleted",
+                            "session.revoked"
                           ]
                         },
                         "timestamp": {
@@ -79419,7 +79972,8 @@
                         "member.joined",
                         "member.role_changed",
                         "member.removed",
-                        "organization.deleted"
+                        "organization.deleted",
+                        "session.revoked"
                       ]
                     },
                     "occurredAt": {
@@ -79540,7 +80094,8 @@
                             "member.joined",
                             "member.role_changed",
                             "member.removed",
-                            "organization.deleted"
+                            "organization.deleted",
+                            "session.revoked"
                           ]
                         },
                         "timestamp": {
@@ -81369,6 +81924,84 @@
           "avatarUrl",
           "role",
           "joinedAt"
+        ],
+        "additionalProperties": false
+      },
+      "MySession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ses_01jbz3k6w0q8m2v4t6y8a0c2e4"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "The session of this request."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "lastActiveAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Its last use, known to the identity settings' `sessions.extendAfterHours` (24 hours by default)."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When it ends if it is not used again, under the current lifetimes."
+          },
+          "mfa": {
+            "type": "boolean",
+            "description": "A second factor was proven for it."
+          },
+          "approximateAddress": {
+            "description": "The network of the visitor address forwarded when it opened (/24 for IPv4, /48 for IPv6); never the address. null when none was forwarded.",
+            "example": "203.0.113.0/24",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "device": {
+            "type": "object",
+            "properties": {
+              "browser": {
+                "example": "Firefox",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "os": {
+                "example": "macOS",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "browser",
+              "os"
+            ],
+            "additionalProperties": false,
+            "description": "Read from the `X-Client-User-Agent` forwarded when it opened; null where it names nothing known."
+          }
+        },
+        "required": [
+          "id",
+          "current",
+          "createdAt",
+          "lastActiveAt",
+          "expiresAt",
+          "mfa",
+          "approximateAddress",
+          "device"
         ],
         "additionalProperties": false
       },

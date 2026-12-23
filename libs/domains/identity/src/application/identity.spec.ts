@@ -96,7 +96,7 @@ function setup() {
     checkEmail: new CheckEmail(identity, rateLimiter),
     manage: new ManageAccount(identity, identity, clock),
     references,
-    deleteAccount: new DeleteAccount(identity, references),
+    deleteAccount: new DeleteAccount(identity, references, identity),
   };
 }
 

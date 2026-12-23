@@ -10,6 +10,7 @@ import type {
   PasswordSignInResult,
   ProviderLinkOwner,
   IdentitySettingsRepository,
+  ListedSession,
   ProviderLinkResult,
   SecondFactorRequired,
   SessionInfo,
@@ -20,6 +21,7 @@ import type {
   AccessLevel,
   AuthenticationMethod,
   OAuthProviderId,
+  SessionRevocationReason,
 } from '../domain/identity.types.js';
 import { sessionEndsAt, sessionIsOver, sessionNeedsExtension } from '../domain/session-lifetime.js';
 import type { BetterAuthRegistry } from './better-auth-registry.js';
@@ -40,10 +42,7 @@ import {
   ACCOUNT_IDENTITY_FIELD,
   ACCOUNT_MODEL,
   ACCOUNT_PROVIDER_FIELD,
-  SESSION_ACCOUNT_FIELD,
   SESSION_GATE,
-  SESSION_ID_FIELD,
-  SESSION_MODEL,
   VERIFICATION_MODEL,
   VERIFICATION_VALUE_FIELD,
   UNIQUE_VIOLATION_CODE,
@@ -56,6 +55,7 @@ import type {
   SessionGate,
   StoredSessionAssurance,
 } from './identity.types.js';
+import type { PostgresSessions } from './postgres-sessions.js';
 import { sessionAssurance } from './session-assurance.js';
 import { linkOwnerOf, sameLinkOwner } from './oauth-state.js';
 
@@ -126,6 +126,7 @@ export class BetterAuthAuthenticator implements Authenticator {
     private readonly registry: BetterAuthRegistry,
     private readonly db: Database,
     private readonly settings: IdentitySettingsRepository,
+    private readonly sessions: PostgresSessions,
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
@@ -226,27 +227,29 @@ export class BetterAuthAuthenticator implements Authenticator {
     return { token: session.token, expiresAt: new Date(session.expiresAt), accountId };
   }
 
+  // Sessions end through Pilo, which tells the application (postgres-sessions.ts).
   async signOut(token: string): Promise<void> {
-    const auth = await this.registry.current();
-    await auth.api.signOut({ headers: bearer(token) });
+    await this.sessions.signOut(token);
   }
 
-  async revokeSessions(accountId: string): Promise<void> {
-    const context = await (await this.registry.current()).$context;
-    await context.internalAdapter.deleteUserSessions(accountId);
+  async revokeSessions(accountId: string, reason: SessionRevocationReason): Promise<void> {
+    await this.sessions.revokeAll(accountId, reason);
   }
 
-  // Deleted through the adapter by account and session id, never by a stored token (hashed at
-  // rest, ADR-013 § 9: Better Auth's own « revoke other sessions » compares tokens).
-  async revokeOtherSessions(accountId: string, keptSessionId: string): Promise<void> {
-    const context = await (await this.registry.current()).$context;
-    await context.adapter.deleteMany({
-      model: SESSION_MODEL,
-      where: [
-        { field: SESSION_ACCOUNT_FIELD, value: accountId },
-        { field: SESSION_ID_FIELD, operator: 'ne', value: keptSessionId },
-      ],
-    });
+  async revokeOtherSessions(
+    accountId: string,
+    keptSessionId: string,
+    reason: SessionRevocationReason,
+  ): Promise<void> {
+    await this.sessions.revokeOthers(accountId, keptSessionId, reason);
+  }
+
+  async revokeSession(accountId: string, sessionId: string): Promise<boolean> {
+    return (await this.sessions.revokeOne(accountId, sessionId)) > 0;
+  }
+
+  listSessions(accountId: string): Promise<ListedSession[]> {
+    return this.sessions.list(accountId);
   }
 
   // A reset link is a verification row whose value is the account id (its identifier is a digest

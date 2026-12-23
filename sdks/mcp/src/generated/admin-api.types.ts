@@ -211,7 +211,7 @@ export interface paths {
         post?: never;
         /**
          * Turn the two-factor authentication of an account off
-         * @description For a person who lost their authenticator application and their recovery codes. Removes the secret, the recovery codes and any pending setup: the account signs in with its first step alone (password or provider) and may turn two-factor on again. Its sessions are left as they are. When two-factor was on, the account’s address is told by email (`two_factor_disabled`). Succeeds as well when two-factor was not on.
+         * @description For a person who lost their authenticator application and their recovery codes. Removes the secret, the recovery codes and any pending setup: the account signs in with its first step alone (password or provider) and may turn two-factor on again. When two-factor was on, a factor is gone: its sessions end (`session.revoked`, reason `admin`) and the account’s address is told by email (`two_factor_disabled`). Succeeds as well when two-factor was not on.
          */
         delete: operations["IdentityAdminController_resetTwoFactor"];
         options?: never;
@@ -18932,7 +18932,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        items: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted")[];
+                        items: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                     };
                 };
             };
@@ -18995,7 +18995,7 @@ export interface operations {
                             /** @example https://api.example.com/platform/events */
                             url: string;
                             description: string | null;
-                            eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted")[];
+                            eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                             enabled: boolean;
                             /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                             disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19085,7 +19085,7 @@ export interface operations {
                         /** @example https://api.example.com/platform/events */
                         url: string;
                         description: string | null;
-                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted")[];
+                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                         enabled: boolean;
                         /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                         disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19216,7 +19216,7 @@ export interface operations {
                         /** @example https://api.example.com/platform/events */
                         url: string;
                         description: string | null;
-                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted")[];
+                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                         enabled: boolean;
                         /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                         disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19400,7 +19400,7 @@ export interface operations {
                         /** @example https://api.example.com/platform/events */
                         url: string;
                         description: string | null;
-                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted")[];
+                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                         enabled: boolean;
                         /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                         disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19526,7 +19526,7 @@ export interface operations {
                         /** @example https://api.example.com/platform/events */
                         url: string;
                         description: string | null;
-                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted")[];
+                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                         enabled: boolean;
                         /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                         disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19633,7 +19633,7 @@ export interface operations {
                              */
                             eventId: string;
                             /** @enum {string} */
-                            eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted";
+                            eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                             /** Format: date-time */
                             occurredAt: string;
                             /**
@@ -19901,7 +19901,7 @@ export interface operations {
                          */
                         eventId: string;
                         /** @enum {string} */
-                        eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted";
+                        eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                         /** Format: date-time */
                         occurredAt: string;
                         /**
@@ -19929,7 +19929,7 @@ export interface operations {
                         /** @description The JSON body sent to the endpoint. */
                         payload: {
                             /** @enum {string} */
-                            type: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted";
+                            type: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                             /** Format: date-time */
                             timestamp: string;
                             data: {
@@ -20036,7 +20036,7 @@ export interface operations {
                          */
                         eventId: string;
                         /** @enum {string} */
-                        eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted";
+                        eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                         /** Format: date-time */
                         occurredAt: string;
                         /**
@@ -20064,7 +20064,7 @@ export interface operations {
                         /** @description The JSON body sent to the endpoint. */
                         payload: {
                             /** @enum {string} */
-                            type: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted";
+                            type: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                             /** Format: date-time */
                             timestamp: string;
                             data: {

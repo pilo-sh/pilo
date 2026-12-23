@@ -16,6 +16,7 @@ export const IDENTITY_ERROR_CODES = {
   codeExpired: 'CODE_EXPIRED',
   tooManyAttempts: 'TOO_MANY_ATTEMPTS',
   sessionInvalid: 'SESSION_INVALID',
+  sessionNotFound: 'SESSION_NOT_FOUND',
   resetTokenInvalid: 'RESET_TOKEN_INVALID',
   passwordResetNotConfigured: 'PASSWORD_RESET_NOT_CONFIGURED',
   oauthProviderNotConfigured: 'OAUTH_PROVIDER_NOT_CONFIGURED',
@@ -53,3 +54,7 @@ export const PASSWORD_RESET_URL_TEMPLATE_EXAMPLE =
   'https://auth.example.com/reset-password?token={token}';
 
 export const ACCOUNT_AVATAR_ID_EXAMPLE = 'avt_0123456789abcdefghjkmnpqrstvwxyz012345';
+
+// The visitor's user agent the application forwards with the calls that open a session
+// (ADR-028 § 4), beside X-Client-IP.
+export const CLIENT_USER_AGENT_HEADER = 'x-client-user-agent';

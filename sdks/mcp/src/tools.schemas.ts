@@ -214,6 +214,7 @@ export const CREATE_WEBHOOK_ENDPOINT_INPUT = z.object({
         'member.role_changed',
         'member.removed',
         'organization.deleted',
+        'session.revoked',
       ]),
     )
     .min(1)

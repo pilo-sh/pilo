@@ -26,7 +26,11 @@ export class RegenerateRecoveryCodes {
   ) {}
 
   async execute(input: RegenerateRecoveryCodesInput): Promise<string[]> {
-    const { account } = await resolveSession(this.authenticator, this.accounts, input.sessionToken);
+    const { session, account } = await resolveSession(
+      this.authenticator,
+      this.accounts,
+      input.sessionToken,
+    );
     await guardCurrentPassword(
       {
         accounts: this.accounts,
@@ -46,6 +50,12 @@ export class RegenerateRecoveryCodes {
     if (!replaced) {
       throw new TwoFactorNotEnabledError();
     }
+    // New codes are new credentials: the other sessions end (ADR-028 § 4).
+    await this.authenticator.revokeOtherSessions(
+      account.id,
+      session.sessionId,
+      'credentials_changed',
+    );
     return recoveryCodes;
   }
 }

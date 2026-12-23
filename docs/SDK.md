@@ -714,6 +714,8 @@ Additions only (ADR-028, #494), released with the rest of the account security w
 
 - **How a session was opened**: `Session` (from `auth.getSession`) gains `authenticatedAt`, `methods`, `twoFactorAt`, `mfa` and `amr`. Compare `twoFactorAt` with your own limit to ask for a recent second step. A session opened before this release has no `methods` and `mfa` false.
 - **Session lifetimes** are identity settings of the application (admin API): `idleDays`, `maxDays`, `extendAfterHours`.
+- **The person's sessions**: `account.listSessions`, `account.revokeSession(sessionId)`, `account.revokeOtherSessions` (Go: `client.Account.ListSessions`…). Forward `X-Client-User-Agent` on the calls that open a session to see the device.
+- **`session.revoked`**, a new webhook event: end your own sessions or tokens on it. Ending the sessions on a new password reset, regenerated recovery codes or an admin turning two-factor off is new.
 
 ## Changes in 0.11
 

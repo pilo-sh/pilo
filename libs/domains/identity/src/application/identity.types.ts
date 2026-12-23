@@ -18,6 +18,8 @@ import type {
   ProfileChanges,
   SecondFactorProof,
   SessionAssurance,
+  SessionDevice,
+  SessionRevocationReason,
   SignInMethod,
   SignInMethods,
   TwoFactorChallenge,
@@ -30,6 +32,19 @@ export interface IssuedSession {
   token: string;
   expiresAt: Date;
   accountId: string;
+}
+
+// A session of the account as stored, with what its sign-in told of the visitor (ADR-028 § 4).
+export interface ListedSession extends SessionInfo {
+  ipAddress: string | null;
+  userAgent: string | null;
+}
+
+// The visitor a session is opened for, as the application forwards it (X-Client-IP,
+// X-Client-User-Agent).
+export interface SessionClient {
+  ipAddress: string | null;
+  userAgent: string | null;
 }
 
 export interface SessionInfo {
@@ -132,9 +147,17 @@ export interface Authenticator {
   recordSecondFactor(sessionId: string, method: AuthenticationMethod): Promise<void>;
   signOut(token: string): Promise<void>;
   // Ends every session of the account (an admin's suspension or request).
-  revokeSessions(accountId: string): Promise<void>;
+  revokeSessions(accountId: string, reason: SessionRevocationReason): Promise<void>;
   // Ends the account's sessions but the one given: the person stays signed in where they act.
-  revokeOtherSessions(accountId: string, keptSessionId: string): Promise<void>;
+  revokeOtherSessions(
+    accountId: string,
+    keptSessionId: string,
+    reason: SessionRevocationReason,
+  ): Promise<void>;
+  // Ends one session of the account (ADR-028 § 4); false when it has no such session.
+  revokeSession(accountId: string, sessionId: string): Promise<boolean>;
+  // The account's sessions still open, newest first (ADR-028 § 4).
+  listSessions(accountId: string): Promise<ListedSession[]>;
   // Spends every password reset link sent to the account (#497): one sent before its address or
   // its password changed resets nothing afterwards.
   revokePasswordResets(accountId: string): Promise<void>;
@@ -624,4 +647,22 @@ export interface AccountAvatarStore {
 export interface ChangeMyAvatarInput {
   sessionToken: string;
   bytes: Buffer;
+}
+
+// A session as its owner sees it (ADR-028 § 4): never its token, never the full address.
+export interface MySessionView {
+  id: string;
+  current: boolean;
+  createdAt: Date;
+  lastActiveAt: Date;
+  // When it ends if it is not used again, under the current lifetimes.
+  expiresAt: Date;
+  mfa: boolean;
+  approximateAddress: string | null;
+  device: SessionDevice;
+}
+
+export interface RevokeMySessionInput {
+  sessionToken: string;
+  sessionId: string;
 }

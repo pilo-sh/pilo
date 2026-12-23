@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { sql } from 'drizzle-orm';
+import type { SessionClient } from '../application/identity.types.js';
 import type { OAuthFlow, SessionGate } from './identity.types.js';
 
 export const IDENTITY_CONSTRAINTS = {
@@ -51,8 +52,6 @@ export const SESSION_MODEL = 'session';
 export const VERIFICATION_MODEL = 'verification';
 export const VERIFICATION_VALUE_FIELD = 'value';
 export const SESSION_TOKEN_FIELD = 'token';
-export const SESSION_ACCOUNT_FIELD = 'userId';
-export const SESSION_ID_FIELD = 'id';
 // Better Auth's model and fields of a credential: a password, or a provider identity.
 export const ACCOUNT_MODEL = 'account';
 export const ACCOUNT_PROVIDER_FIELD = 'providerId';
@@ -172,6 +171,11 @@ export const PENDING_TOKEN_HASH_PREFIX = 'sha256:';
 // Who a session may be created for: set by the authenticator around every call that opens one,
 // read by the session hook Better Auth calls before it writes a session (better-auth.ts).
 export const SESSION_GATE = new AsyncLocalStorage<SessionGate>();
+// The visitor of the request in progress, as the application forwards it (ADR-028 § 4): stored
+// with a session born during the request.
+export const SESSION_CLIENT = new AsyncLocalStorage<SessionClient>();
+// What tells the application's endpoints that sessions ended (webhooks, ADR-018): apps/api.
+export const IDENTITY_EVENT_WRITER = Symbol('IDENTITY_EVENT_WRITER');
 
 // Whether the two-factor authentication of an `auth_users` row is on (#432): a setup still pending
 // is not. Written with its table names: Drizzle drops them from the columns of a single-table

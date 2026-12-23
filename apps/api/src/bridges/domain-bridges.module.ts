@@ -54,6 +54,7 @@ import {
   GetAccounts,
   GetCurrentSession,
   IDENTITY_EMAIL_NOTIFIER,
+  IDENTITY_EVENT_WRITER,
   SIGN_UP_INVITATIONS,
 } from '@pilo/identity';
 import { GetEmailSettings, NotificationsModule, QueueEmail } from '@pilo/notifications';
@@ -126,6 +127,7 @@ import { OrganizationsApplicationRoles } from './organizations-application-roles
 import { UsageActivityEvents } from './usage-activity-events.js';
 import { OrganizationsWebhookEvents } from './organizations-webhook-events.js';
 import { WebhooksDomainEvents } from './webhooks-domain-events.js';
+import { IdentityWebhookEvents } from './identity-webhook-events.js';
 
 // Cross-domain ports (docs/ARCHITECTURE.md → Dependency rules): a domain declares a port, the
 // composition root implements it with another domain's public API. Domains never import
@@ -155,6 +157,10 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     {
       provide: ORGANIZATION_EVENT_WRITER,
       useFactory: () => new OrganizationsWebhookEvents(new PostgresWebhookOutbox()),
+    },
+    {
+      provide: IDENTITY_EVENT_WRITER,
+      useFactory: () => new IdentityWebhookEvents(new PostgresWebhookOutbox()),
     },
     {
       provide: APPLICATION_ROLE_SEEDER,
@@ -385,6 +391,7 @@ import { WebhooksDomainEvents } from './webhooks-domain-events.js';
     CATALOG_EVENT_WRITER,
     BILLING_EVENT_WRITER,
     ORGANIZATION_EVENT_WRITER,
+    IDENTITY_EVENT_WRITER,
     API_KEY_DATA_SCOPES,
     CONTACT_TEAM_NOTIFIER,
     ACCOUNT_REFERENCES,

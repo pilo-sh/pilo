@@ -946,6 +946,15 @@ describe('Pilo API', () => {
       .expect(200);
   const changePassword = (token: string, currentPassword: string, newPassword: string) =>
     http().put('/v1/me/password').set(person(token)).send({ currentPassword, newPassword });
+  // Session management (ADR-028 §§ 4, 6).
+  const mySessions = (token: string) =>
+    http().get('/v1/me/sessions').set(asPerson(token)).expect(200);
+  const revokedEvents = async () =>
+    (
+      await pool.query<{ data: Record<string, unknown> }>(
+        `select data from webhook_events where type = 'session.revoked' order by occurred_at, id`,
+      )
+    ).rows.map((row) => row.data);
   // Session assurance and lifetimes (ADR-028).
   const DAY = 86_400_000;
   const sessionOf = async (token: string) =>
@@ -2211,6 +2220,16 @@ describe('Pilo API', () => {
       return verified.body as { session: { token: string }; account: { id: string } };
     };
 
+    // A sign-in from a known device (ADR-028 § 4).
+    const userAgent =
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
+    const signInFrom = (agent: string | null) =>
+      http()
+        .post('/v1/auth/sign-in')
+        .set({ ...visitor('198.51.100.23'), ...(agent ? { 'x-client-user-agent': agent } : {}) })
+        .send({ email: 'ada@example.com', password })
+        .expect(200);
+
     // ADR-013 § 9: a database read yields no usable session.
     describe('sessions at rest', () => {
       it('stores only a hash of the session token', async () => {
@@ -3126,6 +3145,16 @@ describe('Pilo API', () => {
             {
               type: 'organization.deleted',
               data: { organizationId: personal.id, actorAccountId: account.id },
+            },
+            // Its sessions ended with it (ADR-028 § 6).
+            {
+              type: 'session.revoked',
+              data: {
+                accountId: account.id,
+                sessionIds: [expect.stringMatching(/^ses_/), expect.stringMatching(/^ses_/)],
+                reason: 'account_deleted',
+                occurredAt: expect.any(String),
+              },
             },
           ]);
           expect(JSON.stringify(events)).not.toMatch(/@|Ada/);
@@ -5090,8 +5119,8 @@ describe('Pilo API', () => {
 
         expect(await rowsIn('auth_two_factors')).toBe(0);
         expect(await rowsIn('auth_two_factor_challenges')).toBe(0);
-        // Its sessions are left as they are, and its address is told.
-        expect(await me(ada.session.token)).toMatchObject({ twoFactor: false });
+        // A factor is gone: its sessions end (ADR-028 § 4), and its address is told.
+        await http().get('/v1/me').set(asPerson(ada.session.token)).expect(401);
         expect(await deliveryJobs('two_factor_disabled')).toMatchObject([
           { to: 'ada@example.com', variables: { firstName: 'Ada' } },
         ]);
@@ -5114,8 +5143,9 @@ describe('Pilo API', () => {
         }).expect(400);
         expect(stale.body.code).toBe('TWO_FACTOR_TOKEN_INVALID');
         // The password alone signs in, and two-factor can be turned on again.
-        await signIn('ada@example.com', password).expect(200);
-        const restarted = await setup(ada.session.token).expect(200);
+        const again = await signIn('ada@example.com', password).expect(200);
+        expect(await me(again.body.session.token)).toMatchObject({ twoFactor: false });
+        const restarted = await setup(again.body.session.token).expect(200);
         expect(restarted.body.secret).not.toBe(ada.secret);
         // Nothing to turn off: still a success, and nobody is told twice.
         await adminReset(ada.account.id).expect(204);
@@ -5296,6 +5326,97 @@ describe('Pilo API', () => {
         await http().get('/v1/auth/session').set(asPerson(otherToken)).expect(401);
         // The first session, used within its limits, still answers.
         await sessionOf(ada.session.token);
+      });
+    });
+
+    // ADR-028 §§ 4, 6: the person's sessions, and what the application hears when they end.
+    describe('session management (ADR-028)', () => {
+      it('lists the open sessions with their network and device, never a token or an address', async () => {
+        const ada = await signUpAndVerify();
+        const fromMac = await signInFrom(userAgent);
+        const listed = await mySessions(fromMac.body.session.token);
+        expect(listed.body.sessions).toHaveLength(2);
+        const [newest, oldest] = listed.body.sessions;
+        expect(newest).toMatchObject({
+          current: true,
+          mfa: false,
+          approximateAddress: '198.51.100.0/24',
+          device: { browser: 'Safari', os: 'macOS' },
+        });
+        expect(oldest).toMatchObject({ current: false, device: { browser: null, os: null } });
+        const body = JSON.stringify(listed.body);
+        expect(body).not.toContain('198.51.100.23');
+        expect(body).not.toContain(fromMac.body.session.token);
+        expect(body).not.toContain(ada.session.token);
+        // Stored as forwarded, with the session.
+        const stored = await pool.query(
+          'select ip_address, user_agent from auth_sessions where id = $1',
+          [newest.id],
+        );
+        expect(stored.rows[0]).toEqual({ ip_address: '198.51.100.23', user_agent: userAgent });
+      });
+
+      it('ends one session or the others, and tells the application why', async () => {
+        const ada = await signUpAndVerify();
+        const bob = await signUpAndVerify('bob@example.com');
+        const second = await signInFrom(null);
+        const third = await signInFrom(null);
+        const secondId = (await mySessions(second.body.session.token)).body.sessions.find(
+          (session: { current: boolean }) => session.current,
+        ).id as string;
+        const bobId = (await mySessions(bob.session.token)).body.sessions[0].id as string;
+        await pool.query('delete from webhook_events');
+
+        // Another person's session is unknown, like a missing one.
+        for (const id of [bobId, 'ses_unknown']) {
+          // oxlint-disable-next-line no-await-in-loop
+          const refused = await http()
+            .delete(`/v1/me/sessions/${id}`)
+            .set(asPerson(ada.session.token))
+            .expect(404);
+          expect(refused.body.code).toBe('SESSION_NOT_FOUND');
+        }
+        await http().get('/v1/me').set(asPerson(bob.session.token)).expect(200);
+        expect(await revokedEvents()).toEqual([]);
+
+        await http()
+          .delete(`/v1/me/sessions/${secondId}`)
+          .set(asPerson(ada.session.token))
+          .expect(204);
+        await http().get('/v1/me').set(asPerson(second.body.session.token)).expect(401);
+        await http().get('/v1/me').set(asPerson(third.body.session.token)).expect(200);
+
+        await http()
+          .post('/v1/me/sessions/revoke-others')
+          .set(asPerson(ada.session.token))
+          .expect(204);
+        await http().get('/v1/me').set(asPerson(third.body.session.token)).expect(401);
+        expect((await mySessions(ada.session.token)).body.sessions).toHaveLength(1);
+
+        await http().post('/v1/auth/sign-out').set(asPerson(ada.session.token)).expect(204);
+        const events = await revokedEvents();
+        expect(
+          events.map((event) => [event.reason, (event.sessionIds as string[]).length]),
+        ).toEqual([
+          ['revoked', 1],
+          ['revoked', 1],
+          ['sign_out', 1],
+        ]);
+        expect(events[0]).toMatchObject({ accountId: ada.account.id, sessionIds: [secondId] });
+        // Bob's session never moved.
+        await http().get('/v1/me').set(asPerson(bob.session.token)).expect(200);
+      });
+
+      it('tells the application of the sessions credentials and admins end', async () => {
+        const ada = await signUpAndVerify();
+        await signInFrom(null);
+        await pool.query('delete from webhook_events');
+        await changePassword(ada.session.token, password, 'brand-new-password').expect(204);
+        await http().delete(`/v1/admin/accounts/${ada.account.id}/sessions`).set(admin).expect(204);
+        expect((await revokedEvents()).map((event) => event.reason)).toEqual([
+          'credentials_changed',
+          'admin',
+        ]);
       });
     });
   });
