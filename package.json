@@ -49,6 +49,9 @@
       "esbuild",
       "@swc/core",
       "lefthook"
-    ]
+    ],
+    "overrides": {
+      "es-toolkit": "^1.53.1"
+    }
   }
 }

@@ -11,7 +11,7 @@ export async function abandonEmailChange(
 ): Promise<void> {
   const pending = account.pendingEmail;
   if (pending !== null) {
-    await authenticator.cancelEmailChange(account.email, pending);
+    await authenticator.cancelEmailChange(account.id, pending);
     account.cancelEmailChange(clock());
     await accounts.savePendingEmail(account);
   }
