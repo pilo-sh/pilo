@@ -14,7 +14,12 @@ export const INSTANCE_LEVEL_ROUTES: readonly RegExp[] = [
 // A new application, as its admin API reads it: nothing set up yet.
 export const APPLICATION_READS: Readonly<Record<string, unknown>> = {
   'GET /v1/admin/email/settings': { configured: false },
-  'GET /v1/admin/identity/settings': { passwordResetUrlTemplate: null },
+  'GET /v1/admin/identity/settings': {
+    signUpAccess: 'GRANTED',
+    passwordResetUrlTemplate: null,
+    sessions: { idleDays: 30, maxDays: null, extendAfterHours: 24 },
+    updatedAt: null,
+  },
   'GET /v1/admin/catalog/products': { items: [] },
   'GET /v1/admin/api-keys': { items: [] },
   'GET /v1/admin/billing/provider': { configured: false, provider: null, mode: null },

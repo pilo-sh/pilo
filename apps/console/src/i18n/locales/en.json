@@ -703,6 +703,23 @@
       "saved": "Saved: reset emails link to this page.",
       "turnedOff": "Saved: « Forgot password » is off."
     },
+    "sessions": {
+      "title": "Sessions",
+      "lead": "How long your customers stay signed in.",
+      "idle": "Inactivity limit, in days",
+      "idleHint": "A session not used for this long ends. 30 by default.",
+      "idleInvalid": "Enter a whole number of days from 1 to {max}.",
+      "max": "Maximum lifetime, in days",
+      "maxHint": "A session ends this long after it opened, used or not. Empty: no limit.",
+      "maxInvalid": "Leave it empty, or enter a whole number of days from the inactivity limit to {max}.",
+      "noLimit": "No limit",
+      "extend": "Extension interval, in hours",
+      "extendHint": "How often use pushes a session's end further. A session's last activity is known to this much. 24 by default.",
+      "extendInvalid": "Enter a whole number of hours from 1 to {max}, below the inactivity limit.",
+      "confirmTitle": "Shorten sessions?",
+      "confirmBody": "The new limits apply to the open sessions too: those already past them end at their next request, and their people sign in again.",
+      "confirm": "Shorten sessions"
+    },
     "methods": {
       "title": "Sign-in methods",
       "lead": "Each provider sends people back to a page of your app.",

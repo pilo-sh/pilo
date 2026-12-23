@@ -18,6 +18,7 @@ const EVENT_TYPES = [
   'member.role_changed',
   'member.removed',
   'organization.deleted',
+  'session.revoked',
 ];
 
 describe('webhook event types', () => {
@@ -28,6 +29,7 @@ describe('webhook event types', () => {
       ['checkout', 1],
       ['member', 3],
       ['organization', 1],
+      ['session', 1],
     ]);
   });
 

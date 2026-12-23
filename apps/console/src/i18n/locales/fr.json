@@ -703,6 +703,23 @@
       "saved": "Enregistré : les e-mails de réinitialisation pointent vers cette page.",
       "turnedOff": "Enregistré : « Mot de passe oublié » est désactivé."
     },
+    "sessions": {
+      "title": "Sessions",
+      "lead": "Combien de temps vos clients restent connectés.",
+      "idle": "Limite d'inactivité, en jours",
+      "idleHint": "Une session inutilisée pendant cette durée se ferme. 30 par défaut.",
+      "idleInvalid": "Saisissez un nombre entier de jours, de 1 à {max}.",
+      "max": "Durée maximale, en jours",
+      "maxHint": "Une session se ferme cette durée après son ouverture, utilisée ou non. Vide : aucune limite.",
+      "maxInvalid": "Laissez vide, ou saisissez un nombre entier de jours, de la limite d'inactivité à {max}.",
+      "noLimit": "Aucune limite",
+      "extend": "Intervalle de prolongation, en heures",
+      "extendHint": "La fréquence à laquelle l'usage repousse la fin d'une session. La dernière activité d'une session est connue à cette durée près. 24 par défaut.",
+      "extendInvalid": "Saisissez un nombre entier d'heures, de 1 à {max}, sous la limite d'inactivité.",
+      "confirmTitle": "Raccourcir les sessions ?",
+      "confirmBody": "Les nouvelles limites s'appliquent aussi aux sessions ouvertes : celles qui les dépassent déjà se ferment à leur prochaine requête, et leurs utilisateurs doivent se reconnecter.",
+      "confirm": "Raccourcir les sessions"
+    },
     "methods": {
       "title": "Méthodes de connexion",
       "lead": "Chaque fournisseur renvoie les personnes vers une page de votre application.",

@@ -6,14 +6,36 @@ export type SignUpAccess = 'GRANTED' | 'WAITLIST';
 export interface IdentitySettings {
   signUpAccess: SignUpAccess;
   passwordResetUrlTemplate: string | null;
+  sessions: SessionLifetimes;
   updatedAt: string | null;
 }
 
-// The body of PUT /v1/admin/identity/settings: the reset page omitted keeps it, null turns it off.
+// The body of PUT /v1/admin/identity/settings: the reset page or the session lifetimes omitted keep
+// them, a null reset page turns it off.
 export interface IdentitySettingsInput {
   signUpAccess: SignUpAccess;
   passwordResetUrlTemplate?: string | null;
+  sessions?: SessionLifetimes;
 }
+
+// How long a session lasts (ADR-028 § 5): ended after `idleDays` without use, or `maxDays` after it
+// opened whatever its use (null: no such limit). Use pushes its end further every
+// `extendAfterHours`.
+export interface SessionLifetimes {
+  idleDays: number;
+  maxDays: number | null;
+  extendAfterHours: number;
+}
+
+export type SessionLifetimeField = keyof SessionLifetimes;
+
+// The lifetimes as typed: an empty maximum is no limit.
+export type SessionLifetimesForm = Record<SessionLifetimeField, string>;
+
+// The typed lifetimes read: the values the API takes, or the fields out of their bounds.
+export type SessionLifetimesReading =
+  | { ok: true; lifetimes: SessionLifetimes }
+  | { ok: false; fields: SessionLifetimeField[] };
 
 // The services a sign-in provider is: a built-in one (its id is its type) or an OIDC one.
 export type OAuthProviderType =

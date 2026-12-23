@@ -1,6 +1,7 @@
 import type {
   BuiltInProviderType,
   OAuthProviderField,
+  SessionLifetimeField,
   OAuthProviderType,
   SignUpAccess,
 } from './identity.types';
@@ -23,6 +24,16 @@ export const SIGN_UP_ACCESSES: readonly SignUpAccess[] = ['GRANTED', 'WAITLIST']
 export const RESET_TOKEN_PLACEHOLDER = '{token}';
 export const RESET_URL_PLACEHOLDER = 'https://app.example.com/reset-password?token={token}';
 export const RESET_URL_PROTOCOLS: readonly string[] = ['http:', 'https:'];
+
+// The bounds of the session lifetimes (libs/domains/identity, session-lifetime.ts).
+export const SESSION_LIFETIME_MAX_DAYS = 365;
+export const SESSION_EXTEND_AFTER_MAX_HOURS = 168;
+export const HOURS_PER_DAY = 24;
+export const SESSION_LIFETIME_FIELDS: readonly SessionLifetimeField[] = [
+  'idleDays',
+  'maxDays',
+  'extendAfterHours',
+];
 
 // The built-in sign-in services, each once under its own id. OIDC providers are listed apart.
 export const BUILT_IN_PROVIDERS: readonly BuiltInProviderType[] = [
