@@ -3146,12 +3146,12 @@ describe('Pilo API', () => {
               type: 'organization.deleted',
               data: { organizationId: personal.id, actorAccountId: account.id },
             },
-            // Its session ended with it (ADR-028 § 6).
+            // Its sessions ended with it (ADR-028 § 6).
             {
               type: 'session.revoked',
               data: {
                 accountId: account.id,
-                sessionIds: [expect.stringMatching(/^ses_/)],
+                sessionIds: [expect.stringMatching(/^ses_/), expect.stringMatching(/^ses_/)],
                 reason: 'account_deleted',
                 occurredAt: expect.any(String),
               },
