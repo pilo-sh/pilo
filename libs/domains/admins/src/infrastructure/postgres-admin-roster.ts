@@ -47,13 +47,13 @@ function lockedAdmins(tx: DatabaseTransaction): LockedAdmins {
         .where(and(eq(adminMemberships.role, 'owner'), inCurrentApplication));
       return row?.owners ?? 0;
     },
-    async save(admin: Admin): Promise<void> {
-      const { id, role, ...values } = toAdminRow(admin);
+    async saveRole(admin: Admin): Promise<void> {
+      const { id, role, updatedAt } = toAdminRow(admin);
       // The admins column keeps the default application's role, for the previous release.
       await tx
         .update(admins)
         .set({
-          ...values,
+          updatedAt,
           role: sql`case when current_application_id() = ${DEFAULT_APPLICATION_ID} then ${role} else ${admins.role} end`,
         })
         .where(eq(admins.id, id));

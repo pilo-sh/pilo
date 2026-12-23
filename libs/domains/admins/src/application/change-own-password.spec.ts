@@ -15,7 +15,7 @@ function setup() {
     passwordHash: 'hash-of:old password!!',
     now,
   });
-  const admins = { findById: vi.fn(async () => admin), save: vi.fn(async () => undefined) };
+  const admins = { findById: vi.fn(async () => admin), savePassword: vi.fn(async () => undefined) };
   const sessions = { deleteForAdmin: vi.fn(async () => undefined) };
   const passwords = {
     verify: vi.fn(async (password: string, hash: string) => hash === `hash-of:${password}`),
@@ -54,7 +54,7 @@ describe('ChangeOwnPassword', () => {
     await expect(change.execute(input('old password!!', 'short'))).rejects.toThrow(
       AdminInvalidError,
     );
-    expect(admins.save).not.toHaveBeenCalled();
+    expect(admins.savePassword).not.toHaveBeenCalled();
     expect(sessions.deleteForAdmin).not.toHaveBeenCalled();
   });
 });

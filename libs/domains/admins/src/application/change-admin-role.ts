@@ -30,7 +30,7 @@ export class ChangeAdminRole {
         throw new AdminLastOwnerError();
       }
       admin.changeRole(input.role, this.clock());
-      await admins.save(admin);
+      await admins.saveRole(admin);
       return admin;
     });
   }

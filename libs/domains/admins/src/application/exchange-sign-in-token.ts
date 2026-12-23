@@ -34,7 +34,9 @@ export class ExchangeSignInToken {
       throw new AdminCredentialsInvalidError();
     }
     admin.recordSignIn(now);
-    await this.admins.save(admin);
+    if (!(await this.admins.recordSignIn(admin))) {
+      throw new AdminCredentialsInvalidError();
+    }
     return openAdminSession(this.sessions, this.tokens, admin, now);
   }
 }

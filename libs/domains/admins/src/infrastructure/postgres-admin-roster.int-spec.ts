@@ -31,6 +31,9 @@ describe('admin roster', () => {
   const owners = async () =>
     (await pool.query(`select count(*)::int as n from admins where role = 'owner'`)).rows[0]
       .n as number;
+  const hash = async () =>
+    (await pool.query(`select password_hash from admins where id = 'adm_a'`)).rows[0]
+      .password_hash as string;
 
   beforeEach(async () => {
     await truncateAllTables(pool);
@@ -54,6 +57,26 @@ describe('admin roster', () => {
     const results = await Promise.allSettled([remove.execute('adm_a'), remove.execute('adm_b')]);
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
     expect(await owners()).toBe(1);
+  });
+
+  it('never writes back an old password hash, from a sign-in nor a role change (#497)', async () => {
+    // A sign-in and a role change read the admin before the password changes.
+    const signingIn = await admins.findById('adm_a');
+    const changing = await admins.findById('adm_a');
+    const rotated = await admins.findById('adm_a');
+    rotated?.changePassword('new-hash', now);
+    await admins.savePassword(rotated!);
+
+    signingIn?.recordSignIn(now);
+    await expect(admins.recordSignIn(signingIn!, 'h')).resolves.toBe(false);
+    await roster.locked(async (locked) => {
+      changing?.changeRole('admin', now);
+      await locked.saveRole(changing!);
+    });
+    expect(await hash()).toBe('new-hash');
+    // Positive control: the sign-in checked against the current hash is recorded.
+    await expect(admins.recordSignIn(signingIn!, 'new-hash')).resolves.toBe(true);
+    expect(await hash()).toBe('new-hash');
   });
 
   it('refuses a second admin with the same email', async () => {

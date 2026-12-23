@@ -44,7 +44,10 @@ export class SignInAdmin {
     }
     const now = this.clock();
     admin.recordSignIn(now);
-    await this.admins.save(admin);
+    // The password changed since it was checked: the old one opens nothing (#497).
+    if (!(await this.admins.recordSignIn(admin, admin.passwordHash))) {
+      throw new AdminCredentialsInvalidError();
+    }
     return openAdminSession(this.sessions, this.tokens, admin, now);
   }
 }
