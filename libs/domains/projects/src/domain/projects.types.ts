@@ -104,4 +104,6 @@ export interface Person {
   email: string;
   firstName: string;
   hasAccess: boolean;
+  // Whether the person proved the address is theirs: invitations are found by it (#497).
+  emailVerified: boolean;
 }

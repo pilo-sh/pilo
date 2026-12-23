@@ -224,7 +224,12 @@ export function createBetterAuth(
             data: {
               ...user,
               locale: user['locale'] ?? (await oauthLocale()),
-              access: user['access'] ?? (await dependencies.signUpAccess(String(user['email']))),
+              access:
+                user['access'] ??
+                (await dependencies.signUpAccess(
+                  String(user['email']),
+                  user['emailVerified'] === true,
+                )),
             },
           }),
           after: (user: { id: string; emailVerified?: boolean }) => recordVerification(db, user),
