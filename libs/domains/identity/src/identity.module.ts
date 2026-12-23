@@ -429,6 +429,7 @@ export class IdentityModule {
                     });
                   }
                 },
+                sessionLifetimes: async () => (await settings.get()).sessions,
                 signInMethodLinked: async (accountId, providerId) => {
                   const [account, provider] = await Promise.all([
                     accounts.findById(accountId),
@@ -468,8 +469,12 @@ export class IdentityModule {
         },
         {
           provide: AUTHENTICATOR,
-          useFactory: (registry: BetterAuthRegistry) => new BetterAuthAuthenticator(registry),
-          inject: [BETTER_AUTH],
+          useFactory: (
+            registry: BetterAuthRegistry,
+            db: Database,
+            settings: IdentitySettingsRepository,
+          ) => new BetterAuthAuthenticator(registry, db, settings),
+          inject: [BETTER_AUTH, DATABASE, IDENTITY_SETTINGS_REPOSITORY],
         },
         {
           provide: CheckEmail,

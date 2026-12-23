@@ -102,7 +102,7 @@ export class IdentityAdminController {
   @ApiOperation({
     summary: 'Replace the identity settings',
     description:
-      '`signUpAccess`: `GRANTED` (default) or `WAITLIST` for new accounts. `passwordResetUrlTemplate`: link of the customer front where people set a new password.',
+      '`signUpAccess`: `GRANTED` (default) or `WAITLIST` for new accounts. `passwordResetUrlTemplate`: link of the customer front where people set a new password. `sessions`: how long sessions last (`idleDays` 30, `maxDays` null, `extendAfterHours` 24 by default); a lower limit ends the open sessions already past it at their next request.',
   })
   @ApiBody({ schema: IDENTITY_SETTINGS_OPENAPI })
   @ApiResponse({ status: 200, schema: IDENTITY_SETTINGS_RESPONSE_OPENAPI })

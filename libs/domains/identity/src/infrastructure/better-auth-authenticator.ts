@@ -9,11 +9,19 @@ import type {
   PasswordReset,
   PasswordSignInResult,
   ProviderLinkOwner,
+  IdentitySettingsRepository,
   ProviderLinkResult,
   SecondFactorRequired,
   SessionInfo,
 } from '../application/identity.types.js';
-import type { AccessLevel, OAuthProviderId } from '../domain/identity.types.js';
+import { sql, eq } from 'drizzle-orm';
+import type { Database } from '@pilo/database';
+import type {
+  AccessLevel,
+  AuthenticationMethod,
+  OAuthProviderId,
+} from '../domain/identity.types.js';
+import { sessionEndsAt, sessionIsOver, sessionNeedsExtension } from '../domain/session-lifetime.js';
 import type { BetterAuthRegistry } from './better-auth-registry.js';
 import {
   BETTER_AUTH_ERRORS,
@@ -41,7 +49,14 @@ import {
   UNIQUE_VIOLATION_CODE,
   UNKNOWN_OAUTH_FAILURE,
 } from './identity.constants.js';
-import type { BetterAuthInstance, OAuthStateIntent, SessionGate } from './identity.types.js';
+import { authSessions } from './identity.schema.js';
+import type {
+  BetterAuthInstance,
+  OAuthStateIntent,
+  SessionGate,
+  StoredSessionAssurance,
+} from './identity.types.js';
+import { sessionAssurance } from './session-assurance.js';
 import { linkOwnerOf, sameLinkOwner } from './oauth-state.js';
 
 function errorCode(error: unknown): string | undefined {
@@ -107,7 +122,12 @@ function linkFailure(code: string | null): ProviderLinkResult {
 // Translates Better Auth's server API into the Authenticator port: its models and error
 // codes never leave this adapter (ADR-003).
 export class BetterAuthAuthenticator implements Authenticator {
-  constructor(private readonly registry: BetterAuthRegistry) {}
+  constructor(
+    private readonly registry: BetterAuthRegistry,
+    private readonly db: Database,
+    private readonly settings: IdentitySettingsRepository,
+    private readonly clock: () => Date = () => new Date(),
+  ) {}
 
   async createUnverifiedAccount(input: {
     email: string;
@@ -135,7 +155,7 @@ export class BetterAuthAuthenticator implements Authenticator {
 
   async verifyEmailCode(email: string, code: string): Promise<CodeVerificationResult> {
     const auth = await this.registry.current();
-    const gate: SessionGate = {};
+    const gate: SessionGate = { methods: ['otp'] };
     try {
       const result = await SESSION_GATE.run(gate, () =>
         auth.api.verifyEmailOTP({ body: { email, otp: code } }),
@@ -167,7 +187,7 @@ export class BetterAuthAuthenticator implements Authenticator {
 
   async signInWithPassword(email: string, password: string): Promise<PasswordSignInResult> {
     const auth = await this.registry.current();
-    const gate: SessionGate = {};
+    const gate: SessionGate = { methods: ['pwd'] };
     try {
       const result = await SESSION_GATE.run(gate, () =>
         auth.api.signInEmail({ body: { email, password } }),
@@ -195,9 +215,9 @@ export class BetterAuthAuthenticator implements Authenticator {
 
   // Created through Better Auth's own session creation, with its hooks and the hashed storage of
   // the token, inside the one context the session gate lets a two-factor account through.
-  async openSession(accountId: string): Promise<IssuedSession> {
+  async openSession(accountId: string, methods: AuthenticationMethod[]): Promise<IssuedSession> {
     const context = await (await this.registry.current()).$context;
-    const session = await SESSION_GATE.run({ secondFactorProvenFor: accountId }, () =>
+    const session = await SESSION_GATE.run({ secondFactorProvenFor: accountId, methods }, () =>
       context.internalAdapter.createSession(accountId),
     );
     if (!session) {
@@ -382,7 +402,7 @@ export class BetterAuthAuthenticator implements Authenticator {
     if ((await this.stateIntent(auth, callback.state))?.link) {
       return { status: 'state-invalid' };
     }
-    const gate: SessionGate = {};
+    const gate: SessionGate = { methods: ['fed'] };
     const { response, failure } = await SESSION_GATE.run(gate, () =>
       this.runCallback(auth, provider, callback, null),
     );
@@ -551,15 +571,47 @@ export class BetterAuthAuthenticator implements Authenticator {
     return value ? (decodeURIComponent(value).split('.')[0] ?? null) : null;
   }
 
+  async recordSecondFactor(sessionId: string, method: AuthenticationMethod): Promise<void> {
+    await this.db
+      .update(authSessions)
+      .set({
+        twoFactorAt: this.clock(),
+        authenticationMethods: sql`trim(coalesce(${authSessions.authenticationMethods}, '') || ' ' || ${method})`,
+      })
+      .where(eq(authSessions.id, sessionId));
+  }
+
+  // Better Auth refuses a session past the end it stores; Pilo also applies the application's
+  // current lifetimes, which may have been lowered since, and extends a used session
+  // (ADR-028 § 5). A session over is left for Better Auth to clean up, unknown from now on.
   private async session(auth: BetterAuthInstance, token: string): Promise<SessionInfo | null> {
     const result = await auth.api.getSession({ headers: bearer(token) });
     if (!result) {
       return null;
     }
+    const stored = result.session as typeof result.session & StoredSessionAssurance;
+    const createdAt = new Date(stored.createdAt);
+    const times = { createdAt, lastActiveAt: new Date(stored.updatedAt) };
+    const { sessions: lifetimes } = await this.settings.get();
+    const now = this.clock();
+    if (sessionIsOver(times, lifetimes, now)) {
+      return null;
+    }
+    let expiresAt = new Date(stored.expiresAt);
+    if (sessionNeedsExtension(times, lifetimes, now)) {
+      expiresAt = sessionEndsAt({ createdAt, lastActiveAt: now }, lifetimes);
+      await this.db
+        .update(authSessions)
+        .set({ updatedAt: now, expiresAt })
+        .where(eq(authSessions.id, stored.id));
+      times.lastActiveAt = now;
+    }
     return {
-      sessionId: result.session.id,
-      accountId: result.session.userId,
-      expiresAt: new Date(result.session.expiresAt),
+      sessionId: stored.id,
+      accountId: stored.userId,
+      expiresAt,
+      ...times,
+      assurance: sessionAssurance(stored, createdAt),
     };
   }
 

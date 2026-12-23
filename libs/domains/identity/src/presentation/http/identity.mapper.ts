@@ -8,6 +8,7 @@ import type {
   CurrentSession,
   PasswordResetInspection,
   SecondStepSignedIn,
+  SessionInfo,
   SignedIn,
 } from '../../application/identity.types.js';
 import type { Account } from '../../domain/account.js';
@@ -55,7 +56,7 @@ import {
   TwoFactorSetupNotStartedError,
   TwoFactorTokenInvalidError,
 } from '../../domain/errors.js';
-import { IDENTITY_ERROR_CODES } from './identity.constants.js';
+import { IDENTITY_ERROR_CODES, MFA_AMR } from './identity.constants.js';
 import type {
   AccountResponse,
   ConfigureOAuthProviderBody,
@@ -131,12 +132,27 @@ export function toSecondFactorProof(body: {
   return body.code === undefined ? { recoveryCode: body.recoveryCode ?? '' } : { code: body.code };
 }
 
+// A session and how it was opened (ADR-028 § 3).
+function toSessionResponse(session: SessionInfo) {
+  const { authenticatedAt, methods, twoFactorAt } = session.assurance;
+  const mfa = twoFactorAt !== null;
+  return {
+    id: session.sessionId,
+    expiresAt: session.expiresAt.toISOString(),
+    authenticatedAt: authenticatedAt.toISOString(),
+    methods,
+    twoFactorAt: twoFactorAt?.toISOString() ?? null,
+    mfa,
+    amr: mfa ? [...methods, MFA_AMR] : [...methods],
+  };
+}
+
 export function toCurrentSessionResponse({
   session,
   account,
 }: CurrentSession): CurrentSessionResponse {
   return {
-    session: { id: session.sessionId, expiresAt: session.expiresAt.toISOString() },
+    session: toSessionResponse(session),
     account: toAccountResponse(account),
   };
 }
@@ -157,8 +173,13 @@ export function toCodeSentResponse(result: CodeSentResult): CodeSentResponse {
 }
 
 export function toIdentitySettingsResponse(settings: IdentitySettings): IdentitySettingsResponse {
-  const { signUpAccess, passwordResetUrlTemplate, updatedAt } = settings.toState();
-  return { signUpAccess, passwordResetUrlTemplate, updatedAt: updatedAt?.toISOString() ?? null };
+  const { signUpAccess, passwordResetUrlTemplate, sessions, updatedAt } = settings.toState();
+  return {
+    signUpAccess,
+    passwordResetUrlTemplate,
+    sessions,
+    updatedAt: updatedAt?.toISOString() ?? null,
+  };
 }
 
 export function toPasswordResetInspectionResponse(

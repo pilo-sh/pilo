@@ -468,8 +468,10 @@ describe('signing in with two-factor authentication on (#432)', () => {
 
     expect(signedIn.account.id).toBe(ada.account.id);
     expect(signedIn.recoveryCodesRemaining).toBeNull();
+    // Both steps are recorded on the session (ADR-028 § 3).
     expect(await context.identity.findSession(signedIn.session.token)).toMatchObject({
       accountId: ada.account.id,
+      assurance: { methods: ['pwd', 'otp'], twoFactorAt: expect.any(Date) },
     });
     // Spent by its use.
     expect(context.challenges.rows.size).toBe(0);

@@ -1,4 +1,5 @@
 import {
+  DEFAULT_SESSION_LIFETIMES,
   DEFAULT_SIGN_UP_ACCESS,
   PASSWORD_RESET_TOKEN_PLACEHOLDER,
   URL_TEMPLATE_MAX_LENGTH,
@@ -6,6 +7,7 @@ import {
 } from './identity.constants.js';
 import type { IdentitySettingsChanges, IdentitySettingsState } from './identity.types.js';
 import { IdentityInvalidError } from './errors.js';
+import { assertSessionLifetimes } from './session-lifetime.js';
 
 function assertPasswordResetUrlTemplate(template: string): void {
   const placeholders = template.split(PASSWORD_RESET_TOKEN_PLACEHOLDER).length - 1;
@@ -35,15 +37,16 @@ export class IdentitySettings {
     return new IdentitySettings({
       signUpAccess: DEFAULT_SIGN_UP_ACCESS,
       passwordResetUrlTemplate: null,
+      sessions: { ...DEFAULT_SESSION_LIFETIMES },
       updatedAt: null,
     });
   }
 
   static restore(state: IdentitySettingsState): IdentitySettings {
-    return new IdentitySettings({ ...state });
+    return new IdentitySettings({ ...state, sessions: { ...state.sessions } });
   }
 
-  // An omitted passwordResetUrlTemplate keeps the current one.
+  // An omitted passwordResetUrlTemplate or sessions keeps the current one.
   change(changes: IdentitySettingsChanges, now: Date): void {
     const template =
       changes.passwordResetUrlTemplate === undefined
@@ -52,9 +55,12 @@ export class IdentitySettings {
     if (template !== null) {
       assertPasswordResetUrlTemplate(template);
     }
+    const sessions = changes.sessions ?? this.state.sessions;
+    assertSessionLifetimes(sessions);
     this.state = {
       signUpAccess: changes.signUpAccess,
       passwordResetUrlTemplate: template,
+      sessions: { ...sessions },
       updatedAt: now,
     };
   }
@@ -76,7 +82,11 @@ export class IdentitySettings {
     return this.state.passwordResetUrlTemplate !== null;
   }
 
+  get sessions(): IdentitySettingsState['sessions'] {
+    return { ...this.state.sessions };
+  }
+
   toState(): IdentitySettingsState {
-    return { ...this.state };
+    return { ...this.state, sessions: { ...this.state.sessions } };
   }
 }

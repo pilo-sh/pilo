@@ -4,6 +4,7 @@ import {
   AttemptsLockedError,
   TwoFactorTokenInvalidError,
 } from '../domain/errors.js';
+import { firstStepMethod } from '../domain/authentication-methods.js';
 import { TWO_FACTOR_CHALLENGE_MAX_FAILURES } from '../domain/identity.constants.js';
 import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
 import type {
@@ -79,7 +80,13 @@ export class CompleteTwoFactor {
     if (!(await this.challenges.consume(tokenHash))) {
       throw new TwoFactorTokenInvalidError();
     }
-    const session = await this.authenticator.openSession(account.id);
+    // The session records both steps (ADR-028 § 3).
+    const first = firstStepMethod(challenge.firstStep);
+    const second = 'code' in input ? 'otp' : 'rec';
+    const session = await this.authenticator.openSession(
+      account.id,
+      first === null ? [second] : [first, second],
+    );
     return { session, account, recoveryCodesRemaining: proven.recoveryCodesRemaining };
   }
 }

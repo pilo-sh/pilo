@@ -441,6 +441,10 @@ function decode(cursor: string): { k: string[] } {
   return JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as { k: string[] };
 }
 
+// Within a minute of the expected time (ADR-028 session tests).
+const near = (iso: string, expected: number) =>
+  expect(Math.abs(new Date(iso).getTime() - expected)).toBeLessThan(60_000);
+
 describe('Pilo API', () => {
   let app: INestApplication;
   let apiKey: string;
@@ -942,6 +946,23 @@ describe('Pilo API', () => {
       .expect(200);
   const changePassword = (token: string, currentPassword: string, newPassword: string) =>
     http().put('/v1/me/password').set(person(token)).send({ currentPassword, newPassword });
+  // Session assurance and lifetimes (ADR-028).
+  const DAY = 86_400_000;
+  const sessionOf = async (token: string) =>
+    (await http().get('/v1/auth/session').set(asPerson(token)).expect(200)).body.session as {
+      id: string;
+      expiresAt: string;
+      authenticatedAt: string;
+      methods: string[];
+      twoFactorAt: string | null;
+      mfa: boolean;
+      amr: string[];
+    };
+  const lifetimes = (sessions: object) =>
+    http()
+      .put('/v1/admin/identity/settings')
+      .set(admin)
+      .send({ signUpAccess: 'GRANTED', sessions });
   // Two-factor authentication (#432).
   // As if five minutes had passed since the last accepted code: the current one is new again.
   const timePasses = () =>
@@ -5160,6 +5181,121 @@ describe('Pilo API', () => {
         await deleteOwnAccount(ada.session.token, 'brand-new-password').expect(204);
         expect(await rowsIn('auth_two_factors')).toBe(0);
         expect(await rowsIn('auth_two_factor_challenges')).toBe(0);
+      });
+    });
+
+    // ADR-028 §§ 3, 5: how a session was opened, and how long it lasts.
+    describe('session assurance and lifetimes (ADR-028)', () => {
+      it('records how each session was opened, and a second factor proven within one', async () => {
+        const ada = await signUpAndVerify();
+        const byCode = await sessionOf(ada.session.token);
+        expect(byCode).toMatchObject({ methods: ['otp'], twoFactorAt: null, mfa: false });
+        expect(byCode.amr).toEqual(['otp']);
+        near(byCode.authenticatedAt, Date.now());
+
+        const signedIn = await signIn('ada@example.com', password).expect(200);
+        const byPassword = await sessionOf(signedIn.body.session.token);
+        expect(byPassword).toMatchObject({ methods: ['pwd'], mfa: false, amr: ['pwd'] });
+
+        // Turning two-factor on proves the factor within that session; it keeps working.
+        const started = await setup(signedIn.body.session.token).expect(200);
+        const secret = started.body.secret as string;
+        const enabled = await enable(signedIn.body.session.token, totp(secret)).expect(200);
+        const proven = await sessionOf(signedIn.body.session.token);
+        expect(proven).toMatchObject({ methods: ['pwd', 'otp'], mfa: true });
+        expect(proven.amr).toEqual(['pwd', 'otp', 'mfa']);
+        near(proven.twoFactorAt ?? '', Date.now());
+        await timePasses();
+
+        // Both steps of a sign-in: a code, then a recovery code.
+        const first = await firstStep();
+        const second = await secondStep({
+          pendingToken: first.pendingToken,
+          code: totp(secret),
+        }).expect(200);
+        expect(await sessionOf(second.body.session.token)).toMatchObject({
+          methods: ['pwd', 'otp'],
+          mfa: true,
+          amr: ['pwd', 'otp', 'mfa'],
+        });
+        const again = await firstStep();
+        const recovered = await secondStep({
+          pendingToken: again.pendingToken,
+          recoveryCode: (enabled.body.recoveryCodes as string[])[0],
+        }).expect(200);
+        expect(await sessionOf(recovered.body.session.token)).toMatchObject({
+          methods: ['pwd', 'rec'],
+          mfa: true,
+        });
+
+        // A session opened by an earlier release: unknown, never two-factor.
+        await pool.query(
+          `update auth_sessions set authenticated_at = null, authentication_methods = null,
+             two_factor_at = null, created_at = now() - interval '1 day'`,
+        );
+        const earlier = await sessionOf(second.body.session.token);
+        expect(earlier).toMatchObject({ methods: [], twoFactorAt: null, mfa: false, amr: [] });
+        near(earlier.authenticatedAt, Date.now() - DAY);
+      });
+
+      it("ends sessions by the application's lifetimes and extends the used ones", async () => {
+        const ada = await signUpAndVerify();
+        // Today's lifetimes by default.
+        expect(
+          (await http().get('/v1/admin/identity/settings').set(admin).expect(200)).body.sessions,
+        ).toEqual({ idleDays: 30, maxDays: null, extendAfterHours: 24 });
+        near((await sessionOf(ada.session.token)).expiresAt, Date.now() + 30 * DAY);
+
+        // Bounds: maxDays below idleDays, an extension longer than the idle time.
+        for (const sessions of [
+          { idleDays: 7, maxDays: 3, extendAfterHours: 1 },
+          { idleDays: 1, maxDays: null, extendAfterHours: 24 },
+          { idleDays: 0, maxDays: null, extendAfterHours: 1 },
+        ]) {
+          // oxlint-disable-next-line no-await-in-loop
+          const refused = await lifetimes(sessions).expect(400);
+          expect(['VALIDATION_ERROR', 'INVALID_REQUEST']).toContain(refused.body.code);
+        }
+        const saved = await lifetimes({ idleDays: 7, maxDays: 10, extendAfterHours: 1 }).expect(
+          200,
+        );
+        expect(saved.body.sessions).toEqual({ idleDays: 7, maxDays: 10, extendAfterHours: 1 });
+
+        // A new session ends after the idle time.
+        const fresh = await signIn('ada@example.com', password).expect(200);
+        const token = fresh.body.session.token as string;
+        near((await sessionOf(token)).expiresAt, Date.now() + 7 * DAY);
+        const setTimes = (id: string, createdDaysAgo: number, usedHoursAgo: number) =>
+          pool.query(
+            `update auth_sessions set created_at = now() - make_interval(days => $2),
+               updated_at = now() - make_interval(hours => $3) where id = $1`,
+            [id, createdDaysAgo, usedHoursAgo],
+          );
+        const { id } = await sessionOf(token);
+
+        // Used two hours after its last extension: extended, within the absolute limit.
+        await setTimes(id, 5, 2);
+        near((await sessionOf(token)).expiresAt, Date.now() + 5 * DAY);
+        const used = await pool.query('select updated_at from auth_sessions where id = $1', [id]);
+        near(new Date(used.rows[0].updated_at).toISOString(), Date.now());
+
+        // Past the absolute limit: unknown, whatever end it stored.
+        await setTimes(id, 11, 0);
+        const tooOld = await http().get('/v1/auth/session').set(asPerson(token)).expect(401);
+        expect(tooOld.body.code).toBe('SESSION_INVALID');
+        await http().get('/v1/me').set(asPerson(token)).expect(401);
+
+        // Unused past a lowered idle time: unknown at its next request.
+        const other = await signIn('ada@example.com', password).expect(200);
+        const otherToken = other.body.session.token as string;
+        const otherId = (await sessionOf(otherToken)).id;
+        await setTimes(otherId, 3, 3 * 24);
+        await sessionOf(otherToken);
+        await lifetimes({ idleDays: 2, maxDays: null, extendAfterHours: 1 }).expect(200);
+        await setTimes(otherId, 3, 3 * 24);
+        await http().get('/v1/auth/session').set(asPerson(otherToken)).expect(401);
+        // The first session, used within its limits, still answers.
+        await sessionOf(ada.session.token);
       });
     });
   });

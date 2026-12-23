@@ -16,6 +16,15 @@ export const ACCOUNT_DELETION_BLOCKERS = [
 ] as const;
 export const DEFAULT_SIGN_UP_ACCESS = 'GRANTED';
 
+export const AUTHENTICATION_METHODS = ['pwd', 'otp', 'hwk', 'fed', 'rec'] as const;
+
+// Session lifetimes (ADR-028 § 5). The defaults are the lifetimes before they were settings.
+export const DEFAULT_SESSION_LIFETIMES = { idleDays: 30, maxDays: null, extendAfterHours: 24 };
+export const SESSION_LIFETIME_MAX_DAYS = 365;
+export const SESSION_EXTEND_AFTER_MAX_HOURS = 168;
+export const HOUR_MS = 3_600_000;
+export const DAY_MS = 24 * HOUR_MS;
+
 // Sign-in method of accounts with a password; OAuth methods are provider ids.
 export const PASSWORD_SIGN_IN_METHOD = 'password';
 
@@ -109,4 +118,10 @@ export const TWO_FACTOR_FIRST_STEPS = {
   passwordReset: 'password-reset',
   signUpCode: 'sign-up-code',
   oauthPrefix: 'oauth:',
+} as const;
+// The method each first step proves (ADR-028 § 3): a reset ends with a sign-in by the new password.
+export const FIRST_STEP_METHODS = {
+  [TWO_FACTOR_FIRST_STEPS.password]: 'pwd',
+  [TWO_FACTOR_FIRST_STEPS.passwordReset]: 'pwd',
+  [TWO_FACTOR_FIRST_STEPS.signUpCode]: 'otp',
 } as const;

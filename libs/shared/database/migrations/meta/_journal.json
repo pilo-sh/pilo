@@ -645,6 +645,13 @@
       "when": 1797802992071,
       "tag": "0091_account_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797992272698,
+      "tag": "0092_session_assurance",
+      "breakpoints": true
     }
   ]
 }

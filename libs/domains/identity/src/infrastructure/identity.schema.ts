@@ -128,6 +128,12 @@ export const authSessions = pgTable(
     userAgent: text('user_agent'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+    // How the session was opened (ADR-028 § 3), written by Pilo when it is born. Null on a
+    // session of an earlier release: unknown, never taken for a second step.
+    authenticatedAt: timestamp('authenticated_at', { withTimezone: true }),
+    // RFC 8176 values, space separated: pwd, otp, hwk, fed, and rec for a recovery code.
+    authenticationMethods: text('authentication_methods'),
+    twoFactorAt: timestamp('two_factor_at', { withTimezone: true }),
   },
   (table) => [
     unique(IDENTITY_CONSTRAINTS.uniqueSessionToken).on(table.token),
@@ -290,6 +296,12 @@ export const identitySettings = pgTable(
     applicationId: applicationId(),
     signUpAccess: text('sign_up_access').notNull(),
     passwordResetUrlTemplate: text('password_reset_url_template'),
+    // Session lifetimes (ADR-028 § 5): a session ends after this many days unused, and after
+    // this many days whatever, if set.
+    sessionIdleDays: smallint('session_idle_days').notNull().default(30),
+    sessionMaxDays: smallint('session_max_days'),
+    // How often use pushes a session's end further (its last activity is known to this much).
+    sessionExtendAfterHours: smallint('session_extend_after_hours').notNull().default(24),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [

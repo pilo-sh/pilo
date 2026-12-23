@@ -39,8 +39,9 @@ export const ATTEMPT_SUBJECT_HASH_ALGORITHM = 'sha256';
 export const BETTER_AUTH_INTERNAL_BASE_URL = 'http://platform.internal';
 
 // Sessions last 30 days and are extended at most once a day while they are used.
-export const SESSION_EXPIRES_IN_SECONDS = 30 * 24 * 3600;
-export const SESSION_UPDATE_AGE_SECONDS = 24 * 3600;
+// Better Auth's own bound on a session; Pilo sets each session's end from the application's
+// lifetimes (ADR-028 § 5), never beyond this.
+export const SESSION_EXPIRES_IN_SECONDS = 365 * 24 * 3600;
 
 // Session tokens are stored hashed (ADR-013 § 9): `sha256:<hex>` of the token, so a database read
 // yields no usable session. The migration that hashed existing sessions uses the same format.
