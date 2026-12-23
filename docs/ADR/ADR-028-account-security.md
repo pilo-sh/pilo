@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed with Issue #492. Extends the two-factor of #432 (docs/SECURITY.md → Two-factor authentication) and ADR-018 (outbound events). It changes no default behaviour of an existing application: what an application does not turn on stays as it is today.
+Accepted with Issue #492. Extends the two-factor of #432 (docs/SECURITY.md → Two-factor authentication) and ADR-018 (outbound events). It changes no default behaviour of an existing application: what an application does not turn on stays as it is today.
 
 ## Context
 
