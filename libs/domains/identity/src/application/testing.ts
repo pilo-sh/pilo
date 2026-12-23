@@ -1,6 +1,10 @@
 import type { RateLimiter, RateLimitRule } from '@pilo/rate-limit';
 import type { AccountAvatarStore, StoredAvatar } from './identity.types.js';
-import type { AccountDeletionBlock, AuthenticationMethod } from '../domain/identity.types.js';
+import type {
+  AccountDeletionBlock,
+  AuthenticationMethod,
+  SessionRevocationReason,
+} from '../domain/identity.types.js';
 import { RateLimitExceededError } from '@pilo/rate-limit';
 import { Account } from '../domain/account.js';
 import { AttemptCounter } from '../domain/attempt-counter.js';
@@ -63,6 +67,12 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   readonly passwords = new Map<string, string>();
   readonly codes = new Map<string, string>();
   readonly sessions = new Map<string, SessionInfo>();
+  // What `session.revoked` would tell, in order (ADR-028 § 6).
+  readonly revocations: {
+    accountId: string;
+    sessionIds: string[];
+    reason: SessionRevocationReason;
+  }[] = [];
   readonly sentCodes: string[] = [];
   readonly resets = new Map<string, { accountId: string; expiresAt: Date }>();
   readonly sentResetTokens: string[] = [];
@@ -182,23 +192,52 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
   }
 
   async signOut(token: string) {
-    this.sessions.delete(token);
-  }
-
-  async revokeSessions(accountId: string) {
-    for (const [token, session] of this.sessions) {
-      if (session.accountId === accountId) {
-        this.sessions.delete(token);
-      }
+    const session = this.sessions.get(token);
+    if (session) {
+      this.revoke(session.accountId, (candidate) => candidate === session, 'sign_out');
     }
   }
 
-  async revokeOtherSessions(accountId: string, keptSessionId: string) {
+  async revokeSessions(accountId: string, reason: SessionRevocationReason) {
+    this.revoke(accountId, () => true, reason);
+  }
+
+  async revokeOtherSessions(
+    accountId: string,
+    keptSessionId: string,
+    reason: SessionRevocationReason,
+  ) {
+    this.revoke(accountId, (session) => session.sessionId !== keptSessionId, reason);
+  }
+
+  async revokeSession(accountId: string, sessionId: string) {
+    return this.revoke(accountId, (session) => session.sessionId === sessionId, 'revoked') > 0;
+  }
+
+  async listSessions(accountId: string) {
+    return [...this.sessions.values()]
+      .filter((session) => session.accountId === accountId)
+      .toReversed()
+      .map((session) => Object.assign({}, session, { ipAddress: null, userAgent: null }));
+  }
+
+  // Ends the account's sessions that match, and records what `session.revoked` would tell.
+  private revoke(
+    accountId: string,
+    matches: (session: SessionInfo) => boolean,
+    reason: SessionRevocationReason,
+  ): number {
+    const sessionIds: string[] = [];
     for (const [token, session] of this.sessions) {
-      if (session.accountId === accountId && session.sessionId !== keptSessionId) {
+      if (session.accountId === accountId && matches(session)) {
         this.sessions.delete(token);
+        sessionIds.push(session.sessionId);
       }
     }
+    if (sessionIds.length > 0) {
+      this.revocations.push({ accountId, sessionIds, reason });
+    }
+    return sessionIds.length;
   }
 
   async revokePasswordResets(accountId: string) {
@@ -298,11 +337,6 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     }
     this.resets.delete(token);
     this.passwords.set(reset.accountId, newPassword);
-    for (const [sessionToken, session] of this.sessions) {
-      if (session.accountId === reset.accountId) {
-        this.sessions.delete(sessionToken);
-      }
-    }
     return 'reset';
   }
 

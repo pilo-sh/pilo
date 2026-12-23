@@ -282,3 +282,11 @@ export class AccountAvatarNotFoundError extends Error {
     this.name = 'AccountAvatarNotFoundError';
   }
 }
+
+// Not a session of the account (ADR-028 § 4): unknown, ended, or another person's.
+export class SessionNotFoundError extends Error {
+  constructor() {
+    super('Session not found');
+    this.name = 'SessionNotFoundError';
+  }
+}

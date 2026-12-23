@@ -72,7 +72,11 @@ export class VerifyEmailChange {
       throw new EmailAlreadyUsedError();
     }
     await recordSuccess(this.counters, counter);
-    await this.authenticator.revokeOtherSessions(account.id, session.sessionId);
+    await this.authenticator.revokeOtherSessions(
+      account.id,
+      session.sessionId,
+      'credentials_changed',
+    );
     // A link sent to the old address resets nothing any more.
     await this.authenticator.revokePasswordResets(account.id);
     const changed = await this.accounts.findById(account.id);

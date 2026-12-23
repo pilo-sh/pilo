@@ -222,7 +222,7 @@ export class IdentityAdminController {
   @ApiOperation({
     summary: 'Turn the two-factor authentication of an account off',
     description:
-      'For a person who lost their authenticator application and their recovery codes. Removes the secret, the recovery codes and any pending setup: the account signs in with its first step alone (password or provider) and may turn two-factor on again. Its sessions are left as they are. When two-factor was on, the account’s address is told by email (`two_factor_disabled`). Succeeds as well when two-factor was not on.',
+      'For a person who lost their authenticator application and their recovery codes. Removes the secret, the recovery codes and any pending setup: the account signs in with its first step alone (password or provider) and may turn two-factor on again. When two-factor was on, a factor is gone: its sessions end (`session.revoked`, reason `admin`) and the account’s address is told by email (`two_factor_disabled`). Succeeds as well when two-factor was not on.',
   })
   @ApiParam({ name: 'id', example: ACCOUNT_ID_EXAMPLE })
   @ApiResponse({ status: 204 })

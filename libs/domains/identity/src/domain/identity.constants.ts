@@ -18,6 +18,41 @@ export const DEFAULT_SIGN_UP_ACCESS = 'GRANTED';
 
 export const AUTHENTICATION_METHODS = ['pwd', 'otp', 'hwk', 'fed', 'rec'] as const;
 
+// Why sessions ended, as `session.revoked` tells it (ADR-028 §§ 4, 6).
+export const SESSION_REVOCATION_REASONS = [
+  'sign_out',
+  'revoked',
+  'credentials_changed',
+  'password_reset',
+  'admin',
+  'account_deleted',
+] as const;
+// At most this many session ids per `session.revoked` event; more make several events.
+export const SESSION_REVOKED_EVENT_MAX_IDS = 100;
+export const SESSION_REVOKED_EVENT_TYPE = 'session.revoked';
+// The longest user agent kept with a session.
+export const USER_AGENT_MAX_LENGTH = 512;
+// What is shown of a session's address: its /24 (IPv4) or /48 (IPv6) network.
+export const IPV4_SHOWN_OCTETS = 3;
+export const IPV6_SHOWN_GROUPS = 3;
+// What a user agent names (ADR-028 § 4). The order matters: Edge and Opera name Chrome too, Chrome names Safari, iOS names macOS.
+export const SESSION_BROWSERS: readonly (readonly [RegExp, string])[] = [
+  [/Edg(e|A|iOS)?\//, 'Edge'],
+  [/OPR\/|Opera/, 'Opera'],
+  [/SamsungBrowser\//, 'Samsung Internet'],
+  [/Firefox\/|FxiOS\//, 'Firefox'],
+  [/Chrome\/|CriOS\//, 'Chrome'],
+  [/Safari\//, 'Safari'],
+];
+export const SESSION_SYSTEMS: readonly (readonly [RegExp, string])[] = [
+  [/iPhone|iPad|iPod/, 'iOS'],
+  [/Android/, 'Android'],
+  [/Windows/, 'Windows'],
+  [/Mac OS X|Macintosh/, 'macOS'],
+  [/CrOS/, 'ChromeOS'],
+  [/Linux/, 'Linux'],
+];
+
 // Session lifetimes (ADR-028 § 5). The defaults are the lifetimes before they were settings.
 export const DEFAULT_SESSION_LIFETIMES = { idleDays: 30, maxDays: null, extendAfterHours: 24 };
 export const SESSION_LIFETIME_MAX_DAYS = 365;

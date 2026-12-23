@@ -103,6 +103,10 @@ import { PostgresAttemptCounterRepository } from './infrastructure/postgres-atte
 import { PostgresIdentitySettingsRepository } from './infrastructure/postgres-identity-settings.repository.js';
 import { PostgresOAuthProviderRepository } from './infrastructure/postgres-oauth-provider.repository.js';
 import { AuthController } from './presentation/http/auth.controller.js';
+import { MySessions } from './application/my-sessions.js';
+import { PostgresSessions } from './infrastructure/postgres-sessions.js';
+import { IDENTITY_EVENT_WRITER } from './infrastructure/identity.constants.js';
+import type { IdentityEventWriter } from './infrastructure/identity.types.js';
 import { IdentityAdminController } from './presentation/http/identity-admin.controller.js';
 import { MeController } from './presentation/http/me.controller.js';
 import { SignInMethodsController } from './presentation/http/sign-in-methods.controller.js';
@@ -359,8 +363,16 @@ export class IdentityModule {
             twoFactors: TwoFactorRepository,
             secondStep: SecondStep,
             notifier: IdentityEmailNotifier,
-          ) => new TurnOffAccountTwoFactor(accounts, twoFactors, secondStep, notifier),
-          inject: [ACCOUNT_REPOSITORY, TWO_FACTOR_REPOSITORY, SecondStep, IDENTITY_EMAIL_NOTIFIER],
+            authenticator: Authenticator,
+          ) =>
+            new TurnOffAccountTwoFactor(accounts, twoFactors, secondStep, notifier, authenticator),
+          inject: [
+            ACCOUNT_REPOSITORY,
+            TWO_FACTOR_REPOSITORY,
+            SecondStep,
+            IDENTITY_EMAIL_NOTIFIER,
+            AUTHENTICATOR,
+          ],
         },
         {
           provide: BETTER_AUTH,
@@ -473,8 +485,19 @@ export class IdentityModule {
             registry: BetterAuthRegistry,
             db: Database,
             settings: IdentitySettingsRepository,
-          ) => new BetterAuthAuthenticator(registry, db, settings),
-          inject: [BETTER_AUTH, DATABASE, IDENTITY_SETTINGS_REPOSITORY],
+            events: IdentityEventWriter,
+          ) =>
+            new BetterAuthAuthenticator(registry, db, settings, new PostgresSessions(db, events)),
+          inject: [BETTER_AUTH, DATABASE, IDENTITY_SETTINGS_REPOSITORY, IDENTITY_EVENT_WRITER],
+        },
+        {
+          provide: MySessions,
+          useFactory: (
+            authenticator: Authenticator,
+            accounts: AccountRepository,
+            settings: IdentitySettingsRepository,
+          ) => new MySessions(authenticator, accounts, settings),
+          inject: [AUTHENTICATOR, ACCOUNT_REPOSITORY, IDENTITY_SETTINGS_REPOSITORY],
         },
         {
           provide: CheckEmail,
@@ -814,9 +837,12 @@ export class IdentityModule {
         },
         {
           provide: DeleteAccount,
-          useFactory: (accounts: AccountRepository, references: AccountReferences) =>
-            new DeleteAccount(accounts, references),
-          inject: [ACCOUNT_REPOSITORY, ACCOUNT_REFERENCES],
+          useFactory: (
+            accounts: AccountRepository,
+            references: AccountReferences,
+            authenticator: Authenticator,
+          ) => new DeleteAccount(accounts, references, authenticator),
+          inject: [ACCOUNT_REPOSITORY, ACCOUNT_REFERENCES, AUTHENTICATOR],
         },
         {
           provide: DeleteMyAccount,

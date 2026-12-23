@@ -1,4 +1,4 @@
-import type { Database } from '@pilo/database';
+import type { Database, DatabaseTransaction } from '@pilo/database';
 import type { ProviderLinkOwner } from '../application/identity.types.js';
 import type {
   AccessLevel,
@@ -135,3 +135,15 @@ export interface AdapterCall {
 }
 
 export type BetterAuthLogLevel = 'debug' | 'info' | 'success' | 'warn' | 'error';
+
+// What identity tells the application's endpoints (ADR-018), written in the transaction of the
+// change: `session.revoked` (ADR-028 § 6).
+export interface IdentityOutboundEvent {
+  type: string;
+  data: Record<string, unknown>;
+  occurredAt: Date;
+}
+
+export interface IdentityEventWriter {
+  record(tx: DatabaseTransaction, events: IdentityOutboundEvent[]): Promise<void>;
+}

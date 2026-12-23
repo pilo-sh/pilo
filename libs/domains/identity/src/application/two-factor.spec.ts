@@ -151,7 +151,7 @@ function setup() {
       notifier,
       clock,
     ),
-    turnOff: new TurnOffAccountTwoFactor(identity, twoFactors, secondStep, notifier),
+    turnOff: new TurnOffAccountTwoFactor(identity, twoFactors, secondStep, notifier, identity),
     manage: new ManageAccount(identity, identity, clock),
     requestReset: new RequestPasswordReset(identity, identity, settings, rateLimiter),
     completeReset: new CompletePasswordReset(
@@ -987,7 +987,7 @@ describe('turning two-factor authentication off (#432)', () => {
 });
 
 describe('an admin turns a person’s two-factor authentication off (#432)', () => {
-  it('removes it, tells the address and leaves the sessions', async () => {
+  it('removes it, tells the address and ends the sessions (ADR-028 § 4)', async () => {
     const context = setup();
     const ada = await context.enrolled('ada@example.com');
     const waiting = await context.firstStep('ada@example.com');
@@ -996,7 +996,13 @@ describe('an admin turns a person’s two-factor authentication off (#432)', () 
     await context.turnOff.execute(ada.account.id);
 
     expect(context.twoFactors.rows.size).toBe(0);
-    expect(await context.identity.findSession(ada.session.token)).not.toBeNull();
+    // A factor is gone: every session ends, told to the application as the admin's.
+    expect(await context.identity.findSession(ada.session.token)).toBeNull();
+    expect(context.identity.revocations.at(-1)).toEqual({
+      accountId: ada.account.id,
+      sessionIds: [expect.stringMatching(/^ses_/)],
+      reason: 'admin',
+    });
     expect(context.notifier.sent).toEqual([
       { type: 'two-factor-disabled', email: 'ada@example.com', firstName: 'Ada', locale: 'fr' },
     ]);
@@ -1008,9 +1014,13 @@ describe('an admin turns a person’s two-factor authentication off (#432)', () 
       }),
     ).rejects.toBeInstanceOf(TwoFactorTokenInvalidError);
     // The password alone signs in again, and two-factor can be set up anew.
-    await context.signIn.execute({ email: 'ada@example.com', password, clientIp: ip });
+    const again = await context.signIn.execute({
+      email: 'ada@example.com',
+      password,
+      clientIp: ip,
+    });
     await context.startSetup.execute({
-      sessionToken: ada.session.token,
+      sessionToken: again.session.token,
       currentPassword: password,
       clientIp: ip,
     });

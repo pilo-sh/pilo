@@ -5,6 +5,7 @@ import {
   Get,
   HttpCode,
   Inject,
+  Param,
   Patch,
   Post,
   Put,
@@ -32,10 +33,12 @@ import { ResendEmailChangeCode } from '../../application/resend-email-change-cod
 import { StartEmailChange } from '../../application/start-email-change.js';
 import { UpdateMyProfile } from '../../application/update-my-profile.js';
 import { VerifyEmailChange } from '../../application/verify-email-change.js';
+import { MySessions } from '../../application/my-sessions.js';
 import {
   toAccountResponse,
   toCodeSentResponse,
   toCurrentSessionResponse,
+  toMySessionsResponse,
   toIdentityHttpError,
 } from './identity.mapper.js';
 import {
@@ -45,6 +48,7 @@ import {
   changePasswordSchema,
   CODE_SENT_RESPONSE_OPENAPI,
   CURRENT_SESSION_RESPONSE_OPENAPI,
+  MY_SESSIONS_RESPONSE_OPENAPI,
   DELETE_MY_ACCOUNT_OPENAPI,
   deleteMyAccountSchema,
   START_EMAIL_CHANGE_OPENAPI,
@@ -59,6 +63,7 @@ import type {
   ChangePasswordBody,
   CodeSentResponse,
   CurrentSessionResponse,
+  MySessionsResponse,
   DeleteMyAccountBody,
   StartEmailChangeBody,
   UpdateProfileBody,
@@ -83,6 +88,7 @@ export class MeController {
     @Inject(VerifyEmailChange) private readonly verifyEmailChange: VerifyEmailChange,
     @Inject(CancelEmailChange) private readonly cancelEmailChange: CancelEmailChange,
     @Inject(DeleteMyAccount) private readonly deleteMyAccount: DeleteMyAccount,
+    @Inject(MySessions) private readonly mySessions: MySessions,
   ) {}
 
   @ApiTags('Auth')
@@ -317,6 +323,75 @@ export class MeController {
       return toAccountResponse(
         await this.verifyEmailChange.execute({ ...body, sessionToken, clientIp }),
       );
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @ApiTags('Account')
+  @Get('me/sessions')
+  @ApiOperation({
+    operationId: 'account.listSessions',
+    summary: 'The signed-in person’s open sessions',
+    description:
+      'Newest first, the session of this request marked `current`. Each gives its approximate network and device, never its token nor the full address (ADR-028 § 4).',
+  })
+  @ApiResponse({ status: 200, schema: MY_SESSIONS_RESPONSE_OPENAPI })
+  @ApiErrorCodes({
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+  })
+  async sessions(@SessionToken() sessionToken: string): Promise<MySessionsResponse> {
+    try {
+      return toMySessionsResponse(await this.mySessions.list({ sessionToken }));
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @ApiTags('Account')
+  @Delete('me/sessions/:sessionId')
+  @HttpCode(204)
+  @ApiOperation({
+    operationId: 'account.revokeSession',
+    summary: 'End one of the person’s sessions',
+    description:
+      'Ends a session of the signed-in person, the current one included. Its holder is signed out at its next request, and the application’s endpoints receive `session.revoked` with the reason `revoked`. Another person’s session answers 404 exactly like an unknown one.',
+  })
+  @ApiResponse({ status: 204, description: 'Ended.' })
+  @ApiErrorCodes({
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+    404: [IDENTITY_ERROR_CODES.sessionNotFound],
+  })
+  async revokeSession(
+    @SessionToken() sessionToken: string,
+    @Param('sessionId') sessionId: string,
+  ): Promise<void> {
+    try {
+      await this.mySessions.revoke({ sessionToken, sessionId });
+    } catch (error) {
+      throw toIdentityHttpError(error);
+    }
+  }
+
+  @ApiTags('Account')
+  @Post('me/sessions/revoke-others')
+  @HttpCode(204)
+  @ApiOperation({
+    operationId: 'account.revokeOtherSessions',
+    summary: 'End every other session of the person',
+    description:
+      'Keeps the session of this request. The application’s endpoints receive `session.revoked` with the reason `revoked`. Succeeds as well when there is no other session.',
+  })
+  @ApiResponse({ status: 204, description: 'The other sessions are ended.' })
+  @ApiErrorCodes({
+    401: [IDENTITY_ERROR_CODES.sessionInvalid],
+    403: [],
+  })
+  async revokeOtherSessions(@SessionToken() sessionToken: string): Promise<void> {
+    try {
+      await this.mySessions.revokeOthers({ sessionToken });
     } catch (error) {
       throw toIdentityHttpError(error);
     }

@@ -14,7 +14,7 @@ export class ManageAccount {
     const account = await this.find(accountId);
     account.suspend(this.clock());
     await this.accounts.saveStanding(account);
-    await this.authenticator.revokeSessions(accountId);
+    await this.authenticator.revokeSessions(accountId, 'admin');
     return account;
   }
 
@@ -27,7 +27,7 @@ export class ManageAccount {
 
   async endSessions(accountId: string): Promise<void> {
     await this.find(accountId);
-    await this.authenticator.revokeSessions(accountId);
+    await this.authenticator.revokeSessions(accountId, 'admin');
   }
 
   private async find(accountId: string): Promise<Account> {

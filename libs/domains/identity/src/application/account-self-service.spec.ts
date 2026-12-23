@@ -81,7 +81,7 @@ function setup() {
       identity,
       counters,
       rateLimiter,
-      new DeleteAccount(identity, references),
+      new DeleteAccount(identity, references, identity),
       clock,
     ),
     startEmailChange: new StartEmailChange(identity, identity, counters, rateLimiter, clock),

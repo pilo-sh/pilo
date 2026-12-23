@@ -51,7 +51,11 @@ export class UnlinkProvider {
       case 'unlinked':
         break;
     }
-    await this.authenticator.revokeOtherSessions(account.id, session.sessionId);
+    await this.authenticator.revokeOtherSessions(
+      account.id,
+      session.sessionId,
+      'credentials_changed',
+    );
     // A provider the instance no longer configures is named by its id.
     const settings = await this.providers.find(input.provider);
     await this.notifier.sendSignInMethodUnlinked({

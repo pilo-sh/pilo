@@ -60,7 +60,11 @@ export class DisableTwoFactor {
     );
     await this.twoFactors.delete(account.id);
     await this.secondStep.forget(account.id);
-    await this.authenticator.revokeOtherSessions(account.id, session.sessionId);
+    await this.authenticator.revokeOtherSessions(
+      account.id,
+      session.sessionId,
+      'credentials_changed',
+    );
     await this.notifier.sendTwoFactorDisabled({
       email: account.email,
       firstName: account.firstName,

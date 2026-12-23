@@ -8,6 +8,7 @@ import type {
   CurrentSession,
   PasswordResetInspection,
   SecondStepSignedIn,
+  MySessionView,
   SessionInfo,
   SignedIn,
 } from '../../application/identity.types.js';
@@ -23,6 +24,7 @@ import {
   AccountAlreadyExistsError,
   AccountDeletionBlockedError,
   AccountAvatarNotFoundError,
+  SessionNotFoundError,
   AccountNotFoundError,
   AccountSuspendedError,
   AttemptsLockedError,
@@ -313,6 +315,9 @@ export function toIdentityHttpError(error: unknown): unknown {
   if (error instanceof ImageTooLargeError) {
     return new HttpError(413, IDENTITY_ERROR_CODES.payloadTooLarge, error.message);
   }
+  if (error instanceof SessionNotFoundError) {
+    return new HttpError(404, IDENTITY_ERROR_CODES.sessionNotFound, error.message);
+  }
   if (error instanceof AccountAvatarNotFoundError) {
     return new HttpError(404, IDENTITY_ERROR_CODES.avatarNotFound, error.message);
   }
@@ -382,4 +387,19 @@ export function toConfigureOAuthProviderInput(
         options: {},
       };
   }
+}
+
+export function toMySessionsResponse(sessions: MySessionView[]) {
+  return {
+    sessions: sessions.map((session) => ({
+      id: session.id,
+      current: session.current,
+      createdAt: session.createdAt.toISOString(),
+      lastActiveAt: session.lastActiveAt.toISOString(),
+      expiresAt: session.expiresAt.toISOString(),
+      mfa: session.mfa,
+      approximateAddress: session.approximateAddress,
+      device: session.device,
+    })),
+  };
 }

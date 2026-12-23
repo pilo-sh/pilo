@@ -24,6 +24,7 @@ import {
   OAUTH_LINK_ERRORS,
   PASSWORD_RESET_IDENTIFIER_PREFIX,
   SESSION_EXPIRES_IN_SECONDS,
+  SESSION_CLIENT,
   SESSION_GATE,
 } from './identity.constants.js';
 import { sessionEndsAt } from '../domain/session-lifetime.js';
@@ -170,11 +171,15 @@ async function bornSession(
     return false;
   }
   const gate = SESSION_GATE.getStore();
+  const client = SESSION_CLIENT.getStore();
   const now = new Date();
   const twoFactor = gate?.secondFactorProvenFor === session.userId;
   return {
     data: {
       ...session,
+      // The visitor the application forwarded (ADR-028 § 4).
+      ipAddress: client?.ipAddress ?? null,
+      userAgent: client?.userAgent ?? null,
       expiresAt: sessionEndsAt(
         { createdAt: now, lastActiveAt: now },
         await dependencies.sessionLifetimes(),
@@ -334,7 +339,8 @@ export function createBetterAuth(
       requireEmailVerification: true,
       minPasswordLength: PASSWORD_MIN_LENGTH,
       maxPasswordLength: PASSWORD_MAX_LENGTH,
-      revokeSessionsOnPasswordReset: true,
+      // Pilo ends the sessions itself once the reset is done, and tells the application.
+      revokeSessionsOnPasswordReset: false,
       resetPasswordTokenExpiresIn: PASSWORD_RESET_TTL_SECONDS,
       sendResetPassword: ({ user, token }) => dependencies.sendPasswordReset(user.email, token),
       onPasswordReset: ({ user }) => dependencies.passwordChanged(user.id),

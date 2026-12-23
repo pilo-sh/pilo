@@ -33,3 +33,8 @@ export type {
   AccountDeletionBlocker,
 } from './domain/identity.types.js';
 export { IdentityModule } from './identity.module.js';
+export { IDENTITY_EVENT_WRITER } from './infrastructure/identity.constants.js';
+export type {
+  IdentityEventWriter,
+  IdentityOutboundEvent,
+} from './infrastructure/identity.types.js';

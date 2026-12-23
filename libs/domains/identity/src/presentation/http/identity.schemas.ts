@@ -315,6 +315,38 @@ export const currentSessionResponseSchema = z.object({
   account: accountSchema,
 });
 
+const mySessionSchema = z
+  .object({
+    id: z.string().meta({ example: SESSION_ID_EXAMPLE }),
+    current: z.boolean().meta({ description: 'The session of this request.' }),
+    createdAt: z.iso.datetime(),
+    lastActiveAt: z.iso.datetime().meta({
+      description:
+        "Its last use, known to the identity settings' `sessions.extendAfterHours` (24 hours by default).",
+    }),
+    expiresAt: z.iso.datetime().meta({
+      description: 'When it ends if it is not used again, under the current lifetimes.',
+    }),
+    mfa: z.boolean().meta({ description: 'A second factor was proven for it.' }),
+    approximateAddress: z.string().nullable().meta({
+      description:
+        'The network of the visitor address forwarded when it opened (/24 for IPv4, /48 for IPv6); never the address. null when none was forwarded.',
+      example: '203.0.113.0/24',
+    }),
+    device: z
+      .object({
+        browser: z.string().nullable().meta({ example: 'Firefox' }),
+        os: z.string().nullable().meta({ example: 'macOS' }),
+      })
+      .meta({
+        description:
+          'Read from the `X-Client-User-Agent` forwarded when it opened; null where it names nothing known.',
+      }),
+  })
+  .meta({ id: 'MySession' });
+
+export const mySessionsResponseSchema = z.object({ sessions: z.array(mySessionSchema) });
+
 export const emailCheckResponseSchema = z.object({
   exists: z.boolean(),
   emailVerified: z.boolean(),
@@ -559,6 +591,7 @@ export const PASSWORD_RESET_INSPECTION_RESPONSE_OPENAPI = toOpenApiSchema(
 export const ACCOUNT_RESPONSE_OPENAPI = toOpenApiSchema(accountSchema);
 export const SIGNED_IN_RESPONSE_OPENAPI = toOpenApiSchema(signedInResponseSchema);
 export const CURRENT_SESSION_RESPONSE_OPENAPI = toOpenApiSchema(currentSessionResponseSchema);
+export const MY_SESSIONS_RESPONSE_OPENAPI = toOpenApiSchema(mySessionsResponseSchema);
 export const EMAIL_CHECK_RESPONSE_OPENAPI = toOpenApiSchema(emailCheckResponseSchema);
 export const CODE_SENT_RESPONSE_OPENAPI = toOpenApiSchema(codeSentResponseSchema);
 export const IDENTITY_SETTINGS_OPENAPI = toOpenApiSchema(identitySettingsSchema, 'input');

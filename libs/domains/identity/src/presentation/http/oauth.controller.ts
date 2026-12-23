@@ -1,5 +1,19 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Query,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiClientUserAgentHeader,
+  SessionClientInterceptor,
+} from './session-client.interceptor.js';
 import {
   ApiClientIpHeader,
   ClientIp,
@@ -40,6 +54,8 @@ import type {
 // callback page receives the code and hands it back here.
 @ApiTags('Auth')
 @RuntimeRoute(RUNTIME_AREAS.authFlows)
+@UseInterceptors(SessionClientInterceptor)
+@ApiClientUserAgentHeader()
 @Controller('auth/oauth')
 export class OAuthController {
   constructor(
