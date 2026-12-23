@@ -139,6 +139,8 @@ export const BETTER_AUTH_ERRORS = {
 export const APPLE_AUDIENCE = 'https://appleid.apple.com';
 export const APPLE_CLIENT_SECRET_TTL_SECONDS = 7 * 24 * 3600;
 export const BETTER_AUTH_MAX_AGE_MS = 24 * 3600 * 1000;
+// The registry's entry outside any application scope (better-auth-registry.ts, #495).
+export const UNSCOPED_REGISTRY_KEY = '';
 export const MICROSOFT_DEFAULT_TENANT = 'common';
 
 // Two-factor authentication (#432). TOTP as authenticator applications compute it (RFC 6238):
