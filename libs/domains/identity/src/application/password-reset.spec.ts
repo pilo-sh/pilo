@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { AttemptCounter } from '../domain/attempt-counter.js';
 import { PasswordResetNotConfiguredError, ResetTokenInvalidError } from '../domain/errors.js';
 import { ATTEMPT_POLICIES } from '../domain/identity.constants.js';
+import { IDENTITY_RATE_LIMITS } from './identity.constants.js';
+import { ChangeMyPassword } from './change-my-password.js';
 import { CompletePasswordReset } from './complete-password-reset.js';
 import { InspectPasswordReset } from './inspect-password-reset.js';
 import { RequestPasswordReset } from './request-password-reset.js';
@@ -10,6 +12,7 @@ import {
   CountingRateLimiter,
   InMemoryAttemptCounters,
   InMemoryIdentity,
+  InMemoryIdentityNotifier,
   InMemoryIdentitySettings,
   secondStepOf,
 } from './testing.js';
@@ -33,6 +36,16 @@ async function setup(template: string | null = 'https://app.example.com/reset?to
   return {
     identity,
     counters,
+    // Lets the next link of an address be sent now (one per minute otherwise).
+    nextLink: () => rateLimiter.forget(IDENTITY_RATE_LIMITS.passwordResetPerEmail.name),
+    changePassword: new ChangeMyPassword(
+      identity,
+      identity,
+      counters,
+      rateLimiter,
+      new InMemoryIdentityNotifier(),
+      clock,
+    ),
     advance: (seconds: number) => {
       now = new Date(now.getTime() + seconds * 1000);
     },
@@ -82,6 +95,42 @@ describe('password reset', () => {
     await expect(context.inspect.execute({ token, clientIp: ip })).rejects.toThrow(
       ResetTokenInvalidError,
     );
+  });
+
+  it('spends every other link when one resets the password (#497)', async () => {
+    const context = await setup();
+    await context.request.execute({ email: 'ada@example.com', clientIp: ip });
+    const first = context.identity.sentResetTokens.at(-1) ?? '';
+    context.nextLink();
+    await context.request.execute({ email: 'ada@example.com', clientIp: ip });
+    const second = context.identity.sentResetTokens.at(-1) ?? '';
+    expect(second).not.toBe(first);
+
+    await context.complete.execute({ token: second, newPassword: 'new-password', clientIp: ip });
+    await expect(context.inspect.execute({ token: first, clientIp: ip })).rejects.toThrow(
+      ResetTokenInvalidError,
+    );
+  });
+
+  it('spends the links sent before the person changed their password (#497)', async () => {
+    const context = await setup();
+    const signedIn = await context.identity.signInWithPassword('ada@example.com', 'old-password');
+    await context.request.execute({ email: 'ada@example.com', clientIp: ip });
+    const token = context.identity.sentResetTokens.at(-1) ?? '';
+    // Positive control: the link works until the change.
+    await expect(context.inspect.execute({ token, clientIp: ip })).resolves.toBeDefined();
+    if (signedIn.status !== 'signed-in') {
+      throw new Error('expected a session');
+    }
+    await context.changePassword.execute({
+      sessionToken: signedIn.session.token,
+      currentPassword: 'old-password',
+      newPassword: 'changed-password',
+      clientIp: ip,
+    });
+    await expect(
+      context.complete.execute({ token, newPassword: 'attacker-password', clientIp: ip }),
+    ).rejects.toThrow(ResetTokenInvalidError);
   });
 
   it('answers the same way for unknown addresses, at most once a minute', async () => {

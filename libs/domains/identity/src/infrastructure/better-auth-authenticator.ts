@@ -36,6 +36,8 @@ import {
   SESSION_GATE,
   SESSION_ID_FIELD,
   SESSION_MODEL,
+  VERIFICATION_MODEL,
+  VERIFICATION_VALUE_FIELD,
   UNIQUE_VIOLATION_CODE,
   UNKNOWN_OAUTH_FAILURE,
 } from './identity.constants.js';
@@ -224,6 +226,17 @@ export class BetterAuthAuthenticator implements Authenticator {
         { field: SESSION_ACCOUNT_FIELD, value: accountId },
         { field: SESSION_ID_FIELD, operator: 'ne', value: keptSessionId },
       ],
+    });
+  }
+
+  // A reset link is a verification row whose value is the account id (its identifier is a digest
+  // of the token). No other verification Pilo uses holds a bare account id: emailed codes hold
+  // the code and its attempts, OAuth states a JSON document.
+  async revokePasswordResets(accountId: string): Promise<void> {
+    const context = await (await this.registry.current()).$context;
+    await context.adapter.deleteMany({
+      model: VERIFICATION_MODEL,
+      where: [{ field: VERIFICATION_VALUE_FIELD, value: accountId }],
     });
   }
 

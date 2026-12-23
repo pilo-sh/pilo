@@ -179,6 +179,14 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
     }
   }
 
+  async revokePasswordResets(accountId: string) {
+    for (const [token, reset] of this.resets) {
+      if (reset.accountId === accountId) {
+        this.resets.delete(token);
+      }
+    }
+  }
+
   async checkPassword(sessionToken: string, password: string) {
     const session = this.sessions.get(sessionToken);
     return session !== undefined && this.passwords.get(session.accountId) === password;
@@ -447,8 +455,21 @@ export class InMemoryIdentity implements Authenticator, AccountRepository {
       .map((state) => this.restore(state));
   }
 
-  async save(account: Account) {
-    this.accounts.set(account.id, account.toState());
+  // Each writes its own fields only, as the database does (#497).
+  async saveProfile(account: Account) {
+    const state = this.accounts.get(account.id);
+    if (state) {
+      const { firstName, avatarUrl, locale, updatedAt } = account.toState();
+      this.accounts.set(account.id, { ...state, firstName, avatarUrl, locale, updatedAt });
+    }
+  }
+
+  async saveStanding(account: Account) {
+    const state = this.accounts.get(account.id);
+    if (state) {
+      const { access, suspendedAt, updatedAt } = account.toState();
+      this.accounts.set(account.id, { ...state, access, suspendedAt, updatedAt });
+    }
   }
 
   async savePendingEmail(account: Account) {

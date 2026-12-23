@@ -187,7 +187,7 @@ export class PostgresAccountRepository implements AccountRepository {
     return rows.map(toAccount);
   }
 
-  async save(account: Account): Promise<void> {
+  async saveProfile(account: Account): Promise<void> {
     const state = account.toState();
     await this.db
       .update(authUsers)
@@ -195,10 +195,16 @@ export class PostgresAccountRepository implements AccountRepository {
         name: state.firstName,
         image: state.avatarUrl,
         locale: state.locale,
-        access: state.access,
-        suspendedAt: state.suspendedAt,
         updatedAt: state.updatedAt,
       })
+      .where(eq(authUsers.id, state.id));
+  }
+
+  async saveStanding(account: Account): Promise<void> {
+    const state = account.toState();
+    await this.db
+      .update(authUsers)
+      .set({ access: state.access, suspendedAt: state.suspendedAt, updatedAt: state.updatedAt })
       .where(eq(authUsers.id, state.id));
   }
 

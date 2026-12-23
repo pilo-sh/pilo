@@ -126,6 +126,9 @@ export interface Authenticator {
   revokeSessions(accountId: string): Promise<void>;
   // Ends the account's sessions but the one given: the person stays signed in where they act.
   revokeOtherSessions(accountId: string, keptSessionId: string): Promise<void>;
+  // Spends every password reset link sent to the account (#497): one sent before its address or
+  // its password changed resets nothing afterwards.
+  revokePasswordResets(accountId: string): Promise<void>;
   // Whether this is the password of the session's account; false without a password.
   checkPassword(sessionToken: string, password: string): Promise<boolean>;
   // Sets the new password when the current one is right; sessions are left as they are.
@@ -195,7 +198,11 @@ export interface AccountRepository {
   delete(accountId: string): Promise<void>;
   // Accounts newest first, for the admin (#216).
   list(criteria: AccountListCriteria): Promise<Account[]>;
-  save(account: Account): Promise<void>;
+  // Writes what the person changes about themselves (first name, photo, locale), and nothing
+  // else: a profile write never undoes an admin's change of access or suspension (#497).
+  saveProfile(account: Account): Promise<void>;
+  // Writes what an admin decides (access, suspension), and nothing else.
+  saveStanding(account: Account): Promise<void>;
   // Writes the address the account asks for, or none (#404), and nothing else.
   savePendingEmail(account: Account): Promise<void>;
   // Removes an account whose email was never verified (an abandoned sign-up).

@@ -43,12 +43,32 @@ describe('identity repositories', () => {
     account?.changeProfile({ firstName: 'Grace', avatarUrl: 'https://cdn.example.com/g.png' }, now);
     account?.changeAccess('WAITLIST', now);
     if (account) {
-      await accounts.save(account);
+      await accounts.saveProfile(account);
+      await accounts.saveStanding(account);
     }
     expect((await accounts.findById('usr_1'))?.toState()).toMatchObject({
       firstName: 'Grace',
       avatarUrl: 'https://cdn.example.com/g.png',
       access: 'WAITLIST',
+    });
+  });
+
+  it('never lets a profile write undo a suspension, nor a suspension undo a profile (#497)', async () => {
+    await insertUser('usr_1', 'ada@example.com', true);
+    // The person's request read the account before the admin suspended it.
+    const stale = await accounts.findById('usr_1');
+    const admin = await accounts.findById('usr_1');
+    admin?.suspend(now);
+    if (admin) {
+      await accounts.saveStanding(admin);
+    }
+    stale?.changeProfile({ firstName: 'Grace' }, now);
+    if (stale) {
+      await accounts.saveProfile(stale);
+    }
+    expect((await accounts.findById('usr_1'))?.toState()).toMatchObject({
+      firstName: 'Grace',
+      suspendedAt: now,
     });
   });
 

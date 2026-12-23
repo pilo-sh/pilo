@@ -16,7 +16,7 @@ export class ChangeAccountAccess {
       throw new AccountNotFoundError();
     }
     account.changeAccess(input.access, this.clock());
-    await this.accounts.save(account);
+    await this.accounts.saveStanding(account);
     return account;
   }
 }
