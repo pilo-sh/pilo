@@ -154,7 +154,8 @@
       "member_joined": "Une personne est devenue membre d’une organisation.",
       "member_role_changed": "Le rôle d’un membre a changé.",
       "member_removed": "Un membre a été retiré d’une organisation, ou l’a quittée.",
-      "organization_deleted": "Une organisation a été supprimée."
+      "organization_deleted": "Une organisation a été supprimée.",
+      "session_revoked": "Des sessions d'un compte se sont fermées : déconnexion, révocation, nouveaux identifiants ou par un admin."
     },
     "sheet": {
       "newTitle": "Ajouter un endpoint",

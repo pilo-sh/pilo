@@ -8,12 +8,14 @@ import { useIdentitySettings, useOAuthProviders } from './identity.queries';
 import { OidcProviders } from './OidcProviders';
 import { PasswordResetCard } from './PasswordResetCard';
 import { ProviderSheet } from './ProviderSheet';
+import { SessionLifetimesCard } from './SessionLifetimesCard';
 import { SignInMethods } from './SignInMethods';
 import { SignUpAccessCard } from './SignUpAccessCard';
 
 // How people create an account and sign in to the product: the sign-in methods first, then the
-// access new accounts get and the password reset page. `sheet` opens a provider's sheet over them: a new
-// one (`?type=` names its service) or the stored one of the address.
+// access new accounts get, the password reset page and how long sessions last. `sheet` opens a
+// provider's sheet over them: a new one (`?type=` names its service) or the stored one of the
+// address.
 export function SignInSettingsPage({ sheet }: { sheet?: 'new' | 'edit' }) {
   const { t } = useI18n();
   const editable = useCan('write');
@@ -58,6 +60,7 @@ export function SignInSettingsPage({ sheet }: { sheet?: 'new' | 'edit' }) {
             <div className="flex flex-col gap-4">
               <SignUpAccessCard settings={data} editable={editable} />
               <PasswordResetCard settings={data} editable={editable} />
+              <SessionLifetimesCard settings={data} editable={editable} />
             </div>
           )}
         </QueryState>
