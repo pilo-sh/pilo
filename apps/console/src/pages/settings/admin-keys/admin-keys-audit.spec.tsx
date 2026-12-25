@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBackends } from '@/testing/backends';
 import type { Backends, StubAdminKey, StubAuditEvent } from '@/testing/backends.types';
 import { openConsole } from '@/testing/console';
+import { scopesOf } from './admin-keys.rules';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -60,6 +61,7 @@ describe('admin keys', () => {
       'Usage and credits',
       'Early access and contact',
       'Emails',
+      'Webhooks',
       'Application data',
       'API keys',
       'Audit log',
@@ -153,5 +155,15 @@ describe('the audit log', () => {
     expect(within(sheet).getByText('req_aud_1')).toBeTruthy();
     expect(within(sheet).getByText('admin.catalog.write')).toBeTruthy();
     expect(within(sheet).getByText(/"productId": "prd_1"/)).toBeTruthy();
+  });
+});
+
+describe('the admin key areas (#505)', () => {
+  it('gives the webhooks scopes, the API accepts them on a key', () => {
+    expect(scopesOf({ webhooks: 'write' })).toEqual([
+      'admin.webhooks.read',
+      'admin.webhooks.manage',
+    ]);
+    expect(scopesOf({ webhooks: 'read' })).toEqual(['admin.webhooks.read']);
   });
 });

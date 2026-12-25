@@ -2592,6 +2592,7 @@
       "usage": "Usage and credits",
       "content": "Early access and contact",
       "email": "Emails",
+      "webhooks": "Webhooks",
       "data": "Application data",
       "apiKeys": "API keys",
       "audit": "Audit log"
