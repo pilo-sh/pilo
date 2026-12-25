@@ -16,6 +16,7 @@ export const ADMIN_KEY_SCOPE_AREAS: readonly AdminScopeArea[] = [
   { id: 'usage', read: 'admin.usage.read', write: 'admin.usage.manage' },
   { id: 'content', read: 'admin.content.read', write: 'admin.content.write' },
   { id: 'email', read: 'admin.email.read', write: 'admin.email.write' },
+  { id: 'webhooks', read: 'admin.webhooks.read', write: 'admin.webhooks.manage' },
   { id: 'data', read: 'admin.data.read', write: 'admin.data.write' },
   { id: 'apiKeys', read: 'admin.api-keys.read' },
   { id: 'audit', read: 'admin.audit.read' },
