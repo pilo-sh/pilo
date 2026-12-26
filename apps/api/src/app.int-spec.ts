@@ -11137,6 +11137,12 @@ describe('Pilo API', () => {
       const opened = await portal().expect(200);
       expect(opened.body).toEqual({ url: 'https://billing.stripe.test/p/session/1' });
       await portal().expect(200);
+      // The admin gets the same portal for the organization, with no session (#519).
+      const byAdmin = await http()
+        .post(`/v1/admin/billing/organizations/${z.organizationId}/portal`)
+        .set(admin)
+        .expect(200);
+      expect(byAdmin.body).toEqual({ url: 'https://billing.stripe.test/p/session/3' });
       // One configuration, reused: payment methods, invoices, details, cancellation at the end
       // of the period, and no plan change.
       expect(portalConfigurations).toHaveLength(1);
