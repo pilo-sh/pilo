@@ -54,6 +54,29 @@
         "past_due": "in the grace period",
         "ending": "cancel at period end",
         "endedRecently": "{count} in the last 30 days | {count} in the last 30 days"
+      },
+      "sheet": {
+        "title": "Subscription",
+        "lead": "Where it stands, and what is scheduled. Change it from its organization's page.",
+        "organization": "Organization",
+        "price": "Price",
+        "revision": "Product revision",
+        "started": "Started",
+        "period": "Current period",
+        "trialEnds": "Trial ends",
+        "renews": "Renews",
+        "graceEnds": "Grace period ends",
+        "canceled": "Canceled on",
+        "ends": "Ends",
+        "ended": "Ended",
+        "scheduled": "Scheduled",
+        "management": "Managed by",
+        "managed": {
+          "BILLING": "The payment provider",
+          "AUTONOMOUS": "The console"
+        },
+        "id": "Id",
+        "openOrganization": "Open the organization"
       }
     },
     "shown": "{count} shown | {count} shown",

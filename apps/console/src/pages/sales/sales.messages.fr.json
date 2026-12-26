@@ -54,6 +54,29 @@
         "past_due": "en période de grâce",
         "ending": "résiliés en fin de période",
         "endedRecently": "{count} sur les 30 derniers jours | {count} sur les 30 derniers jours"
+      },
+      "sheet": {
+        "title": "Abonnement",
+        "lead": "Où il en est, et ce qui est prévu. Modifiez-le depuis la page de son organisation.",
+        "organization": "Organisation",
+        "price": "Prix",
+        "revision": "Révision du produit",
+        "started": "Début",
+        "period": "Période en cours",
+        "trialEnds": "Fin de l'essai",
+        "renews": "Renouvellement",
+        "graceEnds": "Fin du délai de grâce",
+        "canceled": "Résilié le",
+        "ends": "Fin",
+        "ended": "Terminé le",
+        "scheduled": "Prévu",
+        "management": "Géré par",
+        "managed": {
+          "BILLING": "Le prestataire de paiement",
+          "AUTONOMOUS": "La console"
+        },
+        "id": "Id",
+        "openOrganization": "Ouvrir l'organisation"
       }
     },
     "shown": "{count} affiché | {count} affichés",
