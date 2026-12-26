@@ -7,6 +7,7 @@ import { SettingsCard } from '@/components/patterns/SettingsCard';
 import { useI18n } from '@/i18n/i18n';
 import { invalidFields } from '@/lib/errors';
 import { useCan } from '@/lib/roles';
+import { OneTimeInvoicesCard } from './OneTimeInvoicesCard';
 import { PaymentsLayout } from './PaymentsLayout';
 import {
   BILLING_URL_FIELDS,
@@ -17,7 +18,12 @@ import {
   REFUND_POLICIES,
 } from './payments.constants';
 import { billingProviderName, isBillingUrl, isGracePeriod } from './payments.helpers';
-import { useBillingProvider, useBillingSettings, useSaveBillingSettings } from './payments.queries';
+import {
+  useBillingProvider,
+  useBillingSettings,
+  useSaveBillingSettings,
+  useTaxSettings,
+} from './payments.queries';
 import type {
   BillingSettings,
   BillingUrlField,
@@ -27,11 +33,13 @@ import type {
 
 // The payments settings tab: where the provider sends customers back (no address, no checkout or
 // portal), how long a failed renewal keeps its rights, what a full refund does and when a
-// cancellation applies. Each card saves its own settings; the others keep their value.
+// cancellation applies, and the invoices of one-time purchases. Each card saves its own settings;
+// the others keep their value.
 export function BillingSettingsPage() {
   const { t } = useI18n();
   const settings = useBillingSettings();
   const provider = useBillingProvider();
+  const tax = useTaxSettings(Boolean(provider.data?.configured));
   const name = provider.data?.provider
     ? billingProviderName(provider.data.provider)
     : t('payments.settings.theProvider');
@@ -42,6 +50,11 @@ export function BillingSettingsPage() {
           <div className="flex flex-col gap-6">
             <ReturnsCard settings={read} provider={name} />
             <RenewalsCard settings={read} provider={name} />
+            <OneTimeInvoicesCard
+              settings={read}
+              provider={name}
+              merchantOfRecord={tax.data?.taxHandling === 'merchant_of_record'}
+            />
           </div>
         )}
       </QueryState>

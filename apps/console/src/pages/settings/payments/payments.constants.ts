@@ -4,6 +4,7 @@ import type { RouteName } from '@/app/routes.types';
 import type {
   BillingUrlField,
   CancellationTiming,
+  InvoiceIssuerField,
   PaymentConnectionStatus,
   PaymentPermissionAccess,
   PaymentTabId,
@@ -166,6 +167,23 @@ export const BILLING_URL_PLACEHOLDERS = {
 } as const;
 
 // A form the console refused before sending, worded as the API's own refusal.
+// The invoice issuer's fields, in the form's order, and the API's longest values (#509).
+export const INVOICE_ISSUER_FIELDS: readonly InvoiceIssuerField[] = [
+  'legalName',
+  'address',
+  'taxId',
+  'legalNotice',
+];
+export const INVOICE_ISSUER_REQUIRED: readonly InvoiceIssuerField[] = ['legalName', 'address'];
+export const INVOICE_ISSUER_MAX_LENGTHS: Readonly<Record<InvoiceIssuerField, number>> = {
+  legalName: 200,
+  address: 500,
+  taxId: 50,
+  legalNotice: 2000,
+};
+// The fields typed over several lines.
+export const INVOICE_ISSUER_MULTILINE: readonly InvoiceIssuerField[] = ['address', 'legalNotice'];
+
 export const INVALID_FORM = new ApiError({ status: 400, code: 'INVALID_REQUEST', fields: [] });
 
 // Importing from the provider's catalog (docs/BILLING.md § 5.14): products read per page (each

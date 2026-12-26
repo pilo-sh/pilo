@@ -1028,6 +1028,31 @@
           "IMMEDIATE": "Immédiatement"
         }
       },
+      "invoices": {
+        "title": "Factures des achats ponctuels",
+        "lead": "{provider} émet une facture pour chaque achat ponctuel payé, visible dans le portail client.",
+        "switch": "Facturer les achats ponctuels",
+        "switchHint": "{provider} applique à ces factures ses tarifs Invoicing.",
+        "merchantOfRecord": "{provider} vend en tant que marchand officiel : il émet ses propres factures, ce réglage n'a donc aucun effet.",
+        "issuer": "Émetteur",
+        "issuerLead": "Imprimé ligne par ligne en pied de chaque facture. Obligatoire pour activer les factures.",
+        "fields": {
+          "legalName": "Raison sociale",
+          "address": "Adresse",
+          "taxId": "Numéro de TVA",
+          "legalNotice": "Mentions légales"
+        },
+        "hints": {
+          "legalName": "Le nom de l'entreprise, tel qu'enregistré.",
+          "address": "Sur plusieurs lignes, telle qu'elle doit être imprimée.",
+          "taxId": "Imprimé tel quel, par exemple TVA FR12345678901.",
+          "legalNotice": "Texte libre : SIREN, capital social…"
+        },
+        "optional": " (facultatif)",
+        "required": "Obligatoire pour émettre des factures.",
+        "tooLong": "{max} caractères au plus.",
+        "emails": "{provider} n'envoie la facture par e-mail que si « Paiements réussis » est activé dans les réglages des e-mails clients de votre compte {provider}. Sinon, la facture reste visible dans le portail client."
+      },
       "save": "Enregistrer",
       "saved": "Enregistré."
     },

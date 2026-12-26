@@ -4,6 +4,9 @@ import type { ConsoleLocale } from '@/i18n/i18n.types';
 import {
   BILLING_PROVIDER_NAMES,
   EXTERNAL_PRICE_ID_MAX_LENGTH,
+  INVOICE_ISSUER_FIELDS,
+  INVOICE_ISSUER_MAX_LENGTHS,
+  INVOICE_ISSUER_REQUIRED,
   MAX_GRACE_PERIOD_DAYS,
   PAYMENT_BASE_URL_MAX_LENGTH,
   PAYMENT_PERMISSION_ACCESS,
@@ -17,6 +20,9 @@ import type {
   CatalogPrice,
   ProviderCatalogPrice,
   ConnectForm,
+  InvoiceIssuer,
+  InvoiceIssuerField,
+  InvoiceIssuerForm,
   PaymentUsage,
   PriceMapping,
   PriceRow,
@@ -182,4 +188,40 @@ export function providerPriceLabel(
   return price.intervalCount > 1
     ? t(`payments.prices.every.${price.interval}`, { amount, count: price.intervalCount })
     : t(`payments.prices.per.${price.interval}`, { amount });
+}
+
+export function invoiceIssuerForm(issuer: InvoiceIssuer | null): InvoiceIssuerForm {
+  return {
+    legalName: issuer?.legalName ?? '',
+    address: issuer?.address ?? '',
+    taxId: issuer?.taxId ?? '',
+    legalNotice: issuer?.legalNotice ?? '',
+  };
+}
+
+// The issuer to send: none when every field is empty, else trimmed with empty optional fields
+// as null (the API trims the same way).
+export function invoiceIssuerOf(form: InvoiceIssuerForm): InvoiceIssuer | null {
+  const value = (field: InvoiceIssuerField) => form[field].trim();
+  if (INVOICE_ISSUER_FIELDS.every((field) => value(field) === '')) return null;
+  return {
+    legalName: value('legalName'),
+    address: value('address'),
+    taxId: value('taxId') || null,
+    legalNotice: value('legalNotice') || null,
+  };
+}
+
+// The issuer fields the API would refuse: a required one left empty while invoices are on or the
+// issuer is started, or one past its length.
+export function invoiceIssuerProblems(
+  form: InvoiceIssuerForm,
+  invoicesOn: boolean,
+): InvoiceIssuerField[] {
+  const issuer = invoiceIssuerOf(form);
+  return INVOICE_ISSUER_FIELDS.filter((field) => {
+    const value = form[field].trim();
+    if (value.length > INVOICE_ISSUER_MAX_LENGTHS[field]) return true;
+    return (invoicesOn || issuer !== null) && INVOICE_ISSUER_REQUIRED.includes(field) && !value;
+  });
 }
