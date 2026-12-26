@@ -1028,6 +1028,31 @@
           "IMMEDIATE": "Immediately"
         }
       },
+      "invoices": {
+        "title": "Invoices for one-time purchases",
+        "lead": "{provider} issues an invoice for each paid one-time purchase, shown in the customer portal.",
+        "switch": "Invoice one-time purchases",
+        "switchHint": "{provider} bills these invoices at its Invoicing rates.",
+        "merchantOfRecord": "{provider} sells as merchant of record: it issues its own invoices, so this setting has no effect.",
+        "issuer": "Issuer",
+        "issuerLead": "Printed one per line at the foot of each invoice. Required to turn invoices on.",
+        "fields": {
+          "legalName": "Legal name",
+          "address": "Address",
+          "taxId": "Tax ID",
+          "legalNotice": "Legal notice"
+        },
+        "hints": {
+          "legalName": "The company name, as registered.",
+          "address": "Over several lines, as it should be printed.",
+          "taxId": "Printed as written, for example TVA FR12345678901.",
+          "legalNotice": "Free text: registration number, share capital…"
+        },
+        "optional": " (optional)",
+        "required": "Required to issue invoices.",
+        "tooLong": "At most {max} characters.",
+        "emails": "{provider} emails the invoice only if « Successful payments » is on in your {provider} account's customer email settings. Without it, the invoice still shows in the customer portal."
+      },
       "save": "Save",
       "saved": "Saved."
     },

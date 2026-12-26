@@ -192,8 +192,22 @@ export interface BillingSettings {
   gracePeriodDays: number;
   refundPolicy: RefundPolicy;
   cancellationTiming: CancellationTiming;
+  // A paid one-time checkout gets an invoice from the provider (#509); it needs an issuer.
+  oneTimePurchaseInvoices: boolean;
+  invoiceIssuer: InvoiceIssuer | null;
   updatedAt: string | null;
 }
+
+// Who the invoices name as seller, printed one per line at their foot.
+export interface InvoiceIssuer {
+  legalName: string;
+  address: string;
+  taxId: string | null;
+  legalNotice: string | null;
+}
+export type InvoiceIssuerField = keyof InvoiceIssuer;
+// The issuer as typed: empty optional fields are sent as null.
+export type InvoiceIssuerForm = Record<InvoiceIssuerField, string>;
 // PUT /v1/admin/billing/settings: settings left out keep their value.
 export type BillingSettingsInput = Partial<Omit<BillingSettings, 'updatedAt'>>;
 export type BillingUrlField =
