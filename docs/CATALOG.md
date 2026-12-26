@@ -221,6 +221,7 @@ Subscription
 POST   /v1/admin/organizations/{id}/subscriptions   { productKey, priceId, quantity? }
 PATCH  /v1/admin/subscriptions/{id}                 { productKey?, priceId?, quantity?, effective? }
 POST   /v1/admin/subscriptions/{id}/cancel          { effective: "IMMEDIATE" | "END_OF_PERIOD" }
+POST   /v1/admin/subscriptions/{id}/resume          annule une fin END_OF_PERIOD avant son terme (#520)
 GET    /v1/admin/organizations/{id}/commerce        droits, abonnements (avec MRR et prestataire), achats, allocations en cours
 GET    /v1/admin/sales/subscriptions                tous les abonnements de l'instance (liste Ventes)
 GET    /v1/admin/sales/purchases                    tous les achats de l'instance (liste Ventes)

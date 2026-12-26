@@ -207,7 +207,10 @@ grâce expirée                  → relire le prestataire : récupéré ou term
 
 ```text
 POST /v1/organizations/{organizationId}/billing/subscriptions/{subscriptionId}/cancel { atPeriodEnd? }   → 202
+POST /v1/organizations/{organizationId}/billing/subscriptions/{subscriptionId}/resume                   → 202
 ```
+
+- **Reprise (#520)** : une résiliation en fin de période se défait tant que la période court. Même chemin, prestataire d'abord (`cancel_at_period_end: false`), puis le worker relit ; `400` si l'abonnement n'est pas en fin programmée ou s'il est terminé. La reprise depuis le portail suit la convergence. Dans les deux cas, `subscription.resumed` part. Le journal de revenus garde l'entrée `SUBSCRIPTION_CANCELED` de la demande : le compteur « annulations » des analytics compte les demandes, pas les départs (le churn reste `SUBSCRIPTION_ENDED`).
 
 - Demandée par un membre ayant `billing.manage` (ou depuis le portail du prestataire, D5). Billing la demande **d'abord** au prestataire, à la fin de la période payée par défaut (`cancellationTiming`, ou `atPeriodEnd` explicite), puis le worker relit son état.
 - `202` : acceptée, pas encore effective. Les droits restent jusqu'à ce que le prestataire confirme la fin ; alors billing passe `ENDED` (`USER_CANCELLED`) et le catalogue termine son abonnement.
