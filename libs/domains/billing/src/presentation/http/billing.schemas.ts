@@ -27,6 +27,7 @@ import {
   REFUND_POLICIES,
   SECRET_MAX_LENGTH,
   URL_TEMPLATE_MAX_LENGTH,
+  INVOICE_ISSUER_MAX_LENGTHS,
   WEBHOOK_EVENT_KINDS,
   BILLING_SUBSCRIPTION_STATUSES,
   PLAN_CHANGE_TIMINGS,
@@ -100,6 +101,38 @@ export const configureProviderSchema = z.strictObject({
 const urlTemplate = (description: string) =>
   z.string().max(URL_TEMPLATE_MAX_LENGTH).nullable().optional().meta({ description });
 
+const ONE_TIME_PURCHASE_INVOICES_DESCRIPTION =
+  'Whether a paid one-time checkout gets an invoice from the provider, which the customer portal then lists. Needs `invoiceIssuer`. Never with `merchant_of_record`: the provider is the seller and issues its own. Stripe bills these invoices at its Invoicing rates.';
+
+const invoiceIssuerSchema = z
+  .strictObject({
+    legalName: z.string().max(INVOICE_ISSUER_MAX_LENGTHS.legalName).meta({
+      example: 'Example SAS',
+    }),
+    address: z.string().max(INVOICE_ISSUER_MAX_LENGTHS.address).meta({
+      description: 'Several lines allowed.',
+      example: '1 rue de la Paix\n75002 Paris, France',
+    }),
+    taxId: z.string().max(INVOICE_ISSUER_MAX_LENGTHS.taxId).nullable().default(null).meta({
+      description: 'Printed as written, for example with its label.',
+      example: 'VAT FR12345678901',
+    }),
+    legalNotice: z
+      .string()
+      .max(INVOICE_ISSUER_MAX_LENGTHS.legalNotice)
+      .nullable()
+      .default(null)
+      .meta({
+        description: 'Free text: registration number, share capital, legal mentions.',
+        example: 'SAS au capital de 1 000 €, RCS Paris 123 456 789',
+      }),
+  })
+  .meta({
+    id: 'InvoiceIssuer',
+    description:
+      'The seller, printed in this order at the foot of the invoices of one-time purchases. The provider prints its account’s own name and address as well.',
+  });
+
 export const billingSettingsSchema = z.strictObject({
   successUrlTemplate: urlTemplate(
     'Where the customer returns after paying; `{checkoutId}` is replaced.',
@@ -118,6 +151,10 @@ export const billingSettingsSchema = z.strictObject({
   }),
   refundPolicy: z.enum(REFUND_POLICIES).optional(),
   cancellationTiming: z.enum(CANCELLATION_TIMINGS).optional(),
+  oneTimePurchaseInvoices: z.boolean().optional().meta({
+    description: ONE_TIME_PURCHASE_INVOICES_DESCRIPTION,
+  }),
+  invoiceIssuer: invoiceIssuerSchema.nullable().optional(),
 });
 
 export const putPriceMappingSchema = z.strictObject({
@@ -218,6 +255,17 @@ export const billingSettingsResponseSchema = z.object({
   gracePeriodDays: z.number().int(),
   refundPolicy: z.enum(REFUND_POLICIES),
   cancellationTiming: z.enum(CANCELLATION_TIMINGS),
+  oneTimePurchaseInvoices: z
+    .boolean()
+    .meta({ description: ONE_TIME_PURCHASE_INVOICES_DESCRIPTION }),
+  invoiceIssuer: z
+    .object({
+      legalName: z.string(),
+      address: z.string(),
+      taxId: z.string().nullable(),
+      legalNotice: z.string().nullable(),
+    })
+    .nullable(),
   updatedAt: z.iso.datetime().nullable(),
 });
 

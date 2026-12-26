@@ -1,11 +1,12 @@
 import {
   CANCELLATION_TIMINGS,
   DEFAULT_GRACE_PERIOD_DAYS,
+  INVOICE_ISSUER_MAX_LENGTHS,
   MAX_GRACE_PERIOD_DAYS,
   CHECKOUT_LINK_TOKEN_PLACEHOLDER,
   REFUND_POLICIES,
 } from './billing.constants.js';
-import type { BillingSettingsInput, BillingSettingsState } from './billing.types.js';
+import type { BillingSettingsInput, BillingSettingsState, InvoiceIssuer } from './billing.types.js';
 import { BillingInvalidError } from './errors.js';
 import { assertUrlTemplate } from './url-template.js';
 
@@ -24,6 +25,8 @@ export class BillingSettings {
       gracePeriodDays: DEFAULT_GRACE_PERIOD_DAYS,
       refundPolicy: 'FULL_REFUND_REFUNDS_PURCHASE',
       cancellationTiming: 'END_OF_PERIOD',
+      oneTimePurchaseInvoices: false,
+      invoiceIssuer: null,
       updatedAt: null,
     });
   }
@@ -62,12 +65,42 @@ export class BillingSettings {
     }
     assertOneOf('refundPolicy', next.refundPolicy, REFUND_POLICIES);
     assertOneOf('cancellationTiming', next.cancellationTiming, CANCELLATION_TIMINGS);
+    if (next.invoiceIssuer !== null) {
+      next.invoiceIssuer = invoiceIssuer(next.invoiceIssuer);
+    }
+    if (next.oneTimePurchaseInvoices && next.invoiceIssuer === null) {
+      throw new BillingInvalidError('oneTimePurchaseInvoices needs invoiceIssuer');
+    }
     this.state = next;
   }
 
   toState(): BillingSettingsState {
     return { ...this.state };
   }
+}
+
+// The issuer trimmed, its required fields filled and every field within its length; an empty
+// optional field is none.
+function invoiceIssuer(issuer: InvoiceIssuer): InvoiceIssuer {
+  const trimmed = {
+    legalName: issuer.legalName.trim(),
+    address: issuer.address.trim(),
+    taxId: issuer.taxId?.trim() || null,
+    legalNotice: issuer.legalNotice?.trim() || null,
+  };
+  for (const field of ['legalName', 'address'] as const) {
+    if (trimmed[field] === '') {
+      throw new BillingInvalidError(`invoiceIssuer.${field} is required`);
+    }
+  }
+  for (const field of ['legalName', 'address', 'taxId', 'legalNotice'] as const) {
+    if ((trimmed[field]?.length ?? 0) > INVOICE_ISSUER_MAX_LENGTHS[field]) {
+      throw new BillingInvalidError(
+        `invoiceIssuer.${field} is at most ${INVOICE_ISSUER_MAX_LENGTHS[field]} characters`,
+      );
+    }
+  }
+  return trimmed;
 }
 
 function assertOneOf(field: string, value: string, allowed: readonly string[]): void {

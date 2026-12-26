@@ -254,6 +254,7 @@ async function setup() {
       clock,
     }),
     sales,
+    settings: new UpdateBillingSettings(settings, clock),
     paid: (sessionId: string) => syncCheckout.execute(event(sessionId, 'CHECKOUT_UPDATED')),
     renewed: (subscriptionId: string) =>
       syncSubscription.fromEvent(event(subscriptionId, 'SUBSCRIPTION_UPDATED')),
@@ -977,6 +978,45 @@ async function selling(
   await context.publish.all({});
   return context;
 }
+
+describe('invoices of one-time purchases (#509)', () => {
+  const issuer = {
+    legalName: 'Example SAS',
+    address: '1 rue de la Paix, 75002 Paris',
+    taxId: 'TVA FR12345678901',
+    legalNotice: null,
+  };
+
+  it.each([
+    ['none', null],
+    ['provider_tax', 'exclusive'],
+  ] as const)(
+    'asks one with the seller for a one-time sale under %s, never for a subscription',
+    async (handling, prices) => {
+      const context = await selling(handling, prices);
+      await context.settings.execute({ oneTimePurchaseInvoices: true, invoiceIssuer: issuer });
+      await context.checkout.execute({ ...buy, priceId: 'prc_monthly' });
+      await context.checkout.execute({ ...buy, priceId: 'prc_pack' });
+      expect(context.world.checkoutRequests.map(({ mode, invoice }) => [mode, invoice])).toEqual([
+        ['subscription', null],
+        ['payment', issuer],
+      ]);
+    },
+  );
+
+  it('asks none while they are off, nor of a merchant of record', async () => {
+    const off = await selling('none');
+    await off.settings.execute({ invoiceIssuer: issuer });
+    await off.checkout.execute({ ...buy, priceId: 'prc_pack' });
+    const merchant = await selling('merchant_of_record', 'inclusive');
+    await merchant.settings.execute({ oneTimePurchaseInvoices: true, invoiceIssuer: issuer });
+    await merchant.checkout.execute({ ...buy, priceId: 'prc_pack' });
+    expect([off, merchant].map((context) => context.world.checkoutRequests[0]?.invoice)).toEqual([
+      null,
+      null,
+    ]);
+  });
+});
 
 describe('checkouts under each tax handling (#437)', () => {
   it.each([

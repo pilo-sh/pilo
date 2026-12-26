@@ -70,6 +70,12 @@ BillingSettings            (politiques de l'instance)
 - gracePeriodDays          jours de grâce après un renouvellement échoué ; ensuite l'abonnement payé se termine
 - refundPolicy             FULL_REFUND_REFUNDS_PURCHASE | RECORD_ONLY
 - cancellationTiming       END_OF_PERIOD | IMMEDIATE      (par défaut END_OF_PERIOD)
+- oneTimePurchaseInvoices  un achat unique payé reçoit une facture du prestataire, listée par le portail client
+                           (false par défaut : Stripe facture ces factures au tarif Invoicing). Exige invoiceIssuer.
+                           Jamais en merchant_of_record : le prestataire est le vendeur et émet les siennes (#509)
+- invoiceIssuer            le vendeur imprimé en pied de ces factures, une ligne chacun : legalName, address,
+                           taxId (imprimé tel quel, avec son libellé), legalNotice (SIREN, capital, mentions…) ;
+                           Stripe y imprime aussi le nom et l'adresse publics du compte
 
 BillingCustomer            (un client final du SaaS : une par organisation qui a payé ou commencé à payer)
 - id (bcu_), organization_id, provider_configuration_id, external_customer_id, email de facturation

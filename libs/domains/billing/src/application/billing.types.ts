@@ -48,6 +48,7 @@ import type {
   PublicationOutcome,
   SaleTax,
   TaxHandling,
+  InvoiceIssuer,
 } from '../domain/billing.types.js';
 import type { ANALYTICS_PERIODS } from './billing.constants.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
@@ -406,6 +407,9 @@ export interface ProviderCheckoutRequest {
   successUrl: string;
   cancelUrl: string;
   tax: TaxHandling;
+  // One-time checkouts only: ask for an invoice once paid, issued with these details (#509);
+  // null: none.
+  invoice: InvoiceIssuer | null;
 }
 
 export interface ProviderCatalogPage {

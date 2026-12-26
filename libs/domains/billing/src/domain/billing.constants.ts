@@ -69,6 +69,14 @@ export const CANCELLATION_TIMINGS = ['END_OF_PERIOD', 'IMMEDIATE'] as const;
 export const DEFAULT_GRACE_PERIOD_DAYS = 7;
 export const MAX_GRACE_PERIOD_DAYS = 60;
 export const URL_TEMPLATE_MAX_LENGTH = 500;
+// The seller's details printed on the invoices of one-time purchases (#509), at most this long
+// each: together they stay well under the provider's footer limit.
+export const INVOICE_ISSUER_MAX_LENGTHS = {
+  legalName: 200,
+  address: 500,
+  taxId: 50,
+  legalNotice: 2000,
+} as const;
 // Replaced by the checkout id in the return URLs.
 export const CHECKOUT_ID_PLACEHOLDER = '{checkoutId}';
 export const ORGANIZATION_ID_PLACEHOLDER = '{organizationId}';
