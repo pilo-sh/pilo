@@ -146,6 +146,7 @@
       "subscription_renewed": "A subscription renewed for a new period.",
       "subscription_past_due": "A renewal payment failed; the subscription is past due.",
       "subscription_canceled": "A cancellation was requested; it may run until its period ends.",
+      "subscription_resumed": "A cancellation was withdrawn: the subscription renews again.",
       "subscription_ended": "A subscription actually ended.",
       "subscription_changed": "A subscription moved to another product or price.",
       "purchase_completed": "A one-time purchase was paid.",

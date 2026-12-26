@@ -101,3 +101,63 @@ describe('renaming an organization (#521)', () => {
     expect(within(menu).queryByRole('menuitem', { name: 'Rename' })).toBeNull();
   });
 });
+
+describe('resuming a subscription (#520)', () => {
+  it('withdraws the cancellation of a subscription the console manages', async () => {
+    const backends = withTeam();
+    const canceled = {
+      id: 'sub_pro',
+      organizationId: 'org_acme',
+      product: { key: 'pro', name: 'Pro', kind: 'plan' },
+      revision: 1,
+      price: {
+        id: 'price_pro',
+        market: null,
+        type: 'recurring',
+        amount: 1900,
+        currency: 'EUR',
+        interval: 'month',
+        intervalCount: 1,
+        active: true,
+        createdAt: '2026-11-01T00:00:00.000Z',
+      },
+      quantity: 1,
+      status: 'canceled',
+      management: 'AUTONOMOUS',
+      startedAt: '2026-11-01T00:00:00.000Z',
+      currentPeriod: { start: '2026-12-01T00:00:00.000Z', end: '2027-01-01T00:00:00.000Z' },
+      pendingChange: null,
+      canceledAt: '2026-12-15T00:00:00.000Z',
+      endsAt: '2027-01-01T00:00:00.000Z',
+      mrr: null,
+      provider: null,
+      trialEndsAt: null,
+      discount: null,
+    };
+    backends.fail(
+      'GET /v1/admin/organizations/org_acme/commerce',
+      {
+        status: 200,
+        body: {
+          entitlements: {},
+          primaryProduct: null,
+          subscriptions: [canceled],
+          purchases: [],
+          allocations: [],
+        },
+      },
+      10,
+    );
+    const route = 'POST /v1/admin/subscriptions/sub_pro/resume';
+    backends.fail(route, {
+      status: 200,
+      body: { ...canceled, status: 'active', canceledAt: null, endsAt: null },
+    });
+    const view = await openConsole('/default/customers/organizations/org_acme', backends);
+    await view.user.click(await screen.findByRole('button', { name: 'Actions for Pro' }));
+    await view.user.click(await screen.findByRole('menuitem', { name: 'Resume' }));
+    const ask = await screen.findByRole('alertdialog', { name: 'Resume Pro?' });
+    await view.user.click(within(ask).getByRole('button', { name: 'Resume subscription' }));
+    await vi.waitFor(() => expect(backends.callsTo(route)).toHaveLength(1));
+  });
+});

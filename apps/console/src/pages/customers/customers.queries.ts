@@ -454,3 +454,13 @@ export function useRenameOrganization(organizationId: string) {
     },
   });
 }
+
+// Withdraws the cancellation of a subscription set to end (#520): it renews again.
+export function useResumeSubscription() {
+  const refresh = useCommerceRefresh();
+  return useMutation({
+    mutationFn: (id: string) =>
+      post<CustomerSubscription>(`${CUSTOMERS_API.subscriptions}/${encodeURIComponent(id)}/resume`),
+    onSuccess: (subscription) => refresh(subscription.organizationId),
+  });
+}

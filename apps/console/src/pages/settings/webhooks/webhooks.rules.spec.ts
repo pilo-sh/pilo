@@ -9,6 +9,7 @@ const EVENT_TYPES = [
   'subscription.renewed',
   'subscription.past_due',
   'subscription.canceled',
+  'subscription.resumed',
   'subscription.ended',
   'subscription.changed',
   'purchase.completed',
@@ -24,7 +25,7 @@ const EVENT_TYPES = [
 describe('webhook event types', () => {
   it('groups them by family, in the order the API gives', () => {
     expect(groupEventTypes(EVENT_TYPES).map((group) => [group.id, group.types.length])).toEqual([
-      ['subscription', 6],
+      ['subscription', 7],
       ['purchase', 2],
       ['checkout', 1],
       ['member', 3],

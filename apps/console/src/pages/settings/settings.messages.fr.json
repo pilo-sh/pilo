@@ -146,6 +146,7 @@
       "subscription_renewed": "Un abonnement a été renouvelé pour une nouvelle période.",
       "subscription_past_due": "Le paiement d’un renouvellement a échoué : l’abonnement est impayé.",
       "subscription_canceled": "Une résiliation a été demandée ; l’abonnement peut courir jusqu’à la fin de sa période.",
+      "subscription_resumed": "Une résiliation a été retirée : l’abonnement se renouvelle de nouveau.",
       "subscription_ended": "Un abonnement a réellement pris fin.",
       "subscription_changed": "Un abonnement est passé à une autre offre ou un autre prix.",
       "purchase_completed": "Un achat ponctuel a été payé.",

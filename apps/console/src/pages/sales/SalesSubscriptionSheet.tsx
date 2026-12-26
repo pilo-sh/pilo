@@ -155,6 +155,11 @@ export function SalesSubscriptionSheet({
             </SheetHeader>
             <div className="flex-1 overflow-y-auto px-4 py-5">
               <DetailsList title={t('sales.subscriptions.sheet.title')} items={items} />
+              {one.status === 'ending' && one.management === 'BILLING' && (
+                <p className="mt-4 text-sm text-foreground-secondary">
+                  {t('sales.subscriptions.sheet.resumeByPortal')}
+                </p>
+              )}
             </div>
             <SheetFooter className="border-t border-border">
               <Button variant="outline" asChild>

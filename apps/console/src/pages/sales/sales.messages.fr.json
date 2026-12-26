@@ -76,7 +76,8 @@
           "AUTONOMOUS": "La console"
         },
         "id": "Id",
-        "openOrganization": "Ouvrir l'organisation"
+        "openOrganization": "Ouvrir l'organisation",
+        "resumeByPortal": "Le prestataire de paiement le facture : pour le reprendre, l’organisation passe par son portail client. Envoyez-lui le lien depuis sa page, dans le menu « … »."
       }
     },
     "shown": "{count} affiché | {count} affichés",

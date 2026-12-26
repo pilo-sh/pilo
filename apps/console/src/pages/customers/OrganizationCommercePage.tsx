@@ -1,6 +1,16 @@
 import { Button } from '@shadcnstack/react/components/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@shadcnstack/react/components/tooltip';
-import { Coins, KeyRound, PenLine, Plus, Repeat, ShoppingBag, Undo2, XCircle } from 'lucide-react';
+import {
+  Coins,
+  KeyRound,
+  PenLine,
+  Plus,
+  Repeat,
+  RotateCcw,
+  ShoppingBag,
+  Undo2,
+  XCircle,
+} from 'lucide-react';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { BrandMark } from '@/components/patterns/BrandMark';
@@ -13,6 +23,7 @@ import { useI18n } from '@/i18n/i18n';
 import { formatDate, formatNumber } from '@/lib/format';
 import { useCan } from '@/lib/roles';
 import { CancelSubscriptionDialog } from './CancelSubscriptionDialog';
+import { ResumeSubscriptionDialog } from './ResumeSubscriptionDialog';
 import { CommerceSheet } from './CommerceSheet';
 import { OrganizationFrame } from './OrganizationFrame';
 import { RefundPurchaseDialog } from './RefundPurchaseDialog';
@@ -22,6 +33,7 @@ import { SectionTable } from './SectionTable';
 import { PURCHASE_STATUS_TONES, SUBSCRIPTION_STATE_TONES } from './customers.constants';
 import {
   cancellable,
+  resumable,
   entitlementValue,
   isNotFound,
   productName,
@@ -100,6 +112,7 @@ function CommerceContent({
   const { t, locale } = useI18n();
   const canWrite = useCan('write');
   const [canceling, setCanceling] = useState<CustomerSubscription>();
+  const [resuming, setResuming] = useState<CustomerSubscription>();
   const [refunding, setRefunding] = useState<CustomerPurchase>();
 
   const entitlements = Object.entries(commerce.entitlements)
@@ -196,6 +209,16 @@ function CommerceContent({
                         label: t('organizationCommerce.change.action'),
                         icon: PenLine,
                         onSelect: () => onSheet({ mode: 'change', subscription: one }),
+                      },
+                    ]
+                  : []),
+                ...(resumable(one)
+                  ? [
+                      {
+                        id: 'resume',
+                        label: t('organizationCommerce.resume.action'),
+                        icon: RotateCcw,
+                        onSelect: () => setResuming(one),
                       },
                     ]
                   : []),
@@ -422,6 +445,7 @@ function CommerceContent({
       </Section>
 
       <CancelSubscriptionDialog subscription={canceling} onClose={() => setCanceling(undefined)} />
+      <ResumeSubscriptionDialog subscription={resuming} onClose={() => setResuming(undefined)} />
       <RefundPurchaseDialog purchase={refunding} onClose={() => setRefunding(undefined)} />
     </>
   );

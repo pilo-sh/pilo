@@ -94,6 +94,7 @@ export const ACTIVITY_TONES: Readonly<Record<string, StatusTone>> = {
   'subscription.changed': 'info',
   'subscription.past_due': 'warning',
   'subscription.canceled': 'warning',
+  'subscription.resumed': 'success',
   'subscription.ended': 'neutral',
   'purchase.completed': 'success',
   'purchase.refunded': 'warning',
