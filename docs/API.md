@@ -319,6 +319,7 @@ GET    /v1/organization-logos/{logoId}             an uploaded logo, public
 - An uploaded logo's `logoUrl` is a path of the API (`/v1/organization-logos/olg_…`): Pilo knows no address of its own, so resolve it against the API's base URL. It needs no credential, is cached for good and changes at each upload; the previous one, a removed logo and a deleted organization's logo answer `404 LOGO_NOT_FOUND`.
 - An address set with `PATCH` replaces an uploaded image, and an upload replaces an address. Pilo never fetches the address: it must be `https`, 2048 characters at most.
 - The admin API does the same with `PUT`/`DELETE /v1/admin/organizations/{organizationId}/logo` (`admin.organizations.write`, `204`).
+- The admin renames an organization or sets its logo address with `PATCH /v1/admin/organizations/{id}` (`admin.organizations.write`, #521): the body and rules of `PATCH /v1/organizations/{organizationId}`, answered as `GET /v1/admin/organizations/{id}`.
 
 **Accepting an invitation** (`users.act`, the invited person's session). Two routes, one effect: the membership, the activity entry and the `member.joined` event.
 

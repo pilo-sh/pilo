@@ -25,6 +25,7 @@ import {
   ApiQueryParams,
 } from '@pilo/http';
 import { CreateRole } from '../../application/create-role.js';
+import { AdminUpdateOrganization } from '../../application/rename-organization.js';
 import { AdminDeleteOrganization } from '../../application/delete-organization.js';
 import { DeleteRole } from '../../application/delete-role.js';
 import { GetAdminOrganization } from '../../application/get-admin-organization.js';
@@ -81,6 +82,8 @@ import {
   UPDATE_ROLE_OPENAPI,
   updateRoleSchema,
   LOGO_UPLOAD_OPENAPI,
+  UPDATE_ORGANIZATION_OPENAPI,
+  updateOrganizationBodySchema,
 } from './organizations.schemas.js';
 import type {
   AccountOrganizationsResponse,
@@ -98,6 +101,7 @@ import type {
   RoleListQuery,
   AdminRoleListResponse,
   RoleResponse,
+  UpdateOrganizationBody,
   UpdateRoleBody,
 } from './organizations.types.js';
 
@@ -108,6 +112,7 @@ export class OrganizationsAdminController {
   constructor(
     @Inject(AdminChangeOrganizationLogo) private readonly changeLogo: AdminChangeOrganizationLogo,
     @Inject(AdminDeleteOrganization) private readonly deleteOrganization: AdminDeleteOrganization,
+    @Inject(AdminUpdateOrganization) private readonly updateOrganization: AdminUpdateOrganization,
     @Inject(CreateRole) private readonly createRole: CreateRole,
     @Inject(ListAdminRoles) private readonly listRoles: ListAdminRoles,
     @Inject(UpdateRole) private readonly updateRole: UpdateRole,
@@ -272,6 +277,30 @@ export class OrganizationsAdminController {
   async organization(@Param('id') id: string): Promise<AdminOrganizationDetailResponse> {
     assertOrganizationId(id);
     try {
+      return toAdminOrganizationDetailResponse(await this.getOrganization.execute(id));
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Patch('organizations/:id')
+  @AdminScope(ADMIN_AREAS.organizations.write)
+  @ApiOperation({
+    summary: 'Rename an organization, or set its logo address',
+    description:
+      'The same change as a member’s with organization.update (`PATCH /v1/organizations/{organizationId}`): `name`, `logoUrl` or both. A PERSONAL organization has no name (`ORGANIZATION_CONVERSION_REQUIRED`). Answers the organization as `GET /v1/admin/organizations/{id}` does.',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiBody({ schema: UPDATE_ORGANIZATION_OPENAPI })
+  @ApiResponse({ status: 200, schema: ADMIN_ORGANIZATION_DETAIL_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404, 409)
+  async updateOrganizationById(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(updateOrganizationBodySchema)) body: UpdateOrganizationBody,
+  ): Promise<AdminOrganizationDetailResponse> {
+    assertOrganizationId(id);
+    try {
+      await this.updateOrganization.execute({ organizationId: id, ...body });
       return toAdminOrganizationDetailResponse(await this.getOrganization.execute(id));
     } catch (error) {
       throw toOrganizationsHttpError(error);
