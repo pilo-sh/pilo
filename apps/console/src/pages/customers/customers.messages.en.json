@@ -162,7 +162,9 @@
       "menu": {
         "credits": "Offer credits",
         "copyId": "Copy organization ID",
-        "email": "Email the owner"
+        "email": "Email the owner",
+        "portal": "Customer portal link",
+        "rename": "Rename"
       },
       "delete": {
         "action": "Delete organization",
@@ -171,6 +173,23 @@
         "kept": "Its data and payment history are kept. A running paid subscription must end first.",
         "type": "Type {name} to confirm",
         "confirm": "Delete organization"
+      },
+      "portal": {
+        "title": "Customer portal link for {name}",
+        "lead": "A link to the payment provider's portal, where the organization manages its subscriptions, payment method and invoices.",
+        "warning": "The link signs in as the customer until it expires, in a short while. Share it only with the organization.",
+        "create": "Create the link",
+        "copy": "Copy the link",
+        "copied": "Copied",
+        "done": "Done",
+        "setReturn": "Set the portal return address in the payment settings"
+      },
+      "rename": {
+        "title": "Rename the organization",
+        "lead": "Its members see the new name in your app.",
+        "name": "Name",
+        "invalid": "Enter a name of 1 to {max} characters.",
+        "save": "Rename"
       }
     },
     "commerce": {

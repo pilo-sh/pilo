@@ -423,3 +423,44 @@ export function useDeleteOrganization(organizationId: string) {
     },
   });
 }
+
+// A short-lived link to the provider's customer portal of an organization (#519): it acts as the
+// customer until it expires.
+export function useCreatePortalLink(organizationId: string) {
+  return useMutation({
+    mutationFn: () =>
+      post<{ url: string }>(
+        `${CUSTOMERS_API.billingOrganizations}/${encodeURIComponent(organizationId)}/portal`,
+      ),
+  });
+}
+
+// Renames a team organization (#521); a personal one has no name. The page and the lists that
+// name it are read again.
+export function useRenameOrganization(organizationId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) =>
+      patch<OrganizationDetail>(organizationPath(organizationId), { name }),
+    onSuccess: async (organization) => {
+      client.setQueryData(
+        [...CUSTOMERS_KEYS.organization(organizationId), 'summary'],
+        organization,
+      );
+      await Promise.all([
+        client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.organizations }),
+        client.invalidateQueries({ queryKey: ['customers', 'account'] }),
+      ]);
+    },
+  });
+}
+
+// Withdraws the cancellation of a subscription set to end (#520): it renews again.
+export function useResumeSubscription() {
+  const refresh = useCommerceRefresh();
+  return useMutation({
+    mutationFn: (id: string) =>
+      post<CustomerSubscription>(`${CUSTOMERS_API.subscriptions}/${encodeURIComponent(id)}/resume`),
+    onSuccess: (subscription) => refresh(subscription.organizationId),
+  });
+}

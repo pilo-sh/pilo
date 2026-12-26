@@ -76,7 +76,8 @@
           "AUTONOMOUS": "The console"
         },
         "id": "Id",
-        "openOrganization": "Open the organization"
+        "openOrganization": "Open the organization",
+        "resumeByPortal": "The payment provider bills it: to resume it, the organization uses its customer portal. Send it the link from its page, in the « … » menu."
       }
     },
     "shown": "{count} shown | {count} shown",

@@ -162,7 +162,9 @@
       "menu": {
         "credits": "Offrir des crédits",
         "copyId": "Copier l'id de l'organisation",
-        "email": "Écrire au propriétaire"
+        "email": "Écrire au propriétaire",
+        "portal": "Lien du portail client",
+        "rename": "Renommer"
       },
       "delete": {
         "action": "Supprimer l'organisation",
@@ -171,6 +173,23 @@
         "kept": "Ses données et son historique de paiement sont conservés. Un abonnement payant en cours doit d'abord prendre fin.",
         "type": "Tapez {name} pour confirmer",
         "confirm": "Supprimer l'organisation"
+      },
+      "portal": {
+        "title": "Lien du portail client de {name}",
+        "lead": "Un lien vers le portail du prestataire de paiement, où l'organisation gère ses abonnements, son moyen de paiement et ses factures.",
+        "warning": "Le lien agit en tant que client jusqu'à son expiration, d'ici peu. Ne le partagez qu'avec l'organisation.",
+        "create": "Créer le lien",
+        "copy": "Copier le lien",
+        "copied": "Copié",
+        "done": "Terminé",
+        "setReturn": "Indiquer l'adresse de retour du portail dans les réglages de paiement"
+      },
+      "rename": {
+        "title": "Renommer l'organisation",
+        "lead": "Ses membres voient le nouveau nom dans votre application.",
+        "name": "Nom",
+        "invalid": "Saisissez un nom de 1 à {max} caractères.",
+        "save": "Renommer"
       }
     },
     "commerce": {

@@ -16,6 +16,7 @@ export const CUSTOMERS_API = {
   accounts: '/v1/admin/accounts',
   organizations: '/v1/admin/organizations',
   subscriptions: '/v1/admin/subscriptions',
+  billingOrganizations: '/v1/admin/billing/organizations',
   purchases: '/v1/admin/purchases',
   catalogProducts: '/v1/admin/catalog/products',
   catalogGroups: '/v1/admin/catalog/groups',
@@ -93,6 +94,7 @@ export const ACTIVITY_TONES: Readonly<Record<string, StatusTone>> = {
   'subscription.changed': 'info',
   'subscription.past_due': 'warning',
   'subscription.canceled': 'warning',
+  'subscription.resumed': 'success',
   'subscription.ended': 'neutral',
   'purchase.completed': 'success',
   'purchase.refunded': 'warning',
@@ -157,3 +159,6 @@ export const SEARCH_DELAY_MS = 300;
 
 // The credits tab opens its grant sheet at once with this in its address (the organization menu).
 export const GRANT_CREDITS_PARAM = 'grant';
+
+// An organization's name, as the API takes it (libs/domains/organizations, organizations.constants.ts).
+export const ORGANIZATION_NAME_MAX_LENGTH = 100;

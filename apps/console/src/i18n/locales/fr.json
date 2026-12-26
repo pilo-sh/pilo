@@ -325,7 +325,10 @@
     "taxBehaviorConflict": "Des prix liés disent autre chose de la taxe.",
     "productTaxCodeInvalid": "{provider} ne connaît pas ce code fiscal.",
     "productTaxCodeRequired": "Un produit n’a pas de code fiscal que {provider} accepte en tant que vendeur.",
-    "priceMismatch": "Le prix {provider} ne correspond pas au prix du catalogue."
+    "priceMismatch": "Le prix {provider} ne correspond pas au prix du catalogue.",
+    "billingPortalNotConfigured": "Le portail client a besoin d’une adresse de retour : indiquez-la dans les réglages de paiement.",
+    "noBillingCustomer": "Cette organisation n’a jamais payé via le prestataire de paiement : elle n’a pas de portail client.",
+    "organizationConversionRequired": "Une organisation personnelle n’a pas de nom : elle porte celui de son propriétaire."
   },
   "auth": {
     "rule": "12 caractères au moins",
@@ -2191,7 +2194,13 @@
       "action": "Changer",
       "one": "Changer {name}"
     },
-    "trialUntil": "Essai jusqu’au {date}"
+    "trialUntil": "Essai jusqu’au {date}",
+    "resume": {
+      "action": "Reprendre",
+      "title": "Reprendre {name} ?",
+      "lead": "La résiliation est retirée : l’abonnement se renouvelle le {date} au lieu de prendre fin.",
+      "submit": "Reprendre l’abonnement"
+    }
   },
   "commerceSheet": {
     "close": "Fermer",
@@ -2311,6 +2320,7 @@
       "subscription_changed": "Abonnement modifié",
       "subscription_past_due": "Paiement en retard",
       "subscription_canceled": "Abonnement résilié",
+      "subscription_resumed": "Abonnement repris",
       "subscription_ended": "Abonnement terminé",
       "purchase_completed": "Achat effectué",
       "purchase_refunded": "Achat remboursé",

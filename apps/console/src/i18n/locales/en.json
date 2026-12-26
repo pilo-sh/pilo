@@ -325,7 +325,10 @@
     "taxBehaviorConflict": "Linked prices say something else about tax.",
     "productTaxCodeInvalid": "{provider} does not know this tax code.",
     "productTaxCodeRequired": "A product has no tax code {provider} accepts as the seller.",
-    "priceMismatch": "The {provider} price does not match the catalog price."
+    "priceMismatch": "The {provider} price does not match the catalog price.",
+    "billingPortalNotConfigured": "The customer portal needs a return address: set it in the payment settings.",
+    "noBillingCustomer": "This organization has never paid through the payment provider: it has no customer portal.",
+    "organizationConversionRequired": "A personal organization has no name: it is titled by its owner."
   },
   "auth": {
     "rule": "At least 12 characters",
@@ -2191,7 +2194,13 @@
       "action": "Change",
       "one": "Change {name}"
     },
-    "trialUntil": "Trial until {date}"
+    "trialUntil": "Trial until {date}",
+    "resume": {
+      "action": "Resume",
+      "title": "Resume {name}?",
+      "lead": "The cancellation is withdrawn: the subscription renews on {date} instead of ending.",
+      "submit": "Resume subscription"
+    }
   },
   "commerceSheet": {
     "close": "Close",
@@ -2311,6 +2320,7 @@
       "subscription_changed": "Subscription changed",
       "subscription_past_due": "Payment past due",
       "subscription_canceled": "Subscription canceled",
+      "subscription_resumed": "Subscription resumed",
       "subscription_ended": "Subscription ended",
       "purchase_completed": "Purchase completed",
       "purchase_refunded": "Purchase refunded",

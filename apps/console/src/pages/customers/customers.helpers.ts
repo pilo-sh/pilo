@@ -126,6 +126,16 @@ export function subscriptionState(subscription: CustomerSubscription): Subscript
 }
 
 // Whether an admin may still cancel it: the console's own subscriptions, not ended nor ending.
+// A subscription the console resumes (#520): its own (a provider's goes through the customer
+// portal), set to end at its period's end and not ended yet.
+export function resumable(subscription: CustomerSubscription): boolean {
+  return (
+    subscription.management === 'AUTONOMOUS' &&
+    subscription.status === 'canceled' &&
+    subscription.endsAt !== null
+  );
+}
+
 export function cancellable(subscription: CustomerSubscription): boolean {
   return (
     subscription.management === 'AUTONOMOUS' &&
