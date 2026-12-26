@@ -44,6 +44,7 @@ import { CONTACT_TEAM_NOTIFIER } from '@pilo/contact';
 import {
   EARLY_ACCESS_GRANTER,
   EARLY_ACCESS_INVITATION_NOTIFIER,
+  GetEarlyAccessStatus,
   IsEarlyAccessInvited,
 } from '@pilo/early-access';
 import {
@@ -219,8 +220,9 @@ import { IdentityWebhookEvents } from './identity-webhook-events.js';
     },
     {
       provide: SIGN_UP_INVITATIONS,
-      useFactory: (invited: IsEarlyAccessInvited) => new EarlyAccessSignUpInvitations(invited),
-      inject: [IsEarlyAccessInvited],
+      useFactory: (invited: IsEarlyAccessInvited, statuses: GetEarlyAccessStatus) =>
+        new EarlyAccessSignUpInvitations(invited, statuses),
+      inject: [IsEarlyAccessInvited, GetEarlyAccessStatus],
     },
     {
       provide: ACCESS_GRANTER,

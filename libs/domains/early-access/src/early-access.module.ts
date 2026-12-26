@@ -21,6 +21,7 @@ import type {
 } from './application/early-access.types.js';
 import { GetEarlyAccessSettings } from './application/get-early-access-settings.js';
 import { InviteEarlyAccessRequest } from './application/invite-early-access-request.js';
+import { GetEarlyAccessStatus } from './application/get-early-access-status.js';
 import { IsEarlyAccessInvited } from './application/is-early-access-invited.js';
 import { ListEarlyAccessProfiles } from './application/list-early-access-profiles.js';
 import { ListEarlyAccessRequests } from './application/list-early-access-requests.js';
@@ -36,7 +37,8 @@ import { EarlyAccessRequestsController } from './presentation/http/early-access-
 
 // Use cases stay framework-free: they are wired here with factories. EARLY_ACCESS_GRANTER and
 // EARLY_ACCESS_INVITATION_NOTIFIER come from the composition root (apps/api/src/bridges).
-// Global: identity asks IsEarlyAccessInvited at sign-up, through a bridge.
+// Global: identity asks IsEarlyAccessInvited at sign-up, and GetEarlyAccessStatus at each
+// sign-in and session read, through a bridge.
 @Global()
 @Module({
   controllers: [EarlyAccessRequestsController, EarlyAccessAdminController],
@@ -109,6 +111,11 @@ import { EarlyAccessRequestsController } from './presentation/http/early-access-
       ],
     },
     {
+      provide: GetEarlyAccessStatus,
+      useFactory: (requests: EarlyAccessRequestRepository) => new GetEarlyAccessStatus(requests),
+      inject: [EARLY_ACCESS_REQUEST_REPOSITORY],
+    },
+    {
       provide: IsEarlyAccessInvited,
       useFactory: (requests: EarlyAccessRequestRepository) => new IsEarlyAccessInvited(requests),
       inject: [EARLY_ACCESS_REQUEST_REPOSITORY],
@@ -136,6 +143,6 @@ import { EarlyAccessRequestsController } from './presentation/http/early-access-
       inject: [EARLY_ACCESS_SETTINGS_REPOSITORY],
     },
   ],
-  exports: [IsEarlyAccessInvited],
+  exports: [GetEarlyAccessStatus, IsEarlyAccessInvited],
 })
 export class EarlyAccessModule {}

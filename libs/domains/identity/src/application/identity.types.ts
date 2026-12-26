@@ -11,6 +11,7 @@ import type {
   AttemptPolicy,
   AttemptReservation,
   AuthenticationMethod,
+  EarlyAccessStatus,
   IdentitySettingsChanges,
   OAuthProviderId,
   OAuthProviderOptions,
@@ -427,9 +428,11 @@ export interface TwoFactorChangedNotice {
 
 // Emails sent by the identity domain (codes, reset links). Implemented outside the domain.
 // An address another domain let in ahead of its sign-up (early access, #221): its account is
-// created with access whatever the instance's sign-up access.
+// created with access whatever the instance's sign-up access. `status`: where the address stands
+// in early access, null without a request (#507).
 export interface SignUpInvitations {
   isInvited(email: string): Promise<boolean>;
+  status(email: string): Promise<EarlyAccessStatus | null>;
 }
 
 export interface IdentityEmailNotifier {

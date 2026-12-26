@@ -15,6 +15,7 @@ import type {
 import type { Account } from '../../domain/account.js';
 import type { IdentitySettings } from '../../domain/identity-settings.js';
 import type {
+  EarlyAccessStatus,
   OAuthProviderType,
   SecondFactorProof,
   SignInMethods,
@@ -110,20 +111,24 @@ export function toAdminAccountListResponse(page: AccountPage): AdminAccountListR
   };
 }
 
-export function toSignedInResponse({ session, account }: SignedIn): SignedInResponse {
+// A sign-in, with where its account stands in early access (#507).
+export function toSignedInResponse(
+  { session, account }: SignedIn,
+  earlyAccess: EarlyAccessStatus | null,
+): SignedInResponse {
   return {
     session: { token: session.token, expiresAt: session.expiresAt.toISOString() },
-    account: toAccountResponse(account),
+    account: Object.assign(toAccountResponse(account), { earlyAccess }),
   };
 }
 
 export function toSecondStepSignedInResponse(
   signedIn: SecondStepSignedIn,
+  earlyAccess: EarlyAccessStatus | null,
 ): SecondStepSignedInResponse {
-  return {
-    ...toSignedInResponse(signedIn),
+  return Object.assign(toSignedInResponse(signedIn, earlyAccess), {
     recoveryCodesRemaining: signedIn.recoveryCodesRemaining,
-  };
+  });
 }
 
 // The second factor a body carries: the schema lets exactly one of the two through.
@@ -149,13 +154,13 @@ function toSessionResponse(session: SessionInfo) {
   };
 }
 
-export function toCurrentSessionResponse({
-  session,
-  account,
-}: CurrentSession): CurrentSessionResponse {
+export function toCurrentSessionResponse(
+  { session, account }: CurrentSession,
+  earlyAccess: EarlyAccessStatus | null,
+): CurrentSessionResponse {
   return {
     session: toSessionResponse(session),
-    account: toAccountResponse(account),
+    account: Object.assign(toAccountResponse(account), { earlyAccess }),
   };
 }
 
