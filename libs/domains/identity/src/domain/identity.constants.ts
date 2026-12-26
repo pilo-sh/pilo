@@ -8,6 +8,9 @@ export const ID_PREFIXES = {
 
 // Whether an account may use the product (`WAITLIST` waits for an invitation or a manual grant).
 export const ACCESS_LEVELS = ['GRANTED', 'WAITLIST'] as const;
+// Where the account's address stands in early access (#507): a request an admin invited, or one
+// still waiting.
+export const EARLY_ACCESS_STATUSES = ['pending', 'invited'] as const;
 // Why the admin cannot delete an account yet (#216): it owns a TEAM organization, or one of its
 // organizations has a running paid subscription.
 export const ACCOUNT_DELETION_BLOCKERS = [

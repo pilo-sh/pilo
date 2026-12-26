@@ -9,4 +9,6 @@ export type {
   EarlyAccessInvitation,
   EarlyAccessInvitationNotifier,
 } from './application/early-access.types.js';
+export { GetEarlyAccessStatus } from './application/get-early-access-status.js';
+export type { EarlyAccessRequestStatus } from './domain/early-access.types.js';
 export { IsEarlyAccessInvited } from './application/is-early-access-invited.js';

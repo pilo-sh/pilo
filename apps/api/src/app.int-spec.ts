@@ -1545,6 +1545,55 @@ describe('Pilo API', () => {
       const { rows } = await pool.query('select count(*)::int as count from early_access_requests');
       expect(rows[0].count).toBe(10);
     });
+
+    it('tells the backend where a signed-in account stands in early access, read again at each call (#507)', async () => {
+      const password = 'correct-horse-battery';
+      const ada = await http()
+        .post('/v1/early-access-requests')
+        .set(visitor())
+        .send({ email: 'ada@example.com', locale: 'fr' })
+        .expect(201);
+      // No waiting list: every account is GRANTED, the request still shows.
+      await http()
+        .post('/v1/auth/sign-up')
+        .set(visitor())
+        .send({ email: 'Ada@Example.com', password, firstName: 'Ada', locale: 'fr' })
+        .expect(202);
+      const verified = await http()
+        .post('/v1/auth/sign-up/verify')
+        .set(visitor())
+        .send({ email: 'ada@example.com', code: await latestCode('ada@example.com') })
+        .expect(200);
+      expect(verified.body.account).toMatchObject({ access: 'GRANTED', earlyAccess: 'pending' });
+      const token = verified.body.session.token as string;
+
+      // Invited after the sign-up: the next session read and sign-in say so.
+      await http()
+        .put('/v1/admin/early-access/settings')
+        .set(admin)
+        .send({ referralUrlTemplate: null, signUpUrl: 'https://app.example.com/sign-up' })
+        .expect(200);
+      await http()
+        .post(`/v1/admin/early-access/requests/${ada.body.id}/invite`)
+        .set(admin)
+        .expect(204);
+      const current = await http().get('/v1/auth/session').set(asPerson(token)).expect(200);
+      expect(current.body.account.earlyAccess).toBe('invited');
+      const signedIn = await http()
+        .post('/v1/auth/sign-in')
+        .set(visitor())
+        .send({ email: 'ada@example.com', password })
+        .expect(200);
+      expect(signedIn.body.account).toMatchObject({ access: 'GRANTED', earlyAccess: 'invited' });
+      // Only on the sign-in responses and the session read.
+      const profile = await http().get('/v1/me').set(asPerson(token)).expect(200);
+      expect(profile.body).not.toHaveProperty('earlyAccess');
+
+      // Without a request: null.
+      const alan = await signUpAs('Alan', '198.51.100.30');
+      const alanSession = await http().get('/v1/auth/session').set(alan.as()).expect(200);
+      expect(alanSession.body.account.earlyAccess).toBeNull();
+    });
   });
 
   describe('contact messages', () => {

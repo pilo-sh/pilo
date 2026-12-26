@@ -7,6 +7,7 @@ import {
 import type {
   DescribeProject,
   EarlyAccessRequestState,
+  EarlyAccessRequestStatus,
   ResubmitEarlyAccessRequest,
   SubmitEarlyAccessRequest,
 } from './early-access.types.js';
@@ -122,6 +123,10 @@ export class EarlyAccessRequest {
 
   get invited(): boolean {
     return this.state.invitedAt !== null;
+  }
+
+  get status(): EarlyAccessRequestStatus {
+    return this.invited ? 'invited' : 'pending';
   }
 
   get email(): string {
