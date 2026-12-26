@@ -31,12 +31,15 @@ import { ListWebhookEvents } from '../../application/list-webhook-events.js';
 import { PutPriceMapping } from '../../application/put-price-mapping.js';
 import { RetryWebhookEvent } from '../../application/retry-webhook-event.js';
 import { UpdateBillingSettings } from '../../application/update-billing-settings.js';
+import { OpenBillingPortal } from '../../application/open-billing-portal.js';
 import {
   CATALOG_PRICE_ID_EXAMPLE,
   CONFIGURATION_ID_EXAMPLE,
+  ORGANIZATION_ID_EXAMPLE,
   WEBHOOK_EVENT_ID_EXAMPLE,
 } from './billing.constants.js';
 import {
+  assertOrganizationId,
   toBillingHttpError,
   toBillingSettingsResponse,
   toPriceMappingResponse,
@@ -61,6 +64,7 @@ import {
   WEBHOOK_EVENT_LIST_OPENAPI,
   WEBHOOK_EVENT_RESPONSE_OPENAPI,
   webhookEventsQuerySchema,
+  BILLING_PORTAL_OPENAPI,
 } from './billing.schemas.js';
 import type {
   BillingSettingsBody,
@@ -73,6 +77,7 @@ import type {
   PutPriceMappingBody,
   WebhookEventResponse,
   WebhookEventsQuery,
+  BillingPortalResponse,
 } from './billing.types.js';
 
 // The instance's billing: the SaaS's own provider account and its policies (ADR-009). The admin
@@ -94,6 +99,7 @@ export class BillingAdminController {
     @Inject(ListProviderConfigurations)
     private readonly listConfigurations: ListProviderConfigurations,
     @Inject(RetireProviderConfiguration) private readonly retire: RetireProviderConfiguration,
+    @Inject(OpenBillingPortal) private readonly openPortal: OpenBillingPortal,
   ) {}
 
   @Put('provider')
@@ -266,6 +272,25 @@ export class BillingAdminController {
   ): Promise<WebhookEventResponse> {
     try {
       return toWebhookEventResponse(await this.retryEvent.execute({ webhookEventId }));
+    } catch (error) {
+      throw toBillingHttpError(error);
+    }
+  }
+  @Post('organizations/:organizationId/portal')
+  @HttpCode(200)
+  @AdminScope(ADMIN_AREAS.subscriptions.write)
+  @ApiOperation({
+    summary: 'A customer portal link for an organization',
+    description:
+      "The provider's customer portal of the organization, as its billing manager would open it (`POST /v1/organizations/{organizationId}/billing/portal`), to hand over to them. The short-lived URL acts as the customer until it expires: share it only with the organization. Answers `NO_BILLING_CUSTOMER` while the organization has never reached the provider.",
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: BILLING_PORTAL_OPENAPI })
+  @ApiErrorResponses(400, 401, 409, 422, 502)
+  async portal(@Param('organizationId') organizationId: string): Promise<BillingPortalResponse> {
+    assertOrganizationId(organizationId);
+    try {
+      return await this.openPortal.forAdmin({ organizationId });
     } catch (error) {
       throw toBillingHttpError(error);
     }
