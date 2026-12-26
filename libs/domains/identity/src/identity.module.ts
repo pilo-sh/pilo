@@ -26,6 +26,7 @@ import { DeleteAccount } from './application/delete-account.js';
 import { DeleteMyAccount } from './application/delete-my-account.js';
 import { ManageAccount } from './application/manage-account.js';
 import { GetAccounts } from './application/get-accounts.js';
+import { DescribeEarlyAccess } from './application/describe-early-access.js';
 import { GetCurrentSession } from './application/get-current-session.js';
 import { GetIdentitySettings } from './application/get-identity-settings.js';
 import { InspectPasswordReset } from './application/inspect-password-reset.js';
@@ -472,6 +473,11 @@ export class IdentityModule {
             ResolveSignUpAccess,
             OUTBOUND_GATE,
           ],
+        },
+        {
+          provide: DescribeEarlyAccess,
+          useFactory: (invitations: SignUpInvitations) => new DescribeEarlyAccess(invitations),
+          inject: [SIGN_UP_INVITATIONS],
         },
         {
           provide: ResolveSignUpAccess,

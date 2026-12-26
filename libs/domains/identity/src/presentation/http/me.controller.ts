@@ -28,6 +28,7 @@ import { CancelEmailChange } from '../../application/cancel-email-change.js';
 import { ChangeMyAvatar } from '../../application/change-account-avatar.js';
 import { ChangeMyPassword } from '../../application/change-my-password.js';
 import { DeleteMyAccount } from '../../application/delete-my-account.js';
+import { DescribeEarlyAccess } from '../../application/describe-early-access.js';
 import { GetCurrentSession } from '../../application/get-current-session.js';
 import { ResendEmailChangeCode } from '../../application/resend-email-change-code.js';
 import { StartEmailChange } from '../../application/start-email-change.js';
@@ -89,6 +90,7 @@ export class MeController {
     @Inject(CancelEmailChange) private readonly cancelEmailChange: CancelEmailChange,
     @Inject(DeleteMyAccount) private readonly deleteMyAccount: DeleteMyAccount,
     @Inject(MySessions) private readonly mySessions: MySessions,
+    @Inject(DescribeEarlyAccess) private readonly describeEarlyAccess: DescribeEarlyAccess,
   ) {}
 
   @ApiTags('Auth')
@@ -97,7 +99,7 @@ export class MeController {
     operationId: 'auth.getSession',
     summary: '« Who is this session token, with which access »',
     description:
-      'Checked on every request by the BFF. `SESSION_INVALID` when unknown, revoked or expired.',
+      'Checked on every request by the BFF. `SESSION_INVALID` when unknown, revoked or expired. `account.earlyAccess` is read again at each call.',
   })
   @ApiResponse({ status: 200, schema: CURRENT_SESSION_RESPONSE_OPENAPI })
   @ApiErrorCodes({
@@ -106,7 +108,11 @@ export class MeController {
   })
   async session(@SessionToken() sessionToken: string): Promise<CurrentSessionResponse> {
     try {
-      return toCurrentSessionResponse(await this.currentSession.execute({ sessionToken }));
+      const current = await this.currentSession.execute({ sessionToken });
+      return toCurrentSessionResponse(
+        current,
+        await this.describeEarlyAccess.execute(current.account),
+      );
     } catch (error) {
       throw toIdentityHttpError(error);
     }

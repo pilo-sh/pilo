@@ -1,12 +1,14 @@
 import type {
   ACCESS_LEVELS,
   ACCOUNT_DELETION_BLOCKERS,
+  EARLY_ACCESS_STATUSES,
   OAUTH_PROVIDER_TYPES,
   SESSION_REVOCATION_REASONS,
 } from './identity.constants.js';
 
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 export type AccountDeletionBlocker = (typeof ACCOUNT_DELETION_BLOCKERS)[number];
+export type EarlyAccessStatus = (typeof EARLY_ACCESS_STATUSES)[number];
 
 // An organization that blocks the deletion of an account, as another domain names it: `kind` is
 // that domain's (PERSONAL, TEAM), and a PERSONAL organization has no name.

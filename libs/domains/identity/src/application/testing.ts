@@ -724,9 +724,18 @@ export class InMemoryIdentityNotifier implements IdentityEmailNotifier {
 
 export class InMemorySignUpInvitations implements SignUpInvitations {
   readonly emails = new Set<string>();
+  // Addresses with a request not invited yet (#507).
+  readonly pending = new Set<string>();
 
   async isInvited(email: string) {
     return this.emails.has(email);
+  }
+
+  async status(email: string) {
+    if (this.emails.has(email)) {
+      return 'invited' as const;
+    }
+    return this.pending.has(email) ? ('pending' as const) : null;
   }
 }
 

@@ -4,6 +4,7 @@ import { ACCOUNT_LIST_LIMITS, ACCOUNT_STATUSES } from '../../application/identit
 import { z } from 'zod';
 import {
   ACCESS_LEVELS,
+  EARLY_ACCESS_STATUSES,
   AUTHENTICATION_METHODS,
   DEFAULT_SESSION_LIFETIMES,
   SESSION_EXTEND_AFTER_MAX_HOURS,
@@ -250,6 +251,11 @@ export const accountResponseSchema = z.object({
   twoFactor: z.boolean().meta({
     description:
       'Whether two-factor authentication is on: every sign-in of the account then needs a second step.',
+  }),
+  earlyAccess: z.enum(EARLY_ACCESS_STATUSES).nullable().optional().meta({
+    description:
+      'Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.',
+    example: 'invited',
   }),
   createdAt: z.iso.datetime(),
 });

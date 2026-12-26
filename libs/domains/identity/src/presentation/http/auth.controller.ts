@@ -17,6 +17,8 @@ import {
 import { CheckEmail } from '../../application/check-email.js';
 import { CompletePasswordReset } from '../../application/complete-password-reset.js';
 import { CompleteTwoFactor } from '../../application/complete-two-factor.js';
+import { DescribeEarlyAccess } from '../../application/describe-early-access.js';
+import type { SignedIn } from '../../application/identity.types.js';
 import { InspectPasswordReset } from '../../application/inspect-password-reset.js';
 import { RequestPasswordReset } from '../../application/request-password-reset.js';
 import { ResendVerificationCode } from '../../application/resend-verification-code.js';
@@ -92,7 +94,13 @@ export class AuthController {
     @Inject(InspectPasswordReset) private readonly inspectReset: InspectPasswordReset,
     @Inject(CompletePasswordReset) private readonly completeReset: CompletePasswordReset,
     @Inject(CompleteTwoFactor) private readonly completeSecondStep: CompleteTwoFactor,
+    @Inject(DescribeEarlyAccess) private readonly describeEarlyAccess: DescribeEarlyAccess,
   ) {}
+
+  // A sign-in's answer, with where its account stands in early access (#507).
+  private async signedIn(signedIn: SignedIn): Promise<SignedInResponse> {
+    return toSignedInResponse(signedIn, await this.describeEarlyAccess.execute(signedIn.account));
+  }
 
   @Post('email-check')
   @HttpCode(200)
@@ -203,7 +211,7 @@ export class AuthController {
     @ClientIp() clientIp: string,
   ): Promise<SignedInResponse> {
     try {
-      return toSignedInResponse(await this.verifyCode.execute({ ...body, clientIp }));
+      return await this.signedIn(await this.verifyCode.execute({ ...body, clientIp }));
     } catch (error) {
       throw toIdentityHttpError(error);
     }
@@ -234,7 +242,7 @@ export class AuthController {
     @ClientIp() clientIp: string,
   ): Promise<SignedInResponse> {
     try {
-      return toSignedInResponse(await this.signIn.execute({ ...body, clientIp }));
+      return await this.signedIn(await this.signIn.execute({ ...body, clientIp }));
     } catch (error) {
       throw toIdentityHttpError(error);
     }
@@ -334,7 +342,7 @@ export class AuthController {
     @ClientIp() clientIp: string,
   ): Promise<SignedInResponse> {
     try {
-      return toSignedInResponse(await this.completeReset.execute({ ...body, clientIp }));
+      return await this.signedIn(await this.completeReset.execute({ ...body, clientIp }));
     } catch (error) {
       throw toIdentityHttpError(error);
     }
@@ -366,12 +374,14 @@ export class AuthController {
     @ClientIp() clientIp: string,
   ): Promise<SecondStepSignedInResponse> {
     try {
+      const signedIn = await this.completeSecondStep.execute({
+        pendingToken: body.pendingToken,
+        clientIp,
+        ...toSecondFactorProof(body),
+      });
       return toSecondStepSignedInResponse(
-        await this.completeSecondStep.execute({
-          pendingToken: body.pendingToken,
-          clientIp,
-          ...toSecondFactorProof(body),
-        }),
+        signedIn,
+        await this.describeEarlyAccess.execute(signedIn.account),
       );
     } catch (error) {
       throw toIdentityHttpError(error);

@@ -27,6 +27,7 @@ import {
   type PageQuery,
 } from '@pilo/http';
 import { CompleteOAuth } from '../../application/complete-oauth.js';
+import { DescribeEarlyAccess } from '../../application/describe-early-access.js';
 import { ListSignInProviders } from '../../application/list-sign-in-providers.js';
 import { StartOAuth } from '../../application/start-oauth.js';
 import { toIdentityHttpError, toSignedInResponse } from './identity.mapper.js';
@@ -62,6 +63,7 @@ export class OAuthController {
     @Inject(StartOAuth) private readonly startOAuth: StartOAuth,
     @Inject(CompleteOAuth) private readonly completeOAuth: CompleteOAuth,
     @Inject(ListSignInProviders) private readonly listProviders: ListSignInProviders,
+    @Inject(DescribeEarlyAccess) private readonly describeEarlyAccess: DescribeEarlyAccess,
   ) {}
 
   @Get('providers')
@@ -145,7 +147,8 @@ export class OAuthController {
     @ClientIp() clientIp: string,
   ): Promise<SignedInResponse> {
     try {
-      return toSignedInResponse(await this.completeOAuth.execute({ provider, ...body, clientIp }));
+      const signedIn = await this.completeOAuth.execute({ provider, ...body, clientIp });
+      return toSignedInResponse(signedIn, await this.describeEarlyAccess.execute(signedIn.account));
     } catch (error) {
       throw toIdentityHttpError(error);
     }

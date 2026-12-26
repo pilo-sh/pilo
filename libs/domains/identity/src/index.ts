@@ -31,6 +31,7 @@ export type {
   AccessLevel,
   AccountDeletionBlock,
   AccountDeletionBlocker,
+  EarlyAccessStatus,
 } from './domain/identity.types.js';
 export { IdentityModule } from './identity.module.js';
 export { IDENTITY_EVENT_WRITER } from './infrastructure/identity.constants.js';
