@@ -1283,6 +1283,7 @@ describe('Pilo API', () => {
         idea: 'A marketplace',
         blocker: 'No developer',
         invitedAt: null,
+        declinedAt: null,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });
