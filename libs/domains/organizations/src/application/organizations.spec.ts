@@ -41,7 +41,7 @@ import { ListOrganizationActivity } from './list-organization-activity.js';
 import { ListOrganizations } from './list-organizations.js';
 import { OrganizationAccess } from './organization-access.js';
 import { RemoveMember } from './remove-member.js';
-import { RenameOrganization } from './rename-organization.js';
+import { AdminUpdateOrganization, RenameOrganization } from './rename-organization.js';
 import { OrganizationLogos } from './organization-logos.js';
 import { AdminChangeOrganizationLogo, ChangeOrganizationLogo } from './change-organization-logo.js';
 import {
@@ -90,6 +90,7 @@ function setup() {
     create: new CreateOrganization(access, organizations, settings, clock),
     convert: new ConvertOrganizationToTeam(access, organizations, settings, clock),
     rename: new RenameOrganization(access, organizations, logos, clock),
+    adminUpdate: new AdminUpdateOrganization(organizations, logos, clock),
     remove: new DeleteOrganization(access, organizations, commerce, clock),
     adminRemove: new AdminDeleteOrganization(organizations, commerce, clock),
     members: new ListMembers(access, memberships, roles, people),
@@ -300,6 +301,24 @@ describe('organization management', () => {
       name: 'Acme Inc',
     });
     expect(renamed.organization.toState().name).toBe('Acme Inc');
+  });
+
+  it('lets the admin rename an organization, with the same rules (#521)', async () => {
+    const context = setup();
+    const { organizationId } = await withTeam(context);
+    await context.adminUpdate.execute({ organizationId, name: 'Acme Corp' });
+    expect(context.organizations.rows.get(organizationId)).toMatchObject({ name: 'Acme Corp' });
+    await context.adminUpdate.execute({
+      organizationId,
+      logoUrl: 'https://cdn.example.com/acme.png',
+    });
+    expect(context.organizations.rows.get(organizationId)).toMatchObject({
+      name: 'Acme Corp',
+      logoUrl: 'https://cdn.example.com/acme.png',
+    });
+    await expect(
+      context.adminUpdate.execute({ organizationId: 'org_unknown', name: 'X' }),
+    ).rejects.toBeInstanceOf(OrganizationNotFoundError);
   });
 
   it('deletes logically', async () => {
