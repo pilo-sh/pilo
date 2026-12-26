@@ -491,3 +491,9 @@ export interface OrganizationLogoStore {
   // The logo a public request names by its id, whatever its application; null when unknown.
   findPresented(logoId: string): Promise<StoredLogo | null>;
 }
+
+// What a rename changes (#521): the name, the logo address, or both.
+export interface OrganizationUpdate {
+  name?: string;
+  logoUrl?: string | null;
+}

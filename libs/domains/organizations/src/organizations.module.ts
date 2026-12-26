@@ -36,7 +36,7 @@ import { ReleaseAccount } from './application/release-account.js';
 import { ListAdminRoles } from './application/list-admin-roles.js';
 import { ListRoles } from './application/list-roles.js';
 import { RemoveMember } from './application/remove-member.js';
-import { RenameOrganization } from './application/rename-organization.js';
+import { AdminUpdateOrganization, RenameOrganization } from './application/rename-organization.js';
 import { OrganizationLogos } from './application/organization-logos.js';
 import {
   AdminChangeOrganizationLogo,
@@ -431,6 +431,12 @@ import { OrganizationsDirectoryController } from './presentation/http/organizati
         logos: OrganizationLogos,
       ) => new RenameOrganization(organizationAccess, organizationRepository, logos),
       inject: [OrganizationAccess, ORGANIZATION_REPOSITORY, OrganizationLogos],
+    },
+    {
+      provide: AdminUpdateOrganization,
+      useFactory: (organizationRepository: OrganizationRepository, logos: OrganizationLogos) =>
+        new AdminUpdateOrganization(organizationRepository, logos),
+      inject: [ORGANIZATION_REPOSITORY, OrganizationLogos],
     },
     {
       provide: OrganizationLogos,
