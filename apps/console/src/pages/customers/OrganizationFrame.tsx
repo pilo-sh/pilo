@@ -15,8 +15,10 @@ import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import type { ConsoleLocale, Translate } from '@/i18n/i18n.types';
 import { errorKey } from '@/lib/errors';
+import { useCan } from '@/lib/roles';
 import { formatDate, formatNumber } from '@/lib/format';
 import { COMMERCE_STATUS_TONES } from './customers.constants';
+import { OrganizationMenu } from './OrganizationDeletion';
 import { OrganizationLogo, OrganizationLogoError, useOrganizationLogo } from './OrganizationLogo';
 import {
   formatCredits,
@@ -51,6 +53,8 @@ export function OrganizationFrame({
     : undefined;
   const missing = summary.data === null || isNotFound(error);
   const logo = useOrganizationLogo(id);
+  const canWrite = useCan('write');
+  const menu = canWrite && organization && ref;
 
   return (
     <div className="@container mx-auto flex w-full max-w-[1280px] flex-col gap-7 px-4 pt-6 pb-16 md:px-8 lg:pt-8">
@@ -119,7 +123,12 @@ export function OrganizationFrame({
                 )}
               </div>
             </div>
-            {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+            {(actions || menu) && (
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {actions}
+                {menu && <OrganizationMenu id={id} label={organizationTitle(t, ref)} />}
+              </div>
+            )}
           </header>
           <OrganizationLogoError control={logo} />
 

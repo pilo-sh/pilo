@@ -103,6 +103,10 @@ export function organizationsAnswer(
     (each) => each.id === decodeURIComponent(id ?? ''),
   );
   if (!organization) return refusal(404, 'ORGANIZATION_NOT_FOUND');
+  if (!logo && method === 'DELETE') {
+    backends.organizations = backends.organizations.filter((each) => each !== organization);
+    return answer(204);
+  }
   if (!logo) return method === 'GET' ? answer(200, view(organization)) : undefined;
   if (method === 'DELETE') {
     organization.logoUrl = null;

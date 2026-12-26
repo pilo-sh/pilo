@@ -7,6 +7,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ACCOUNT_SUSPENDED: 'errors.accountSuspended',
   ACCOUNT_OWNS_ORGANIZATIONS: 'errors.accountOwnsOrganizations',
   ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS: 'errors.accountHasActiveSubscriptions',
+  ORGANIZATION_HAS_ACTIVE_SUBSCRIPTIONS: 'errors.organizationHasActiveSubscriptions',
   ADMIN_NOT_FOUND: 'errors.adminNotFound',
   ADMIN_LAST_OWNER: 'errors.lastOwner',
   ADMIN_PASSWORD_INVALID: 'errors.passwordInvalid',

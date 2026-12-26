@@ -6,7 +6,13 @@ import {
   DOWNLOAD_REVOKE_DELAY_MS,
   SAFE_METHODS,
 } from './api.constants';
-import type { ApiFailure, HttpMethod, QueryParams, ValueDifference } from './api.types';
+import type {
+  ApiFailure,
+  BlockingOrganization,
+  HttpMethod,
+  QueryParams,
+  ValueDifference,
+} from './api.types';
 
 // The admin API on the console's own origin (the API serves the console under /console/ and
 // answers /v1/admin/* at the root). The session cookie is HttpOnly: the console never reads it;
@@ -23,6 +29,7 @@ export class ApiError extends Error implements ApiFailure {
   readonly missing?: string[];
   readonly catalogPriceIds?: string[];
   readonly productId?: string;
+  readonly organizations?: BlockingOrganization[];
 
   constructor(failure: ApiFailure) {
     super(failure.code ?? `HTTP ${failure.status}`);
@@ -36,6 +43,7 @@ export class ApiError extends Error implements ApiFailure {
     if (failure.missing !== undefined) this.missing = failure.missing;
     if (failure.catalogPriceIds !== undefined) this.catalogPriceIds = failure.catalogPriceIds;
     if (failure.productId !== undefined) this.productId = failure.productId;
+    if (failure.organizations !== undefined) this.organizations = failure.organizations;
   }
 }
 
@@ -91,6 +99,7 @@ function failureOf(status: number, body: unknown): ApiFailure {
       productId?: unknown;
       retryAfter?: unknown;
       differences?: unknown;
+      organizations?: unknown;
     };
   };
   const fields = (data.details?.fields ?? [])
@@ -118,6 +127,14 @@ function failureOf(status: number, body: unknown): ApiFailure {
   const conflicting = strings(data.details?.catalogPriceIds);
   if (conflicting) failure.catalogPriceIds = conflicting;
   if (typeof data.details?.productId === 'string') failure.productId = data.details.productId;
+  if (Array.isArray(data.details?.organizations)) {
+    failure.organizations = data.details.organizations.filter(
+      (one): one is BlockingOrganization =>
+        typeof one === 'object' &&
+        one !== null &&
+        typeof (one as BlockingOrganization).id === 'string',
+    );
+  }
   if (Array.isArray(data.details?.permissions)) {
     failure.permissions = data.details.permissions.filter(
       (permission): permission is string => typeof permission === 'string',

@@ -49,6 +49,7 @@
       "suspendedOn": "Suspended on {date}",
       "suspendedLead": "Every sign-in is refused until the account is reinstated.",
       "notFound": "This account no longer exists.",
+      "blocking": "The organizations that block it:",
       "reinstate": "Reinstate",
       "suspend": {
         "action": "Suspend",
@@ -155,7 +156,15 @@
         "provider": "Payment provider"
       },
       "notFoundLead": "It may have been deleted, or the link is wrong.",
-      "backToList": "Back to organizations"
+      "backToList": "Back to organizations",
+      "actions": "Organization actions",
+      "delete": {
+        "action": "Delete organization",
+        "title": "Delete {name}?",
+        "lead": "It disappears for every member, in your app and in the console, and organization.deleted is sent to your endpoints.",
+        "kept": "Its data and payment history are kept. A running paid subscription must end first.",
+        "confirm": "Delete organization"
+      }
     },
     "commerce": {
       "subscriptionsEmpty": "Subscribe the organization to a product, or let it subscribe through payments.",

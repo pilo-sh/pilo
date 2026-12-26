@@ -290,6 +290,7 @@
     "accountSuspended": "Ce compte est suspendu.",
     "accountOwnsOrganizations": "Ce compte possède une organisation d’équipe : supprimez-la ou transférez-la d’abord.",
     "accountHasActiveSubscriptions": "Une organisation de ce compte a un abonnement payant en cours : il doit d’abord prendre fin.",
+    "organizationHasActiveSubscriptions": "Cette organisation a un abonnement payant en cours : il doit d’abord prendre fin.",
     "emailDestinationRefused": "Le serveur SMTP est refusé : son adresse n’est pas publique, ou son port n’est pas un port d’envoi d’e-mails.",
     "oauthProviderUrlRefused": "L’adresse de ce fournisseur est refusée : elle doit être une adresse HTTPS publique, sans identifiant ni mot de passe.",
     "webhookUrlRefused": "Cette URL est refusée : elle doit utiliser HTTPS, ne contenir ni identifiant ni mot de passe, et ne pas viser une adresse privée, de loopback ou de métadonnées (sauf si les adresses privées sont autorisées dans les réglages des webhooks).",
