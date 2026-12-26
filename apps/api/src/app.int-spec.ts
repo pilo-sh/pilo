@@ -8022,7 +8022,37 @@ describe('Pilo API', () => {
         gracePeriodDays: 3,
         refundPolicy: 'FULL_REFUND_REFUNDS_PURCHASE',
         cancellationTiming: 'END_OF_PERIOD',
+        oneTimePurchaseInvoices: false,
+        invoiceIssuer: null,
       });
+
+      // Invoices of one-time purchases need the seller (#509); optional fields default to null.
+      const refused = await http()
+        .put('/v1/admin/billing/settings')
+        .set(admin)
+        .send({ oneTimePurchaseInvoices: true })
+        .expect(400);
+      expect(refused.body.code).toBe('INVALID_REQUEST');
+      const invoicing = await http()
+        .put('/v1/admin/billing/settings')
+        .set(admin)
+        .send({
+          oneTimePurchaseInvoices: true,
+          invoiceIssuer: { legalName: 'Example SAS', address: '1 rue de la Paix, 75002 Paris' },
+        })
+        .expect(200);
+      expect(invoicing.body).toMatchObject({
+        gracePeriodDays: 3,
+        oneTimePurchaseInvoices: true,
+        invoiceIssuer: {
+          legalName: 'Example SAS',
+          address: '1 rue de la Paix, 75002 Paris',
+          taxId: null,
+          legalNotice: null,
+        },
+      });
+      const read = await http().get('/v1/admin/billing/settings').set(admin).expect(200);
+      expect(read.body.invoiceIssuer).toEqual(invoicing.body.invoiceIssuer);
     });
 
     it('keeps verified webhooks once in the inbox, without any key', async () => {

@@ -63345,6 +63345,47 @@
                         "IMMEDIATE"
                       ]
                     },
+                    "oneTimePurchaseInvoices": {
+                      "type": "boolean",
+                      "description": "Whether a paid one-time checkout gets an invoice from the provider, which the customer portal then lists. Needs `invoiceIssuer`. Never with `merchant_of_record`: the provider is the seller and issues its own. Stripe bills these invoices at its Invoicing rates."
+                    },
+                    "invoiceIssuer": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "legalName": {
+                              "type": "string"
+                            },
+                            "address": {
+                              "type": "string"
+                            },
+                            "taxId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "legalNotice": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "legalName",
+                            "address",
+                            "taxId",
+                            "legalNotice"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -63366,6 +63407,8 @@
                     "gracePeriodDays",
                     "refundPolicy",
                     "cancellationTiming",
+                    "oneTimePurchaseInvoices",
+                    "invoiceIssuer",
                     "updatedAt"
                   ],
                   "additionalProperties": false
@@ -63541,6 +63584,69 @@
                       "END_OF_PERIOD",
                       "IMMEDIATE"
                     ]
+                  },
+                  "oneTimePurchaseInvoices": {
+                    "description": "Whether a paid one-time checkout gets an invoice from the provider, which the customer portal then lists. Needs `invoiceIssuer`. Never with `merchant_of_record`: the provider is the seller and issues its own. Stripe bills these invoices at its Invoicing rates.",
+                    "type": "boolean"
+                  },
+                  "invoiceIssuer": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "legalName": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "example": "Example SAS"
+                          },
+                          "address": {
+                            "type": "string",
+                            "maxLength": 500,
+                            "description": "Several lines allowed.",
+                            "example": "1 rue de la Paix\n75002 Paris, France"
+                          },
+                          "taxId": {
+                            "default": null,
+                            "description": "Printed as written, for example with its label.",
+                            "example": "VAT FR12345678901",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 50
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "legalNotice": {
+                            "default": null,
+                            "description": "Free text: registration number, share capital, legal mentions.",
+                            "example": "SAS au capital de 1 000 €, RCS Paris 123 456 789",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 2000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "legalName",
+                          "address",
+                          "taxId",
+                          "legalNotice"
+                        ],
+                        "additionalProperties": false,
+                        "description": "The seller, printed in this order at the foot of the invoices of one-time purchases. The provider prints its account’s own name and address as well."
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -63599,6 +63705,47 @@
                         "IMMEDIATE"
                       ]
                     },
+                    "oneTimePurchaseInvoices": {
+                      "type": "boolean",
+                      "description": "Whether a paid one-time checkout gets an invoice from the provider, which the customer portal then lists. Needs `invoiceIssuer`. Never with `merchant_of_record`: the provider is the seller and issues its own. Stripe bills these invoices at its Invoicing rates."
+                    },
+                    "invoiceIssuer": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "legalName": {
+                              "type": "string"
+                            },
+                            "address": {
+                              "type": "string"
+                            },
+                            "taxId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "legalNotice": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "legalName",
+                            "address",
+                            "taxId",
+                            "legalNotice"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "updatedAt": {
                       "anyOf": [
                         {
@@ -63620,6 +63767,8 @@
                     "gracePeriodDays",
                     "refundPolicy",
                     "cancellationTiming",
+                    "oneTimePurchaseInvoices",
+                    "invoiceIssuer",
                     "updatedAt"
                   ],
                   "additionalProperties": false

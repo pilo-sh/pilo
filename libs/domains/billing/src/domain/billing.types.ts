@@ -111,7 +111,21 @@ export interface BillingSettingsState {
   gracePeriodDays: number;
   refundPolicy: RefundPolicy;
   cancellationTiming: CancellationTiming;
+  // Whether a paid one-time checkout asks the provider for an invoice (#509); never with a
+  // merchant of record, which issues its own.
+  oneTimePurchaseInvoices: boolean;
+  // The seller's details on those invoices; required to turn them on.
+  invoiceIssuer: InvoiceIssuer | null;
   updatedAt: Date | null;
+}
+
+// Who sells, as the invoices of one-time purchases print it (#509). `taxId` is printed as
+// written (for example `FR12345678901`); `legalNotice` is free text (registration, capital…).
+export interface InvoiceIssuer {
+  legalName: string;
+  address: string;
+  taxId: string | null;
+  legalNotice: string | null;
 }
 
 // Settings left out keep their value.

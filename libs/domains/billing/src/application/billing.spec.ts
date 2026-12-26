@@ -315,6 +315,46 @@ describe('billing configuration', () => {
       BillingInvalidError,
     );
   });
+
+  it('turns invoices of one-time purchases on only with the seller, trimmed (#509)', async () => {
+    const context = setup();
+    expect((await context.settings.execute({})).toState()).toMatchObject({
+      oneTimePurchaseInvoices: false,
+      invoiceIssuer: null,
+    });
+    await expect(context.settings.execute({ oneTimePurchaseInvoices: true })).rejects.toThrow(
+      'oneTimePurchaseInvoices needs invoiceIssuer',
+    );
+    const on = await context.settings.execute({
+      oneTimePurchaseInvoices: true,
+      invoiceIssuer: {
+        legalName: ' Example SAS ',
+        address: '1 rue de la Paix\n75002 Paris ',
+        taxId: '  ',
+        legalNotice: 'RCS Paris 123 456 789',
+      },
+    });
+    expect(on.toState().invoiceIssuer).toEqual({
+      legalName: 'Example SAS',
+      address: '1 rue de la Paix\n75002 Paris',
+      taxId: null,
+      legalNotice: 'RCS Paris 123 456 789',
+    });
+    // The seller stays while invoices are on.
+    await expect(context.settings.execute({ invoiceIssuer: null })).rejects.toThrow(
+      BillingInvalidError,
+    );
+    for (const invoiceIssuer of [
+      { legalName: '', address: 'Paris', taxId: null, legalNotice: null },
+      { legalName: 'Example SAS', address: ' ', taxId: null, legalNotice: null },
+      { legalName: 'Example SAS', address: 'Paris', taxId: 'x'.repeat(51), legalNotice: null },
+    ]) {
+      await expect(context.settings.execute({ invoiceIssuer })).rejects.toThrow(
+        BillingInvalidError,
+      );
+    }
+    await context.settings.execute({ oneTimePurchaseInvoices: false, invoiceIssuer: null });
+  });
 });
 
 async function connectOneKey(context: ReturnType<typeof setup>) {

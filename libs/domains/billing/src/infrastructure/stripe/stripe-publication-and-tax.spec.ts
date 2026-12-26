@@ -51,6 +51,7 @@ const sale: Omit<ProviderCheckoutRequest, 'mode' | 'tax' | 'trialDays' | 'extern
   reference: 'chk_1',
   successUrl: 'https://app.test/done',
   cancelUrl: 'https://app.test/cancel',
+  invoice: null,
 };
 const payment = { ...sale, mode: 'payment' as const, trialDays: null, externalCouponId: null };
 const subscribing = {
@@ -206,6 +207,38 @@ describe('the Checkout Session of each tax handling (#437)', () => {
       }
     },
   );
+
+  it('asks an invoice of a paid one-time sale, with the seller in its footer (#509)', async () => {
+    const issuer = {
+      legalName: 'Example SAS',
+      address: '1 rue de la Paix\n75002 Paris',
+      taxId: 'TVA FR12345678901',
+      legalNotice: null,
+    };
+    for (const tax of ['none', 'provider_tax'] as const) {
+      const fetch = session();
+      await provider().createCheckout({ ...payment, tax, invoice: issuer });
+      const params = new Map(requests(fetch)[0]?.params as [string, string][]);
+      expect(params.get('invoice_creation[enabled]')).toBe('true');
+      expect(params.get('invoice_creation[invoice_data][footer]')).toBe(
+        'Example SAS\n1 rue de la Paix\n75002 Paris\nTVA FR12345678901',
+      );
+      expect(params.get('invoice_creation[invoice_data][metadata][checkoutId]')).toBe('chk_1');
+      fetch.mockRestore();
+    }
+    // A subscription is invoiced by Stripe already; a merchant of record is never asked one.
+    const subscribed = session();
+    await provider().createCheckout({ ...subscribing, tax: 'none', invoice: issuer });
+    expect(
+      requests(subscribed)[0]?.params.some(([name]) => name!.startsWith('invoice_creation')),
+    ).toBe(false);
+    subscribed.mockRestore();
+    const refused = session();
+    await expect(
+      provider().createCheckout({ ...payment, tax: 'merchant_of_record', invoice: issuer }),
+    ).rejects.toThrow();
+    expect(refused).not.toHaveBeenCalled();
+  });
 
   it('lists as forbidden what the documentation lists, per mode', () => {
     expect(STRIPE_MANAGED_PAYMENTS_FORBIDDEN_PARAMS.subscription).toEqual(

@@ -34,6 +34,7 @@ import type {
   PriceTaxBehavior,
   ProviderPriceTaxBehavior,
   TaxHandling,
+  InvoiceIssuer,
 } from '../domain/billing.types.js';
 import {
   BILLING_CONSTRAINTS,
@@ -139,6 +140,9 @@ export const billingSettings = pgTable(
     onGraceExpired: text('on_grace_expired').notNull().default('DOWNGRADE_TO_DEFAULT'),
     refundPolicy: text('refund_policy').$type<RefundPolicy>().notNull(),
     cancellationTiming: text('cancellation_timing').$type<CancellationTiming>().notNull(),
+    // Invoices of one-time purchases (#509): off until the seller's details are given.
+    oneTimePurchaseInvoices: boolean('one_time_purchase_invoices').notNull().default(false),
+    invoiceIssuer: jsonb('invoice_issuer').$type<InvoiceIssuer>(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (table) => [

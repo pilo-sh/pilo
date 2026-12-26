@@ -198,6 +198,13 @@ export class CreateCheckout {
         successUrl: successUrlTemplate.replaceAll(CHECKOUT_ID_PLACEHOLDER, checkout.id),
         cancelUrl: cancelUrlTemplate.replaceAll(CHECKOUT_ID_PLACEHOLDER, checkout.id),
         tax: configuration.tax.taxHandling,
+        // A merchant of record is the seller and issues its own invoices (#509).
+        invoice:
+          checkout.mode === 'payment' &&
+          instance.oneTimePurchaseInvoices &&
+          configuration.tax.taxHandling !== 'merchant_of_record'
+            ? instance.invoiceIssuer
+            : null,
       });
       checkout.started(session.externalSessionId, session.url, now);
     } catch (error) {

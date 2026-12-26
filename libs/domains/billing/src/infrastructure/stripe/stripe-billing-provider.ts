@@ -15,6 +15,7 @@ import type {
   CancellationTiming,
   ComparablePrice,
   DiscountState,
+  InvoiceIssuer,
   PlanChangeTiming,
   ProviderCatalogPrice,
   ProviderCatalogProductDetails,
@@ -817,6 +818,18 @@ function saleCheckoutParams(input: ProviderCheckoutRequest): Stripe.Checkout.Ses
     ...(input.externalCouponId ? { discounts: [{ coupon: input.externalCouponId }] } : {}),
     client_reference_id: input.reference,
     metadata: { checkoutId: input.reference },
+    // A paid one-time sale becomes an invoice, which the customer portal lists (#509).
+    ...(input.mode === 'payment' && input.invoice
+      ? {
+          invoice_creation: {
+            enabled: true,
+            invoice_data: {
+              footer: invoiceFooter(input.invoice),
+              metadata: { checkoutId: input.reference },
+            },
+          },
+        }
+      : {}),
     ...(input.mode === 'subscription'
       ? {
           subscription_data: {
@@ -830,6 +843,13 @@ function saleCheckoutParams(input: ProviderCheckoutRequest): Stripe.Checkout.Ses
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
   };
+}
+
+// The seller's details, one per line, as the invoice's footer.
+function invoiceFooter(issuer: InvoiceIssuer): string {
+  return [issuer.legalName, issuer.address, issuer.taxId, issuer.legalNotice]
+    .filter((line) => line !== null)
+    .join('\n');
 }
 
 // One function per tax handling builds the whole session, so that what one handling sends can

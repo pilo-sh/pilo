@@ -14602,6 +14602,14 @@ export interface operations {
                         refundPolicy: "FULL_REFUND_REFUNDS_PURCHASE" | "RECORD_ONLY";
                         /** @enum {string} */
                         cancellationTiming: "END_OF_PERIOD" | "IMMEDIATE";
+                        /** @description Whether a paid one-time checkout gets an invoice from the provider, which the customer portal then lists. Needs `invoiceIssuer`. Never with `merchant_of_record`: the provider is the seller and issues its own. Stripe bills these invoices at its Invoicing rates. */
+                        oneTimePurchaseInvoices: boolean;
+                        invoiceIssuer: {
+                            legalName: string;
+                            address: string;
+                            taxId: string | null;
+                            legalNotice: string | null;
+                        } | null;
                         updatedAt: string | null;
                     };
                 };
@@ -14671,6 +14679,30 @@ export interface operations {
                     refundPolicy?: "FULL_REFUND_REFUNDS_PURCHASE" | "RECORD_ONLY";
                     /** @enum {string} */
                     cancellationTiming?: "END_OF_PERIOD" | "IMMEDIATE";
+                    /** @description Whether a paid one-time checkout gets an invoice from the provider, which the customer portal then lists. Needs `invoiceIssuer`. Never with `merchant_of_record`: the provider is the seller and issues its own. Stripe bills these invoices at its Invoicing rates. */
+                    oneTimePurchaseInvoices?: boolean;
+                    invoiceIssuer?: {
+                        /** @example Example SAS */
+                        legalName: string;
+                        /**
+                         * @description Several lines allowed.
+                         * @example 1 rue de la Paix
+                         *     75002 Paris, France
+                         */
+                        address: string;
+                        /**
+                         * @description Printed as written, for example with its label.
+                         * @default null
+                         * @example VAT FR12345678901
+                         */
+                        taxId: string | null;
+                        /**
+                         * @description Free text: registration number, share capital, legal mentions.
+                         * @default null
+                         * @example SAS au capital de 1 000 €, RCS Paris 123 456 789
+                         */
+                        legalNotice: string | null;
+                    } | null;
                 };
             };
         };
@@ -14690,6 +14722,14 @@ export interface operations {
                         refundPolicy: "FULL_REFUND_REFUNDS_PURCHASE" | "RECORD_ONLY";
                         /** @enum {string} */
                         cancellationTiming: "END_OF_PERIOD" | "IMMEDIATE";
+                        /** @description Whether a paid one-time checkout gets an invoice from the provider, which the customer portal then lists. Needs `invoiceIssuer`. Never with `merchant_of_record`: the provider is the seller and issues its own. Stripe bills these invoices at its Invoicing rates. */
+                        oneTimePurchaseInvoices: boolean;
+                        invoiceIssuer: {
+                            legalName: string;
+                            address: string;
+                            taxId: string | null;
+                            legalNotice: string | null;
+                        } | null;
                         updatedAt: string | null;
                     };
                 };
