@@ -1571,7 +1571,7 @@ describe('Pilo API', () => {
       await http()
         .put('/v1/admin/early-access/settings')
         .set(admin)
-        .send({ signUpUrl: 'https://app.example.com/sign-up' })
+        .send({ referralUrlTemplate: null, signUpUrl: 'https://app.example.com/sign-up' })
         .expect(200);
       await http()
         .post(`/v1/admin/early-access/requests/${ada.body.id}/invite`)
