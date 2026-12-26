@@ -150,6 +150,10 @@ export function OrganizationFrame({
                 label: t('customers.organization.overview'),
               },
               {
+                to: routePath('customerOrganizationMembers', { organization: id }),
+                label: t('customerOrganizations.tabs.members'),
+              },
+              {
                 to: routePath('customerOrganizationCredits', { organization: id }),
                 label: t('customerOrganizations.tabs.credits'),
               },

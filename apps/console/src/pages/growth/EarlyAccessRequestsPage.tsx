@@ -24,6 +24,7 @@ import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
 import { formatDateTime, formatNumber } from '@/lib/format';
 import { useCan } from '@/lib/roles';
+import { SignUpModeLink } from '@/pages/settings/identity/SignUpModeLink';
 import { EARLY_ACCESS_STATUSES, EARLY_ACCESS_TONES } from './growth.constants';
 import {
   useEarlyAccessProfiles,
@@ -107,12 +108,15 @@ export function EarlyAccessRequestsPage() {
       title={t('earlyAccess.requests.title')}
       description={t('earlyAccess.requests.lead')}
       actions={
-        <Button variant="outline" asChild>
-          <Link to={routePath('earlyAccessSettings')}>
-            <Settings aria-hidden="true" />
-            {t('earlyAccess.requests.settings')}
-          </Link>
-        </Button>
+        <div className="flex items-center gap-3">
+          <SignUpModeLink />
+          <Button variant="outline" asChild>
+            <Link to={routePath('earlyAccessSettings')}>
+              <Settings aria-hidden="true" />
+              {t('earlyAccess.requests.settings')}
+            </Link>
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-wrap items-center gap-2">

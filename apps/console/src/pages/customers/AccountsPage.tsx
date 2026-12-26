@@ -26,6 +26,7 @@ import { RowActions } from './RowActions';
 import { SignInMethods } from './SignInMethods';
 import { ACCESS_FILTERS, SUSPENDED_FILTER } from './customers.constants';
 import { agoLabel } from './customers.helpers';
+import { SignUpModeLink } from '@/pages/settings/identity/SignUpModeLink';
 import { useAccounts, useDebouncedValue } from './customers.queries';
 import type { AccessFilter, AccountsLocationState, CustomerAccount } from './customers.types';
 import { useAccountActions } from './useAccountActions';
@@ -36,7 +37,9 @@ import { useAccountActions } from './useAccountActions';
 // page, never in the URL.
 export function AccountsPage() {
   const { t, locale } = useI18n();
-  const [search, setSearch] = useState('');
+  const location = useLocation();
+  const handedSearch = (location.state as AccountsLocationState | null)?.search;
+  const [search, setSearch] = useState(handedSearch ?? '');
   const [filter, setFilter] = useState<AccessFilter>('ALL');
   const q = useDebouncedValue(search.trim());
   const query = useAccounts(q, filter);
@@ -46,13 +49,13 @@ export function AccountsPage() {
   // loses an account whose access changed).
   // The search palette opens an account by handing it over in the navigation's state, also
   // when the page is already open (a new navigation has a new key).
-  const location = useLocation();
   const handed = (location.state as AccountsLocationState | null)?.account;
   const [opened, setOpened] = useState<CustomerAccount | undefined>(handed);
   const [seen, setSeen] = useState(location.key);
   if (location.key !== seen) {
     setSeen(location.key);
     if (handed) setOpened(handed);
+    if (handedSearch !== undefined) setSearch(handedSearch);
   }
   const actions = useAccountActions(setOpened);
   const { error, demoting, confirming, signedOut } = actions;
@@ -147,7 +150,11 @@ export function AccountsPage() {
   const filtered = q !== '' || filter !== 'ALL';
 
   return (
-    <Page title={t('accounts.title')} description={t('customers.accounts.lead')}>
+    <Page
+      title={t('accounts.title')}
+      description={t('customers.accounts.lead')}
+      actions={<SignUpModeLink />}
+    >
       <div className="flex flex-col gap-4">
         <ListToolbar
           search={search}

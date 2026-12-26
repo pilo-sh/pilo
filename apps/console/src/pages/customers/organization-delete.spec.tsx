@@ -49,7 +49,7 @@ describe('deleting an organization (#513)', () => {
     await view.user.click(confirm);
     await waitFor(() => expect(backends.callsTo(deletion)).toHaveLength(1));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(await screen.findByRole('heading', { name: 'Organizations', level: 1 })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Customers', level: 1 })).toBeTruthy();
   });
 
   it('says a running paid subscription blocks it', async () => {
@@ -119,5 +119,39 @@ describe('deleting an organization (#513)', () => {
     expect(within(menu).getByRole('menuitem', { name: 'Email the owner' })).toBeTruthy();
     await view.user.click(within(menu).getByRole('menuitem', { name: 'Offer credits' }));
     expect(await screen.findByRole('dialog', { name: /^Offer/ })).toBeTruthy();
+  });
+});
+
+describe('customers and users (#524)', () => {
+  it("lists a customer's members, each opening the users page searched on them", async () => {
+    const backends = withTeam();
+    backends.fail(
+      'GET /v1/admin/organizations/org_acme/members',
+      {
+        status: 200,
+        body: {
+          items: [
+            {
+              membershipId: 'mem_1',
+              accountId: 'acc_ada',
+              email: 'ada@acme.test',
+              roleId: 'owner',
+              joinedAt: '2026-12-01T00:00:00.000Z',
+            },
+          ],
+          pageInfo: { nextCursor: null },
+        },
+      },
+      5,
+    );
+    const view = await openConsole(`${page}/members`, backends);
+    await view.user.click(await screen.findByRole('link', { name: 'ada@acme.test' }));
+    expect(await screen.findByRole('heading', { name: 'Users', level: 1 })).toBeTruthy();
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('ada@acme.test');
+  });
+
+  it('shows whether sign-ups are open on the users page', async () => {
+    await openConsole('/default/customers/accounts', withTeam());
+    expect(await screen.findByRole('link', { name: /Sign-ups open/ })).toBeTruthy();
   });
 });
