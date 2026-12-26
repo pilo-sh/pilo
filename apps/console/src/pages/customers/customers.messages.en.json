@@ -89,6 +89,7 @@
         "title": "Delete {email}?",
         "lead": "The account is deleted for good with its sessions, sign-in methods and personal organization; it leaves its other organizations. This cannot be undone.",
         "unchanged": "The address can sign up again. An account that owns a team organization, or whose organization has a running paid subscription, cannot be deleted.",
+        "type": "Type {email} to confirm",
         "confirm": "Delete account",
         "sectionTitle": "Delete account",
         "sectionLead": "For good: its sessions, sign-in methods and personal organization go."
@@ -158,11 +159,17 @@
       "notFoundLead": "It may have been deleted, or the link is wrong.",
       "backToList": "Back to organizations",
       "actions": "Organization actions",
+      "menu": {
+        "credits": "Offer credits",
+        "copyId": "Copy organization ID",
+        "email": "Email the owner"
+      },
       "delete": {
         "action": "Delete organization",
         "title": "Delete {name}?",
         "lead": "It disappears for every member, in your app and in the console, and organization.deleted is sent to your endpoints.",
         "kept": "Its data and payment history are kept. A running paid subscription must end first.",
+        "type": "Type {name} to confirm",
         "confirm": "Delete organization"
       }
     },

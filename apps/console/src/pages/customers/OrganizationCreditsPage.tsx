@@ -3,7 +3,7 @@ import { Progress } from '@shadcnstack/react/components/progress';
 import { cn } from '@shadcnstack/react/lib/utils';
 import { CalendarRange, Gauge, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { Section } from '@/components/patterns/Page';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { QueryState } from '@/components/patterns/QueryState';
@@ -13,6 +13,7 @@ import { GrantCreditsSheet } from './GrantCreditsSheet';
 import { OrganizationFrame } from './OrganizationFrame';
 import { SectionEmpty } from './SectionEmpty';
 import { SectionTable } from './SectionTable';
+import { GRANT_CREDITS_PARAM } from './customers.constants';
 import { formatCredits, isNotFound, periodLabel } from './customers.helpers';
 import { useCredits } from './customers.queries';
 import type { OrganizationCredits } from './customers.types';
@@ -25,7 +26,8 @@ export function OrganizationCreditsPage() {
   const id = useParams().organization ?? '';
   const credits = useCredits(id);
   const canWrite = useCan('write');
-  const [granting, setGranting] = useState(false);
+  const [search] = useSearchParams();
+  const [granting, setGranting] = useState(search.has(GRANT_CREDITS_PARAM));
 
   return (
     <OrganizationFrame
@@ -45,7 +47,7 @@ export function OrganizationCreditsPage() {
         {(data) => (
           <>
             <CreditsContent credits={data} />
-            {granting && (
+            {granting && canWrite && (
               <GrantCreditsSheet
                 organizationId={id}
                 unitName={data.unitName}

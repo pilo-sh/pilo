@@ -41,7 +41,12 @@ describe('deleting an organization (#513)', () => {
     const backends = withTeam();
     const { view, ask } = await askDeletion(backends);
     expect(within(ask).getByText(/payment history are kept/)).toBeTruthy();
-    await view.user.click(within(ask).getByRole('button', { name: 'Delete organization' }));
+    const confirm = within(ask).getByRole('button', { name: 'Delete organization' });
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    await view.user.type(within(ask).getByLabelText('Type Acme to confirm'), 'Acm');
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    await view.user.type(within(ask).getByLabelText('Type Acme to confirm'), 'e');
+    await view.user.click(confirm);
     await waitFor(() => expect(backends.callsTo(deletion)).toHaveLength(1));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(await screen.findByRole('heading', { name: 'Organizations', level: 1 })).toBeTruthy();
@@ -54,6 +59,7 @@ describe('deleting an organization (#513)', () => {
       body: { code: 'ORGANIZATION_HAS_ACTIVE_SUBSCRIPTIONS', message: '' },
     });
     const { view, ask } = await askDeletion(backends);
+    await view.user.type(within(ask).getByLabelText('Type Acme to confirm'), 'Acme');
     await view.user.click(within(ask).getByRole('button', { name: 'Delete organization' }));
     expect(
       await within(ask).findByText(
@@ -77,8 +83,41 @@ describe('deleting an organization (#513)', () => {
     const sheet = await screen.findByRole('dialog');
     await view.user.click(within(sheet).getByRole('button', { name: 'Delete' }));
     const ask = await screen.findByRole('alertdialog');
+    await view.user.type(
+      within(ask).getByLabelText('Type ada@acme.test to confirm'),
+      'ada@acme.test',
+    );
     await view.user.click(within(ask).getByRole('button', { name: 'Delete account' }));
     const link = await within(ask).findByRole('link', { name: 'Acme' });
     expect(link.getAttribute('href')).toBe(`/console${page}`);
+  });
+
+  it('offers credits, copies the id and writes to the owner from the same menu', async () => {
+    const backends = withTeam();
+    backends.fail(
+      'GET /v1/admin/organizations/org_acme/credits',
+      {
+        status: 200,
+        body: {
+          unitName: 'credits',
+          nextExpiry: null,
+          available: 0,
+          reserved: 0,
+          debt: 0,
+          period: null,
+          allowance: 0,
+          used: 0,
+          included: [],
+        },
+      },
+      5,
+    );
+    const view = await openConsole(page, backends);
+    await view.user.click(await screen.findByRole('button', { name: 'Organization actions' }));
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: 'Copy organization ID' })).toBeTruthy();
+    expect(within(menu).getByRole('menuitem', { name: 'Email the owner' })).toBeTruthy();
+    await view.user.click(within(menu).getByRole('menuitem', { name: 'Offer credits' }));
+    expect(await screen.findByRole('dialog', { name: /^Offer/ })).toBeTruthy();
   });
 });
