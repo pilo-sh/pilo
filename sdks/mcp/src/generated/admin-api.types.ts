@@ -314,6 +314,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/early-access/requests/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline an early access request
+         * @description Turns the request down (`declined`): nothing is sent to the address, and the public form says nothing about it. It may still be invited later. An invited request already gave access: 409 `EARLY_ACCESS_REQUEST_ALREADY_INVITED`.
+         */
+        post: operations["EarlyAccessAdminController_decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/early-access/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an early access request
+         * @description Erases the request and the personal data it holds (address, idea, blocker), e.g. at the person’s demand. The address may ask again as a new request. An access already granted to an account stays: revoke it on the account.
+         */
+        delete: operations["EarlyAccessAdminController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/early-access/profiles": {
         parameters: {
             query?: never;
@@ -2968,10 +3008,10 @@ export interface operations {
                             /** @description Whether two-factor authentication is on: every sign-in of the account then needs a second step. */
                             twoFactor: boolean;
                             /**
-                             * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
+                             * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
                              * @example invited
                              */
-                            earlyAccess?: ("pending" | "invited") | null;
+                            earlyAccess?: ("pending" | "invited" | "declined") | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** @description When the address became verified; null before, or if unknown. */
@@ -3083,10 +3123,10 @@ export interface operations {
                         /** @description Whether two-factor authentication is on: every sign-in of the account then needs a second step. */
                         twoFactor: boolean;
                         /**
-                         * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
+                         * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
                          * @example invited
                          */
-                        earlyAccess?: ("pending" | "invited") | null;
+                        earlyAccess?: ("pending" | "invited" | "declined") | null;
                         /** Format: date-time */
                         createdAt: string;
                         /** @description When the address became verified; null before, or if unknown. */
@@ -3193,10 +3233,10 @@ export interface operations {
                         /** @description Whether two-factor authentication is on: every sign-in of the account then needs a second step. */
                         twoFactor: boolean;
                         /**
-                         * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
+                         * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
                          * @example invited
                          */
-                        earlyAccess?: ("pending" | "invited") | null;
+                        earlyAccess?: ("pending" | "invited" | "declined") | null;
                         /** Format: date-time */
                         createdAt: string;
                         /** @description When the address became verified; null before, or if unknown. */
@@ -3401,10 +3441,10 @@ export interface operations {
                         /** @description Whether two-factor authentication is on: every sign-in of the account then needs a second step. */
                         twoFactor: boolean;
                         /**
-                         * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
+                         * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
                          * @example invited
                          */
-                        earlyAccess?: ("pending" | "invited") | null;
+                        earlyAccess?: ("pending" | "invited" | "declined") | null;
                         /** Format: date-time */
                         createdAt: string;
                     };
@@ -4067,7 +4107,7 @@ export interface operations {
                 limit?: number;
                 /** @description Code of the instance's profile whitelist. */
                 profile?: string;
-                status?: "pending" | "invited";
+                status?: "pending" | "invited" | "declined";
             };
             header?: never;
             path?: never;
@@ -4087,10 +4127,10 @@ export interface operations {
                             /** @example ada@example.com */
                             email: string;
                             /**
-                             * @description `pending` until an admin invites the address.
+                             * @description `pending` until an admin invites the address (`invited`) or turns it down (`declined`, which may still be invited later).
                              * @enum {string}
                              */
-                            status: "pending" | "invited";
+                            status: "pending" | "invited" | "declined";
                             /** @example FREELANCE */
                             profile: string | null;
                             /** @example fr */
@@ -4103,6 +4143,7 @@ export interface operations {
                             idea: string | null;
                             blocker: string | null;
                             invitedAt: string | null;
+                            declinedAt: string | null;
                             /** Format: date-time */
                             createdAt: string;
                             /** Format: date-time */
@@ -4245,6 +4286,172 @@ export interface operations {
             };
             /** @description Business or resource conflict. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    EarlyAccessAdminController_decline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request declined. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    EarlyAccessAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

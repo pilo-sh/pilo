@@ -28,6 +28,7 @@ describe('EarlyAccessRequest.submit', () => {
       idea: null,
       blocker: null,
       invitedAt: null,
+      declinedAt: null,
       createdAt: now,
       updatedAt: now,
     });

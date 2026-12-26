@@ -16140,14 +16140,15 @@
                             "description": "Whether two-factor authentication is on: every sign-in of the account then needs a second step."
                           },
                           "earlyAccess": {
-                            "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
+                            "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
                             "example": "invited",
                             "anyOf": [
                               {
                                 "type": "string",
                                 "enum": [
                                   "pending",
-                                  "invited"
+                                  "invited",
+                                  "declined"
                                 ]
                               },
                               {
@@ -16448,14 +16449,15 @@
                       "description": "Whether two-factor authentication is on: every sign-in of the account then needs a second step."
                     },
                     "earlyAccess": {
-                      "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
+                      "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
                       "example": "invited",
                       "anyOf": [
                         {
                           "type": "string",
                           "enum": [
                             "pending",
-                            "invited"
+                            "invited",
+                            "declined"
                           ]
                         },
                         {
@@ -16731,14 +16733,15 @@
                       "description": "Whether two-factor authentication is on: every sign-in of the account then needs a second step."
                     },
                     "earlyAccess": {
-                      "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
+                      "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
                       "example": "invited",
                       "anyOf": [
                         {
                           "type": "string",
                           "enum": [
                             "pending",
-                            "invited"
+                            "invited",
+                            "declined"
                           ]
                         },
                         {
@@ -17220,14 +17223,15 @@
                       "description": "Whether two-factor authentication is on: every sign-in of the account then needs a second step."
                     },
                     "earlyAccess": {
-                      "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
+                      "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
                       "example": "invited",
                       "anyOf": [
                         {
                           "type": "string",
                           "enum": [
                             "pending",
-                            "invited"
+                            "invited",
+                            "declined"
                           ]
                         },
                         {
@@ -19423,7 +19427,8 @@
               "type": "string",
               "enum": [
                 "pending",
-                "invited"
+                "invited",
+                "declined"
               ]
             }
           }
@@ -19453,9 +19458,10 @@
                             "type": "string",
                             "enum": [
                               "pending",
-                              "invited"
+                              "invited",
+                              "declined"
                             ],
-                            "description": "`pending` until an admin invites the address."
+                            "description": "`pending` until an admin invites the address (`invited`) or turns it down (`declined`, which may still be invited later)."
                           },
                           "profile": {
                             "example": "FREELANCE",
@@ -19508,6 +19514,18 @@
                               }
                             ]
                           },
+                          "declinedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time",
@@ -19531,6 +19549,7 @@
                           "idea",
                           "blocker",
                           "invitedAt",
+                          "declinedAt",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -19871,6 +19890,338 @@
           }
         ],
         "summary": "Invite an early access request",
+        "tags": [
+          "Admin · Content"
+        ]
+      }
+    },
+    "/v1/admin/early-access/requests/{id}/decline": {
+      "post": {
+        "description": "Turns the request down (`declined`): nothing is sent to the address, and the public form says nothing about it. It may still be invited later. An invited request already gave access: 409 `EARLY_ACCESS_REQUEST_ALREADY_INVITED`.",
+        "operationId": "EarlyAccessAdminController_decline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ear_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Request declined."
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business or resource conflict.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.content.write"
+            ]
+          }
+        ],
+        "summary": "Decline an early access request",
+        "tags": [
+          "Admin · Content"
+        ]
+      }
+    },
+    "/v1/admin/early-access/requests/{id}": {
+      "delete": {
+        "description": "Erases the request and the personal data it holds (address, idea, blocker), e.g. at the person’s demand. The address may ask again as a new request. An access already granted to an account stays: revoke it on the account.",
+        "operationId": "EarlyAccessAdminController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "ear_01jbz3k6w0q8m2v4t6y8a0c2e4",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Request deleted."
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.content.write"
+            ]
+          }
+        ],
+        "summary": "Delete an early access request",
         "tags": [
           "Admin · Content"
         ]
@@ -82181,14 +82532,15 @@
             "description": "Whether two-factor authentication is on: every sign-in of the account then needs a second step."
           },
           "earlyAccess": {
-            "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
+            "description": "Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.",
             "example": "invited",
             "anyOf": [
               {
                 "type": "string",
                 "enum": [
                   "pending",
-                  "invited"
+                  "invited",
+                  "declined"
                 ]
               },
               {

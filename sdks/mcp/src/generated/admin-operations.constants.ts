@@ -25,6 +25,8 @@ export const ADMIN_OPERATIONS: readonly AdminOperation[] = [
   { method: 'DELETE', path: '/v1/admin/identity/oauth-providers/{provider}', scopes: ['admin.identity.write'] },
   { method: 'GET', path: '/v1/admin/early-access/requests', scopes: ['admin.content.read'] },
   { method: 'POST', path: '/v1/admin/early-access/requests/{id}/invite', scopes: ['admin.content.write'] },
+  { method: 'POST', path: '/v1/admin/early-access/requests/{id}/decline', scopes: ['admin.content.write'] },
+  { method: 'DELETE', path: '/v1/admin/early-access/requests/{id}', scopes: ['admin.content.write'] },
   { method: 'GET', path: '/v1/admin/early-access/profiles', scopes: ['admin.content.read'] },
   { method: 'POST', path: '/v1/admin/early-access/profiles', scopes: ['admin.content.write'] },
   { method: 'DELETE', path: '/v1/admin/early-access/profiles/{code}', scopes: ['admin.content.write'] },

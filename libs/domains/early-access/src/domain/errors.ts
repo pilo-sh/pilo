@@ -39,3 +39,11 @@ export class EarlyAccessSignUpUrlMissingError extends Error {
     this.name = 'EarlyAccessSignUpUrlMissingError';
   }
 }
+
+// An invited address already has access: declining it would change nothing (#522).
+export class EarlyAccessRequestAlreadyInvitedError extends Error {
+  constructor() {
+    super('This request is already invited');
+    this.name = 'EarlyAccessRequestAlreadyInvitedError';
+  }
+}

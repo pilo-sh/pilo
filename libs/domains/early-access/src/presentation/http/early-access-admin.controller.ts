@@ -20,6 +20,10 @@ import {
 } from '@pilo/http';
 import { EARLY_ACCESS_REQUEST_LIST_LIMITS } from '../../application/early-access.constants.js';
 import { InviteEarlyAccessRequest } from '../../application/invite-early-access-request.js';
+import {
+  DeclineEarlyAccessRequest,
+  DeleteEarlyAccessRequest,
+} from '../../application/decline-early-access-request.js';
 import { ListEarlyAccessRequests } from '../../application/list-early-access-requests.js';
 import { AddEarlyAccessProfile } from '../../application/add-early-access-profile.js';
 import { GetEarlyAccessSettings } from '../../application/get-early-access-settings.js';
@@ -68,6 +72,8 @@ export class EarlyAccessAdminController {
     @Inject(UpdateEarlyAccessSettings) private readonly updateSettings: UpdateEarlyAccessSettings,
     @Inject(ListEarlyAccessRequests) private readonly listRequests: ListEarlyAccessRequests,
     @Inject(InviteEarlyAccessRequest) private readonly inviteRequest: InviteEarlyAccessRequest,
+    @Inject(DeclineEarlyAccessRequest) private readonly declineRequest: DeclineEarlyAccessRequest,
+    @Inject(DeleteEarlyAccessRequest) private readonly deleteRequest: DeleteEarlyAccessRequest,
   ) {}
 
   @Get('requests')
@@ -109,6 +115,48 @@ export class EarlyAccessAdminController {
     }
     try {
       await this.inviteRequest.execute({ requestId: id });
+    } catch (error) {
+      throw toEarlyAccessHttpError(error);
+    }
+  }
+
+  @Post('requests/:id/decline')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Decline an early access request',
+    description:
+      'Turns the request down (`declined`): nothing is sent to the address, and the public form says nothing about it. It may still be invited later. An invited request already gave access: 409 `EARLY_ACCESS_REQUEST_ALREADY_INVITED`.',
+  })
+  @ApiParam({ name: 'id', example: EARLY_ACCESS_REQUEST_ID_EXAMPLE })
+  @ApiResponse({ status: 204, description: 'Request declined.' })
+  @ApiErrorResponses(401, 404, 409)
+  async decline(@Param('id') id: string): Promise<void> {
+    if (!isEarlyAccessRequestId(id)) {
+      throw earlyAccessRequestNotFound();
+    }
+    try {
+      await this.declineRequest.execute({ requestId: id });
+    } catch (error) {
+      throw toEarlyAccessHttpError(error);
+    }
+  }
+
+  @Delete('requests/:id')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Delete an early access request',
+    description:
+      'Erases the request and the personal data it holds (address, idea, blocker), e.g. at the person’s demand. The address may ask again as a new request. An access already granted to an account stays: revoke it on the account.',
+  })
+  @ApiParam({ name: 'id', example: EARLY_ACCESS_REQUEST_ID_EXAMPLE })
+  @ApiResponse({ status: 204, description: 'Request deleted.' })
+  @ApiErrorResponses(401, 404)
+  async remove(@Param('id') id: string): Promise<void> {
+    if (!isEarlyAccessRequestId(id)) {
+      throw earlyAccessRequestNotFound();
+    }
+    try {
+      await this.deleteRequest.execute({ requestId: id });
     } catch (error) {
       throw toEarlyAccessHttpError(error);
     }

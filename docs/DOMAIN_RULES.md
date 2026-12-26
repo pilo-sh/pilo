@@ -106,6 +106,8 @@
 2. Le profil déclaré doit appartenir à la whitelist de profils de l'instance.
 3. Le lien de parrainage est construit à partir du modèle configuré pour l'instance (par exemple `https://acme.example/r/{code}`) ; sans modèle configuré, seul le code est exposé.
 4. Le topic d'un message de contact doit appartenir à la whitelist de topics de l'instance.
+5. L'admin invite, refuse ou supprime une demande (#522). Refuser (`declined`) n'envoie rien et ne se voit pas dans le formulaire public ; la demande peut encore être invitée plus tard. Une demande invitée ne se refuse plus (l'accès est déjà donné). Supprimer efface la demande et ses données personnelles ; un accès déjà donné reste sur le compte.
+6. L'accès anticipé est facultatif : une instance ouverte (`signUpAccess: GRANTED`, par défaut) laisse entrer tout compte, avec ou sans demande.
 
 ---
 

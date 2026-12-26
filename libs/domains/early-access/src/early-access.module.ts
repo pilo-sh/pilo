@@ -1,3 +1,7 @@
+import {
+  DeclineEarlyAccessRequest,
+  DeleteEarlyAccessRequest,
+} from './application/decline-early-access-request.js';
 import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
@@ -109,6 +113,18 @@ import { EarlyAccessRequestsController } from './presentation/http/early-access-
         EARLY_ACCESS_GRANTER,
         EARLY_ACCESS_INVITATION_NOTIFIER,
       ],
+    },
+    {
+      provide: DeclineEarlyAccessRequest,
+      useFactory: (requests: EarlyAccessRequestRepository) =>
+        new DeclineEarlyAccessRequest(requests),
+      inject: [EARLY_ACCESS_REQUEST_REPOSITORY],
+    },
+    {
+      provide: DeleteEarlyAccessRequest,
+      useFactory: (requests: EarlyAccessRequestRepository) =>
+        new DeleteEarlyAccessRequest(requests),
+      inject: [EARLY_ACCESS_REQUEST_REPOSITORY],
     },
     {
       provide: GetEarlyAccessStatus,

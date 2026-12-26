@@ -30,7 +30,7 @@ export class InMemoryEarlyAccessRequests implements EarlyAccessRequestRepository
       .filter(
         (row) =>
           (criteria.status === undefined ||
-            (criteria.status === 'invited') === (row.invitedAt !== null)) &&
+            EarlyAccessRequest.restore(row).status === criteria.status) &&
           (criteria.profile === undefined || row.profile === criteria.profile) &&
           (criteria.before === undefined || row.id < criteria.before),
       )
@@ -66,6 +66,10 @@ export class InMemoryEarlyAccessRequests implements EarlyAccessRequestRepository
 
   async update(request: EarlyAccessRequest) {
     this.rows.set(request.id, request.toState());
+  }
+
+  async delete(id: string) {
+    return this.rows.delete(id);
   }
 }
 

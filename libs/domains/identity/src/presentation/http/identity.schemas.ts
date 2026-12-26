@@ -254,7 +254,7 @@ export const accountResponseSchema = z.object({
   }),
   earlyAccess: z.enum(EARLY_ACCESS_STATUSES).nullable().optional().meta({
     description:
-      'Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.',
+      'Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.',
     example: 'invited',
   }),
   createdAt: z.iso.datetime(),
