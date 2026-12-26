@@ -25,6 +25,7 @@ import {
   ApiQueryParams,
 } from '@pilo/http';
 import { CreateRole } from '../../application/create-role.js';
+import { AdminDeleteOrganization } from '../../application/delete-organization.js';
 import { DeleteRole } from '../../application/delete-role.js';
 import { GetAdminOrganization } from '../../application/get-admin-organization.js';
 import { ListAccountOrganizations } from '../../application/list-account-organizations.js';
@@ -106,6 +107,7 @@ import type {
 export class OrganizationsAdminController {
   constructor(
     @Inject(AdminChangeOrganizationLogo) private readonly changeLogo: AdminChangeOrganizationLogo,
+    @Inject(AdminDeleteOrganization) private readonly deleteOrganization: AdminDeleteOrganization,
     @Inject(CreateRole) private readonly createRole: CreateRole,
     @Inject(ListAdminRoles) private readonly listRoles: ListAdminRoles,
     @Inject(UpdateRole) private readonly updateRole: UpdateRole,
@@ -271,6 +273,26 @@ export class OrganizationsAdminController {
     assertOrganizationId(id);
     try {
       return toAdminOrganizationDetailResponse(await this.getOrganization.execute(id));
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Delete('organizations/:id')
+  @HttpCode(204)
+  @AdminScope(ADMIN_AREAS.organizations.write)
+  @ApiOperation({
+    summary: 'Delete an organization',
+    description:
+      'The same logical deletion as its owner’s (`DELETE /v1/organizations/{organizationId}`): the organization disappears for every member, its data and payment history are kept, and `organization.deleted` is sent with a null `actorAccountId`. Refused with 409 `ORGANIZATION_HAS_ACTIVE_SUBSCRIPTIONS` while it has a running paid subscription; a past one-time purchase does not block. Once deleted, its owner’s account can be deleted.',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiResponse({ status: 204, description: 'Organization deleted.' })
+  @ApiErrorResponses(401, 404, 409)
+  async deleteOne(@Param('id') id: string): Promise<void> {
+    assertOrganizationId(id);
+    try {
+      await this.deleteOrganization.execute(id);
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }

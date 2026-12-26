@@ -193,3 +193,11 @@ export class OrganizationLogoNotFoundError extends Error {
     this.name = 'OrganizationLogoNotFoundError';
   }
 }
+
+// An organization with a running paid subscription is not deleted (#512): cancel it first.
+export class OrganizationHasActiveSubscriptionsError extends Error {
+  constructor() {
+    super('The organization has a running paid subscription: cancel it first');
+    this.name = 'OrganizationHasActiveSubscriptionsError';
+  }
+}

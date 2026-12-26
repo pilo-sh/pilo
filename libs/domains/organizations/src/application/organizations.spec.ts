@@ -10,6 +10,7 @@ import {
   OrganizationKindDisabledError,
   OrganizationsInvalidError,
   PersonalOrganizationExistsError,
+  OrganizationHasActiveSubscriptionsError,
   OrganizationNotFoundError,
   OwnerRequiredError,
   PermissionDeniedError,
@@ -29,7 +30,7 @@ import { ChangeMemberRole } from './change-member-role.js';
 import { ConvertOrganizationToTeam } from './convert-organization-to-team.js';
 import { CreateOrganization } from './create-organization.js';
 import { CreateRole } from './create-role.js';
-import { DeleteOrganization } from './delete-organization.js';
+import { AdminDeleteOrganization, DeleteOrganization } from './delete-organization.js';
 import { DeleteRole } from './delete-role.js';
 import { ListAdminRoles } from './list-admin-roles.js';
 import { ListMembers } from './list-members.js';
@@ -89,7 +90,8 @@ function setup() {
     create: new CreateOrganization(access, organizations, settings, clock),
     convert: new ConvertOrganizationToTeam(access, organizations, settings, clock),
     rename: new RenameOrganization(access, organizations, logos, clock),
-    remove: new DeleteOrganization(access, organizations, clock),
+    remove: new DeleteOrganization(access, organizations, commerce, clock),
+    adminRemove: new AdminDeleteOrganization(organizations, commerce, clock),
     members: new ListMembers(access, memberships, roles, people),
     changeRole: new ChangeMemberRole(access, memberships, roles, people, clock),
     removeMember: new RemoveMember(access, memberships),
@@ -312,6 +314,40 @@ describe('organization management', () => {
     await expect(
       context.members.execute({ sessionToken: 'ada', organizationId, page: FIRST_PAGE }),
     ).rejects.toThrow(OrganizationNotFoundError);
+  });
+
+  it('refuses to delete an organization that pays, for its owner and for the admin (#512)', async () => {
+    const context = setup();
+    const { organizationId } = await withTeam(context);
+    for (const status of ['SUBSCRIBED', 'AT_RISK'] as const) {
+      context.commerce.rows.set(organizationId, { status, primaryProduct: null, mrr: [] });
+      await expect(
+        context.remove.execute({ sessionToken: 'ada', organizationId }),
+      ).rejects.toBeInstanceOf(OrganizationHasActiveSubscriptionsError);
+      await expect(context.adminRemove.execute(organizationId)).rejects.toBeInstanceOf(
+        OrganizationHasActiveSubscriptionsError,
+      );
+    }
+    expect(context.organizations.rows.get(organizationId)).toMatchObject({ deletedAt: null });
+    expect(context.organizations.reported).toEqual([]);
+  });
+
+  it('lets the admin delete an organization, with no member as actor (#512)', async () => {
+    const context = setup();
+    const { organizationId } = await withTeam(context);
+    context.commerce.rows.set(organizationId, { status: 'FREE', primaryProduct: null, mrr: [] });
+    await context.adminRemove.execute(organizationId);
+    expect(context.organizations.rows.get(organizationId)).toMatchObject({
+      deletedAt: now,
+      deletedBy: null,
+    });
+    expect(context.organizations.reported).toMatchObject([
+      { type: 'organization.deleted', data: { organizationId, actorAccountId: null } },
+    ]);
+    // Already deleted, or never existed: not found.
+    await expect(context.adminRemove.execute(organizationId)).rejects.toBeInstanceOf(
+      OrganizationNotFoundError,
+    );
   });
 
   it('lists members with their profile and role', async () => {

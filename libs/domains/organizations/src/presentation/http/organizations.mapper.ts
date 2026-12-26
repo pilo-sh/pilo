@@ -29,6 +29,7 @@ import {
   InvitationNotPendingError,
   InvitationsNotConfiguredError,
   LastOwnerError,
+  OrganizationHasActiveSubscriptionsError,
   MembershipNotFoundError,
   OrganizationNotFoundError,
   AccountNotFoundError,
@@ -297,6 +298,13 @@ export function toOrganizationsHttpError(error: unknown): unknown {
   }
   if (error instanceof OwnerRequiredError) {
     return new HttpError(403, ORGANIZATIONS_ERROR_CODES.ownerRequired, error.message);
+  }
+  if (error instanceof OrganizationHasActiveSubscriptionsError) {
+    return new HttpError(
+      409,
+      ORGANIZATIONS_ERROR_CODES.organizationHasActiveSubscriptions,
+      error.message,
+    );
   }
   if (error instanceof LastOwnerError) {
     return new HttpError(409, ORGANIZATIONS_ERROR_CODES.lastOwner, error.message);

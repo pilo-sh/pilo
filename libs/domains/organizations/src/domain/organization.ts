@@ -106,7 +106,8 @@ export class Organization {
     };
   }
 
-  delete(by: string, now: Date): void {
+  // `by` is null when no member acted: the admin deleted it (#512).
+  delete(by: string | null, now: Date): void {
     this.state = { ...this.state, deletedAt: now, deletedBy: by, updatedAt: now };
   }
 
