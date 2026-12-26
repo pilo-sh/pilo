@@ -30,8 +30,18 @@ export class OpenBillingPortal {
   ) {}
 
   async execute(input: { sessionToken: string; organizationId: string }): Promise<{ url: string }> {
-    const { access, configurations, registry, cipher, settings, store } = this.deps;
-    await access.assertBillingManager(input.sessionToken, input.organizationId);
+    await this.deps.access.assertBillingManager(input.sessionToken, input.organizationId);
+    return this.open(input);
+  }
+
+  // The admin opens it for an organization (#519), to hand the link to its billing manager. The
+  // link acts as the customer until it expires: the admin route needs subscriptions management.
+  async forAdmin(input: { organizationId: string }): Promise<{ url: string }> {
+    return this.open(input);
+  }
+
+  private async open(input: { organizationId: string }): Promise<{ url: string }> {
+    const { configurations, registry, cipher, settings, store } = this.deps;
     const { portalReturnUrlTemplate, cancellationTiming } = (await settings.get()).toState();
     if (!portalReturnUrlTemplate) {
       throw new BillingPortalNotConfiguredError();

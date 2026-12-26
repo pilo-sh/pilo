@@ -261,10 +261,12 @@ Même principe que l'annulation : **le prestataire d'abord, le catalogue suit ce
 
 ```text
 POST /v1/organizations/{organizationId}/billing/portal   (session, billing.manage)   → 200 { url }
+POST /v1/admin/billing/organizations/{organizationId}/portal   (admin, subscriptions.manage)   → 200 { url }
 ```
 
 - Volontairement petit : Pilo ne construit ni éditeur de carte ni visionneuse de factures ; le prestataire le fait. L'URL est courte durée, rendue à l'application, rien n'est stocké.
 - Client de facturation de l'organisation dans la configuration de son abonnement payé, sinon la configuration active ; retour vers `portalReturnUrlTemplate` (`{organizationId}` remplacé). `422 BILLING_PORTAL_NOT_CONFIGURED` tant qu'il n'est pas posé, `409 NO_BILLING_CUSTOMER` si l'organisation n'a jamais commencé à payer.
+- **Lien admin (#519)** : le même portail, ouvert par l'admin sans session, pour le transmettre au responsable de facturation de l'organisation (« Copier le lien du portail » dans la console). L'URL agit au nom du client jusqu'à son expiration : elle ne se partage qu'avec l'organisation, d'où la permission de gestion des abonnements. Mêmes réponses `422` et `409`.
 - **Le portail ne contourne jamais billing** : ce qui s'y fait arrive en événements du prestataire (webhook → inbox → billing → catalogue), comme toute autre modification ; le retour depuis le portail ne produit aucun état métier. Une résiliation faite dans le portail se termine en `PROVIDER_CANCELLED` (Pilo ne l'a pas demandée).
 - **Configuration propre à Pilo**, jamais celle du compte par défaut : l'adapter Stripe crée puis réutilise une configuration reconnue par ses métadonnées (une par mode de résiliation, selon `cancellationTiming`) : moyens de paiement, factures, coordonnées de facturation, résiliation ; **pas de changement de produit**. Si le compte n'avait encore aucune configuration de portail, Stripe fait de la première celle par défaut du compte (constaté sur le sandbox) : les liens de portail générés depuis le tableau de bord n'offrent alors pas non plus de changement de produit, ce qui va dans le même sens. Les changements passent par `/change` (§ 5.5), pour que les règles du catalogue (groupe `SINGLE`, révisions, moment, différentiel) s'appliquent toujours : le prestataire ne permet jamais une transition que le catalogue refuserait.
 - Plusieurs prestataires par organisation (routage par marché, #58) feront du portail une ressource par relation financière plutôt que par organisation.

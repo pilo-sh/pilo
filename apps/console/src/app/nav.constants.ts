@@ -1,4 +1,5 @@
 import {
+  Building2,
   ChartNoAxesColumn,
   CreditCard,
   Folder,
@@ -7,7 +8,6 @@ import {
   Lock,
   LogIn,
   Mail,
-  MessageSquare,
   PanelsTopLeft,
   Shield,
   ScrollText,
@@ -26,14 +26,10 @@ import type { NavEntry, NavGroup } from './nav.types';
 // nav.entries.* and nav.items.*.
 export const MAIN_NAV: readonly NavEntry[] = [
   { id: 'overview', icon: PanelsTopLeft, route: 'overview' },
-  {
-    id: 'customers',
-    icon: Users,
-    items: [
-      { id: 'customerOrganizations', route: 'customerOrganizations' },
-      { id: 'accounts', route: 'accounts' },
-    ],
-  },
+  // Customers are the organizations, what buys (as Stripe and Polar); users are the accounts,
+  // the people who sign in.
+  { id: 'customers', icon: Building2, route: 'customerOrganizations' },
+  { id: 'users', icon: Users, route: 'accounts' },
   {
     id: 'sales',
     icon: Wallet,
@@ -57,8 +53,15 @@ export const MAIN_NAV: readonly NavEntry[] = [
       { id: 'pricing', route: 'pricing' },
     ],
   },
-  { id: 'earlyAccess', icon: Sparkles, route: 'earlyAccessRequests' },
-  { id: 'contact', icon: MessageSquare, route: 'contactMessages' },
+  // Optional features for the application's audience: neither is a step of signing up.
+  {
+    id: 'growth',
+    icon: Sparkles,
+    items: [
+      { id: 'earlyAccess', route: 'earlyAccessRequests' },
+      { id: 'contact', route: 'contactMessages' },
+    ],
+  },
 ];
 
 // The settings menu: it replaces the main one on a settings page.

@@ -1,7 +1,7 @@
 {
   "customers": {
     "accounts": {
-      "lead": "Toutes les personnes inscrites à votre application, les plus récentes d’abord.",
+      "lead": "Toutes les personnes qui se connectent à votre application, les plus récentes d’abord. Ce qu’elles achètent appartient à leurs organisations.",
       "search": "Rechercher par e-mail",
       "searchInvalid": "Saisissez le début d’une adresse e-mail.",
       "filterLabel": "Accès",

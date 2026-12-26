@@ -653,7 +653,11 @@ export interface paths {
         delete: operations["OrganizationsAdminController_deleteOne"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Rename an organization, or set its logo address
+         * @description The same change as a member’s with organization.update (`PATCH /v1/organizations/{organizationId}`): `name`, `logoUrl` or both. A PERSONAL organization has no name (`ORGANIZATION_CONVERSION_REQUIRED`). Answers the organization as `GET /v1/admin/organizations/{id}` does.
+         */
+        patch: operations["OrganizationsAdminController_updateOrganizationById"];
         trace?: never;
     };
     "/v1/admin/organizations/{id}/logo": {
@@ -1639,6 +1643,26 @@ export interface paths {
          * @description Once the cause of a failure is fixed (a permission of the provider's key, a price mapping…), queues the event's processing again. Processing re-reads the provider's state, so a replay is safe. A resend from the provider's dashboard does the same. Only a `FAILED` event can be retried (`WEBHOOK_EVENT_NOT_FAILED`); the answer is the event as it stands, its outcome shows in the inbox.
          */
         post: operations["BillingAdminController_retryWebhookEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/organizations/{organizationId}/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A customer portal link for an organization
+         * @description The provider's customer portal of the organization, as its billing manager would open it (`POST /v1/organizations/{organizationId}/billing/portal`), to hand over to them. The short-lived URL acts as the customer until it expires: share it only with the organization. Answers `NO_BILLING_CUSTOMER` while the organization has never reached the provider.
+         */
+        post: operations["BillingAdminController_portal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6818,6 +6842,181 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    OrganizationsAdminController_updateOrganizationById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example Acme */
+                    name?: string;
+                    /**
+                     * @description The application’s own https address for the logo (Pilo never fetches it), or null to remove the logo. To have Pilo store an image, `PUT /v1/organizations/{organizationId}/logo`.
+                     * @example https://cdn.example.com/acme.png
+                     */
+                    logoUrl?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example org_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "PERSONAL" | "TEAM";
+                        /** @description null for a PERSONAL organization. */
+                        name: string | null;
+                        /**
+                         * @description The organization's logo: a path of this API (`/v1/organization-logos/…`) serving an uploaded image, resolved against the API's address, or the application's own https address; null without a logo.
+                         * @example /v1/organization-logos/olg_0123456789abcdefghjkmnpqrstvwxyz012345
+                         */
+                        logoUrl: string | null;
+                        /** @description The oldest owner; null when their account no longer exists. */
+                        owner: {
+                            /** @example usr_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            accountId: string;
+                            /** @example ada@example.com */
+                            email: string;
+                        } | null;
+                        memberCount: number;
+                        /** Format: date-time */
+                        createdAt: string;
+                        commerce: {
+                            /** @enum {string} */
+                            status: "SUBSCRIBED" | "AT_RISK" | "FREE";
+                            /** @description The product of the catalog’s primary group, from a live subscription or an active purchase. */
+                            primaryProduct: {
+                                /** @example PRO */
+                                key: string;
+                                name: string;
+                            } | null;
+                            /** @description Monthly recurring revenue now, per currency (minor units). */
+                            mrr: {
+                                /** @example EUR */
+                                currency: string;
+                                amount: number;
+                            }[];
+                        };
+                        /** @description Roles held by at least one member, built-in roles first. */
+                        membersByRole: {
+                            roleId: string;
+                            name: string;
+                            count: number;
+                        }[];
+                        /** @description Collected since the start per currency (paid purchases, first periods and paid invoices), with the payments counted. Refunds at the provider are not deducted. */
+                        revenue: {
+                            /** @example EUR */
+                            currency: string;
+                            /** @description Minor units. */
+                            amount: number;
+                            payments: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
             };
             /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
             401: {
@@ -15616,6 +15815,138 @@ export interface operations {
             };
             /** @description Business or resource conflict. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    BillingAdminController_portal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description A short-lived session of the provider's customer portal: payment methods, invoices, billing details, cancellation. Plan changes go through Pilo. */
+                        url: string;
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Value not allowed by the instance configuration. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description A provider of the instance failed (for example the SMTP server). */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

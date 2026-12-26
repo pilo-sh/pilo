@@ -1,7 +1,7 @@
 {
   "customers": {
     "accounts": {
-      "lead": "Everyone who signed up to your app, newest first.",
+      "lead": "Everyone who signs in to your app, newest first. What they buy belongs to their organizations.",
       "search": "Search by email",
       "searchInvalid": "Type the start of an email address.",
       "filterLabel": "Access",
