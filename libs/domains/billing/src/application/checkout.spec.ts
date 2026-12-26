@@ -949,6 +949,27 @@ describe('customer portal (D5)', () => {
       [],
     );
   });
+
+  it('opens it for the admin, with no session, under the same conditions (#519)', async () => {
+    const context = await setup();
+    const open = (organizationId = 'org_1') => context.portal.forAdmin({ organizationId });
+    await expect(open()).rejects.toThrow(BillingPortalNotConfiguredError);
+    await new UpdateBillingSettings(context.settings, clock).execute({
+      portalReturnUrlTemplate: 'https://app.test/o/{organizationId}/billing',
+    });
+    await expect(open()).rejects.toThrow(NoBillingCustomerError);
+    await subscribed(context);
+    await expect(open()).resolves.toEqual({ url: 'https://portal.example.test/cus_1' });
+    expect(context.world.portalSessions).toEqual([
+      {
+        externalCustomerId: 'cus_1',
+        returnUrl: 'https://app.test/o/org_1/billing',
+        cancellation: 'END_OF_PERIOD',
+      },
+    ]);
+    // Another organization has no customer of its own.
+    await expect(open('org_2')).rejects.toThrow(NoBillingCustomerError);
+  });
 });
 
 // A discount and one code for it, as the admin would create them.
