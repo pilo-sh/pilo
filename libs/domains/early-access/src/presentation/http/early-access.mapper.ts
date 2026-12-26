@@ -8,6 +8,7 @@ import type { EarlyAccessProfile } from '../../domain/early-access-profile.js';
 import type { EarlyAccessSettings } from '../../domain/early-access-settings.js';
 import {
   EarlyAccessProfileAlreadyExistsError,
+  EarlyAccessRequestAlreadyInvitedError,
   EarlyAccessProfileNotAllowedError,
   EarlyAccessProfileNotFoundError,
   EarlyAccessRequestInvalidError,
@@ -27,7 +28,7 @@ export function toEarlyAccessRequestResponse(
   view: EarlyAccessRequestView,
 ): EarlyAccessRequestResponse {
   // The public response never says whether the address was let in.
-  const { invitedAt: _invitedAt, ...state } = view.request.toState();
+  const { invitedAt: _invitedAt, declinedAt: _declinedAt, ...state } = view.request.toState();
   return {
     ...state,
     referralUrl: view.referralUrl,
@@ -67,6 +68,9 @@ export function toEarlyAccessHttpError(error: unknown): unknown {
   if (error instanceof EarlyAccessProfileNotFoundError) {
     return new HttpError(404, EARLY_ACCESS_ERROR_CODES.profileNotFound, error.message);
   }
+  if (error instanceof EarlyAccessRequestAlreadyInvitedError) {
+    return new HttpError(409, EARLY_ACCESS_ERROR_CODES.alreadyInvited, error.message);
+  }
   if (error instanceof EarlyAccessSignUpUrlMissingError) {
     return new HttpError(409, EARLY_ACCESS_ERROR_CODES.signUpUrlMissing, error.message);
   }
@@ -89,7 +93,7 @@ export function toAdminEarlyAccessRequestListResponse(
       return {
         id: state.id,
         email: state.email,
-        status: state.invitedAt === null ? ('pending' as const) : ('invited' as const),
+        status: request.status,
         profile: state.profile,
         locale: state.locale,
         referralCode: state.referralCode,
@@ -98,6 +102,7 @@ export function toAdminEarlyAccessRequestListResponse(
         idea: state.idea,
         blocker: state.blocker,
         invitedAt: state.invitedAt?.toISOString() ?? null,
+        declinedAt: state.declinedAt?.toISOString() ?? null,
         createdAt: state.createdAt.toISOString(),
         updatedAt: state.updatedAt.toISOString(),
       };

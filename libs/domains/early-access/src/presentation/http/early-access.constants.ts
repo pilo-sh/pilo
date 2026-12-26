@@ -5,6 +5,7 @@ export const EARLY_ACCESS_ERROR_CODES = {
   profileAlreadyExists: 'PROFILE_ALREADY_EXISTS',
   profileNotFound: 'PROFILE_NOT_FOUND',
   signUpUrlMissing: 'EARLY_ACCESS_SIGN_UP_URL_MISSING',
+  alreadyInvited: 'EARLY_ACCESS_REQUEST_ALREADY_INVITED',
 } as const;
 
 export const EARLY_ACCESS_REQUEST_ID_EXAMPLE = 'ear_01jbz3k6w0q8m2v4t6y8a0c2e4';

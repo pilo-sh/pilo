@@ -16,6 +16,8 @@ export interface EarlyAccessRequestState {
   blocker: string | null;
   // When an admin let the address in; null while it waits.
   invitedAt: Date | null;
+  // When an admin turned it down (#522); null otherwise, and again once invited.
+  declinedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

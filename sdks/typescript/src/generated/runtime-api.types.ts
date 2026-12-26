@@ -1895,10 +1895,10 @@ export interface components {
             /** @description Whether two-factor authentication is on: every sign-in of the account then needs a second step. */
             twoFactor: boolean;
             /**
-             * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
+             * @description Where the account’s address stands in early access: `invited` (an admin invited its request), `pending` (a request not invited yet), `declined` (an admin turned it down; it may still be invited later), null without a request or while the address is not verified. Read again at each call. Only on the sign-in responses and `GET /v1/auth/session`; absent elsewhere.
              * @example invited
              */
-            earlyAccess?: ("pending" | "invited") | null;
+            earlyAccess?: ("pending" | "invited" | "declined") | null;
             /** Format: date-time */
             createdAt: string;
         };

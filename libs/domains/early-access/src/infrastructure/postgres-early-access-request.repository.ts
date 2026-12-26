@@ -22,6 +22,7 @@ function toDomain(row: EarlyAccessRequestRow): EarlyAccessRequest {
     idea: row.idea,
     blocker: row.blocker,
     invitedAt: row.invitedAt,
+    declinedAt: row.declinedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   });
@@ -44,7 +45,12 @@ export class PostgresEarlyAccessRequestRepository implements EarlyAccessRequestR
         ? undefined
         : criteria.status === 'invited'
           ? isNotNull(earlyAccessRequests.invitedAt)
-          : isNull(earlyAccessRequests.invitedAt);
+          : and(
+              isNull(earlyAccessRequests.invitedAt),
+              criteria.status === 'declined'
+                ? isNotNull(earlyAccessRequests.declinedAt)
+                : isNull(earlyAccessRequests.declinedAt),
+            );
     // Qualified by hand: drizzle leaves selected columns unqualified, which the subquery's own
     // table would capture.
     const outerReferralCode = sql.raw(
@@ -98,10 +104,19 @@ export class PostgresEarlyAccessRequestRepository implements EarlyAccessRequestR
   }
 
   async update(request: EarlyAccessRequest): Promise<void> {
-    const { id, profile, locale, idea, blocker, invitedAt, updatedAt } = request.toState();
+    const { id, profile, locale, idea, blocker, invitedAt, declinedAt, updatedAt } =
+      request.toState();
     await this.db
       .update(earlyAccessRequests)
-      .set({ profile, locale, idea, blocker, invitedAt, updatedAt })
+      .set({ profile, locale, idea, blocker, invitedAt, declinedAt, updatedAt })
       .where(eq(earlyAccessRequests.id, id));
+  }
+
+  async delete(id: string): Promise<boolean> {
+    const deleted = await this.db
+      .delete(earlyAccessRequests)
+      .where(eq(earlyAccessRequests.id, id))
+      .returning({ id: earlyAccessRequests.id });
+    return deleted.length > 0;
   }
 }

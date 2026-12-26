@@ -157,7 +157,8 @@ export const adminEarlyAccessRequestSchema = z.object({
   id: z.string().meta({ example: EARLY_ACCESS_REQUEST_ID_EXAMPLE }),
   email: z.string().meta({ example: 'ada@example.com' }),
   status: z.enum(EARLY_ACCESS_REQUEST_STATUSES).meta({
-    description: '`pending` until an admin invites the address.',
+    description:
+      '`pending` until an admin invites the address (`invited`) or turns it down (`declined`, which may still be invited later).',
   }),
   profile: z.string().nullable().meta({ example: PROFILE_EXAMPLE }),
   locale: z.string().meta({ example: 'fr' }),
@@ -167,6 +168,7 @@ export const adminEarlyAccessRequestSchema = z.object({
   idea: z.string().nullable(),
   blocker: z.string().nullable(),
   invitedAt: z.iso.datetime().nullable(),
+  declinedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

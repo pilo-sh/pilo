@@ -11,7 +11,7 @@ import type {
   ResubmitEarlyAccessRequest,
   SubmitEarlyAccessRequest,
 } from './early-access.types.js';
-import { EarlyAccessRequestInvalidError } from './errors.js';
+import { EarlyAccessRequestAlreadyInvitedError, EarlyAccessRequestInvalidError } from './errors.js';
 
 export function normalizeEmail(email: string): string {
   const normalized = email.trim().toLowerCase();
@@ -67,6 +67,7 @@ export class EarlyAccessRequest {
       idea: null,
       blocker: null,
       invitedAt: null,
+      declinedAt: null,
       createdAt: input.now,
       updatedAt: input.now,
     });
@@ -109,8 +110,19 @@ export class EarlyAccessRequest {
     this.state = {
       ...this.state,
       invitedAt: this.state.invitedAt ?? now,
+      declinedAt: null,
       updatedAt: now,
     };
+  }
+
+  // An admin turns it down (#522): nothing is sent, the person learns nothing from the public
+  // form, and the address may still be invited later. An invited address already has access:
+  // declining it is refused. Declining again keeps the first date.
+  decline(now: Date): void {
+    if (this.invited) {
+      throw new EarlyAccessRequestAlreadyInvitedError();
+    }
+    this.state = { ...this.state, declinedAt: this.state.declinedAt ?? now, updatedAt: now };
   }
 
   get id(): string {
@@ -126,7 +138,10 @@ export class EarlyAccessRequest {
   }
 
   get status(): EarlyAccessRequestStatus {
-    return this.invited ? 'invited' : 'pending';
+    if (this.invited) {
+      return 'invited';
+    }
+    return this.state.declinedAt === null ? 'pending' : 'declined';
   }
 
   get email(): string {

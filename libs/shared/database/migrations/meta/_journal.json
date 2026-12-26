@@ -673,6 +673,13 @@
       "when": 1798326414953,
       "tag": "0095_subscription_resumed_event",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798328155931,
+      "tag": "0096_early_access_declined",
+      "breakpoints": true
     }
   ]
 }

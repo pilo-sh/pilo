@@ -12,6 +12,8 @@ export interface EarlyAccessRequestRepository {
   findByEmail(email: string): Promise<EarlyAccessRequest | null>;
   insert(request: EarlyAccessRequest): Promise<InsertResult>;
   update(request: EarlyAccessRequest): Promise<void>;
+  // false when no such request (#522).
+  delete(id: string): Promise<boolean>;
   // Admin: one page of requests, newest first (by id), with how many requests each referred.
   list(criteria: EarlyAccessRequestCriteria): Promise<EarlyAccessRequestListing[]>;
 }

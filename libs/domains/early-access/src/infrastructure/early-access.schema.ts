@@ -43,6 +43,7 @@ export const earlyAccessRequests = pgTable(
     idea: text('idea'),
     blocker: text('blocker'),
     invitedAt: timestamp('invited_at', { withTimezone: true }),
+    declinedAt: timestamp('declined_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },

@@ -1283,6 +1283,7 @@ describe('Pilo API', () => {
         idea: 'A marketplace',
         blocker: 'No developer',
         invitedAt: null,
+        declinedAt: null,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });
@@ -1566,6 +1567,21 @@ describe('Pilo API', () => {
         .expect(200);
       expect(verified.body.account).toMatchObject({ access: 'GRANTED', earlyAccess: 'pending' });
       const token = verified.body.session.token as string;
+      // Declined (#522): the session read says so, and nothing is sent.
+      await http()
+        .post(`/v1/admin/early-access/requests/${ada.body.id}/decline`)
+        .set(admin)
+        .expect(204);
+      const declined = await http().get('/v1/auth/session').set(asPerson(token)).expect(200);
+      expect(declined.body.account.earlyAccess).toBe('declined');
+      const listedDeclined = await http()
+        .get('/v1/admin/early-access/requests')
+        .query({ status: 'declined' })
+        .set(admin)
+        .expect(200);
+      expect(listedDeclined.body.items).toMatchObject([
+        { id: ada.body.id, status: 'declined', declinedAt: expect.any(String) },
+      ]);
 
       // Invited after the sign-up: the next session read and sign-in say so.
       await http()
@@ -1588,6 +1604,15 @@ describe('Pilo API', () => {
       // Only on the sign-in responses and the session read.
       const profile = await http().get('/v1/me').set(asPerson(token)).expect(200);
       expect(profile.body).not.toHaveProperty('earlyAccess');
+      // Invited: no longer declined. Deleted: no request any more (#522).
+      await http()
+        .post(`/v1/admin/early-access/requests/${ada.body.id}/decline`)
+        .set(admin)
+        .expect(409);
+      await http().delete(`/v1/admin/early-access/requests/${ada.body.id}`).set(admin).expect(204);
+      await http().delete(`/v1/admin/early-access/requests/${ada.body.id}`).set(admin).expect(404);
+      const erased = await http().get('/v1/auth/session').set(asPerson(token)).expect(200);
+      expect(erased.body.account).toMatchObject({ access: 'GRANTED', earlyAccess: null });
 
       // Without a request: null.
       const alan = await signUpAs('Alan', '198.51.100.30');
