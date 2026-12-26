@@ -7016,6 +7016,23 @@ describe('Pilo API', () => {
         pendingChange: { product: { key: 'FREE' } },
       });
 
+      // Set to end, then resumed (#520): it renews again, and the backend is told.
+      const resume = () =>
+        http().post(`/v1/admin/subscriptions/${freeSubscription.id}/resume`).set(admin);
+      await resume().expect(400);
+      await http()
+        .post(`/v1/admin/subscriptions/${freeSubscription.id}/cancel`)
+        .set(admin)
+        .send({ effective: 'END_OF_PERIOD' })
+        .expect(200);
+      const resumed = await resume().expect(200);
+      expect(resumed.body).toMatchObject({ status: 'active', endsAt: null });
+      const { rows: resumedEvents } = await pool.query(
+        `select type from webhook_events where data->>'subscriptionId' = $1 and type = 'subscription.resumed'`,
+        [freeSubscription.id],
+      );
+      expect(resumedEvents).toHaveLength(1);
+
       const canceled = await http()
         .post(`/v1/admin/subscriptions/${freeSubscription.id}/cancel`)
         .set(admin)
@@ -10753,6 +10770,14 @@ describe('Pilo API', () => {
         currentPeriodEnd: new Date(unix(second.end) * 1000).toISOString(),
       });
       expect(await creditGrants(z.organizationId)).toEqual([500, 10_000, 10_000]);
+
+      // Not set to end: nothing to resume (#520).
+      await http()
+        .post(
+          `/v1/organizations/${z.organizationId}/billing/subscriptions/${subscription.id}/resume`,
+        )
+        .set(z.owner.as())
+        .expect(400);
 
       // 13-14. Cancellation at the end of the period: asked to the provider, PRO stays.
       const cancelled = await http()

@@ -634,6 +634,13 @@ export class FakeProvider implements BillingProvider {
     return { ...subscription };
   }
 
+  async resumeSubscription(externalSubscriptionId: string) {
+    this.world.resumptions.push(externalSubscriptionId);
+    const subscription = this.world.subscriptions.get(externalSubscriptionId)!;
+    subscription.cancelAtPeriodEnd = false;
+    return { ...subscription };
+  }
+
   async verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): Promise<ProviderEvent> {
     if (headers['x-fake-signature'] !== `signed:${this.secrets.webhookSecret}`) {
       throw new WebhookSignatureError();
@@ -718,6 +725,7 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   readonly trials = new Map<string, number>();
   readonly subscriptions = new Map<string, ProviderSubscription>();
   readonly cancellations: { externalSubscriptionId: string; atPeriodEnd: boolean }[] = [];
+  readonly resumptions: string[] = [];
   readonly portalSessions: {
     externalCustomerId: string;
     returnUrl: string;

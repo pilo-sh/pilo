@@ -281,6 +281,21 @@ export class Subscription {
           };
   }
 
+  // Undoes a cancellation set for the end of the period (#520): the subscription renews again.
+  resume(now: Date): void {
+    this.assertLive();
+    if (this.state.status !== 'canceled') {
+      throw new CatalogInvalidError('The subscription is not set to end');
+    }
+    this.state = {
+      ...this.state,
+      status: 'active',
+      canceledAt: null,
+      endsAt: null,
+      updatedAt: now,
+    };
+  }
+
   markAllocatedUntil(at: Date): void {
     this.state = { ...this.state, allocatedUntil: at };
   }

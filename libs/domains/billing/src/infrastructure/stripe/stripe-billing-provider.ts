@@ -778,6 +778,20 @@ export class StripeBillingProvider implements BillingProvider {
     }
   }
 
+  // Undoes cancel_at_period_end (#520); returns its new state.
+  async resumeSubscription(externalSubscriptionId: string): Promise<ProviderSubscription> {
+    try {
+      return toProviderSubscription(
+        await this.stripe.subscriptions.update(externalSubscriptionId, {
+          cancel_at_period_end: false,
+          expand: ['latest_invoice'],
+        }),
+      );
+    } catch (error) {
+      throw sanitized(error);
+    }
+  }
+
   async verifyWebhook(rawBody: Buffer, headers: WebhookHeaders): Promise<ProviderEvent> {
     const header = headers[STRIPE_SIGNATURE_HEADER];
     const signature = Array.isArray(header) ? header[0] : header;

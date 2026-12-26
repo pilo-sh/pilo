@@ -14,6 +14,7 @@ import {
   type PageQuery,
 } from '@pilo/http';
 import { CancelBillingSubscription } from '../../application/cancel-billing-subscription.js';
+import { ResumeBillingSubscription } from '../../application/resume-billing-subscription.js';
 import { ChangeSubscriptionPlan } from '../../application/change-subscription-plan.js';
 import { ListBillingSubscriptions } from '../../application/list-billing-subscriptions.js';
 import {
@@ -51,6 +52,8 @@ export class BillingSubscriptionsController {
     @Inject(ListBillingSubscriptions) private readonly listSubscriptions: ListBillingSubscriptions,
     @Inject(CancelBillingSubscription)
     private readonly cancelSubscription: CancelBillingSubscription,
+    @Inject(ResumeBillingSubscription)
+    private readonly resumeSubscription: ResumeBillingSubscription,
     @Inject(ChangeSubscriptionPlan) private readonly changePlan: ChangeSubscriptionPlan,
   ) {}
 
@@ -158,6 +161,38 @@ export class BillingSubscriptionsController {
           subscriptionId,
           atPeriodEnd: body.atPeriodEnd,
         }),
+      );
+    } catch (error) {
+      throw toBillingHttpError(error);
+    }
+  }
+  @Post(':subscriptionId/resume')
+  @HttpCode(202)
+  @ApiOperation({
+    operationId: 'billing.resumeSubscription',
+    summary: 'Keep a paid subscription set to end at the end of its period',
+    description:
+      'Undoes a cancellation at the end of the period, made here or in the customer portal: asked to the provider first, then the subscription renews again (`cancelAtPeriodEnd` turns false once the provider confirms). 400 when it is not set to end or has ended. Accepted, not yet effective.',
+  })
+  @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'subscriptionId', type: String, example: SUBSCRIPTION_ID_EXAMPLE })
+  @ApiResponse({ status: 202, schema: BILLING_SUBSCRIPTION_OPENAPI })
+  @ApiErrorCodes({
+    400: [BILLING_ERROR_CODES.invalidRequest],
+    401: [BILLING_ERROR_CODES.sessionInvalid],
+    403: [BILLING_ERROR_CODES.accessPending, BILLING_ERROR_CODES.forbidden],
+    404: [BILLING_ERROR_CODES.organizationNotFound, BILLING_ERROR_CODES.subscriptionNotFound],
+    502: [BILLING_ERROR_CODES.providerUnavailable],
+  })
+  async resume(
+    @SessionToken() sessionToken: string,
+    @Param('organizationId') organizationId: string,
+    @Param('subscriptionId') subscriptionId: string,
+  ): Promise<BillingSubscriptionResponse> {
+    assertOrganizationId(organizationId);
+    try {
+      return toBillingSubscriptionResponse(
+        await this.resumeSubscription.execute({ sessionToken, organizationId, subscriptionId }),
       );
     } catch (error) {
       throw toBillingHttpError(error);

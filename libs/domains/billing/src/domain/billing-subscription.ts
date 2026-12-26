@@ -1,3 +1,4 @@
+import { BillingInvalidError } from './errors.js';
 import { NO_SUBSCRIPTION_EFFECTS } from './billing.constants.js';
 import type {
   BillingPlan,
@@ -189,6 +190,18 @@ export class BillingSubscription {
   // Pilo asks the provider to end it: the end that follows is attributed to this reason.
   endRequested(reason: SubscriptionEndReason, now: Date): void {
     this.state = { ...this.state, endRequestedFor: reason, updatedAt: now };
+  }
+
+  // Pilo asks the provider to keep it after all (#520): an end Pilo asked for is forgotten, and
+  // the provider's state follows through the convergence.
+  resumeRequested(now: Date): void {
+    if (this.state.status === 'ENDED') {
+      throw new BillingInvalidError('This subscription has already ended');
+    }
+    if (!this.state.cancelAtPeriodEnd) {
+      throw new BillingInvalidError('This subscription is not set to end');
+    }
+    this.state = { ...this.state, endRequestedFor: null, updatedAt: now };
   }
 
   linked(catalogSubscriptionId: string): void {

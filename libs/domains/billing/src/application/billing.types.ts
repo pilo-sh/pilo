@@ -381,6 +381,8 @@ export interface BillingProvider {
     externalSubscriptionId: string,
     timing: { atPeriodEnd: boolean },
   ): Promise<ProviderSubscription>;
+  // Asks the provider to keep a subscription set to end at the end of its period (#520).
+  resumeSubscription(externalSubscriptionId: string): Promise<ProviderSubscription>;
   // null when the provider has no such price.
   retrievePrice(externalPriceId: string): Promise<ProviderPrice | null>;
   // One page of the products the account holds, each with its prices, whoever made them (#437):

@@ -1,5 +1,5 @@
 {
-  "id": "057cfd3d-831f-4e59-b293-50779c513da4",
+  "id": "434e8550-9926-408c-a6ec-3f2a8a4f5da2",
   "prevId": "91eecc04-8b49-478f-9d3e-3732a0d9f5c1",
   "version": "7",
   "dialect": "postgresql",
@@ -5637,12 +5637,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "declined_at": {
-          "name": "declined_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -10553,7 +10547,7 @@
       "checkConstraints": {
         "webhook_events_type_check": {
           "name": "webhook_events_type_check",
-          "value": "\"webhook_events\".\"type\" in ('subscription.started', 'subscription.renewed', 'subscription.past_due', 'subscription.canceled', 'subscription.ended', 'subscription.changed', 'purchase.completed', 'purchase.refunded', 'checkout.expired', 'member.joined', 'member.role_changed', 'member.removed', 'organization.deleted', 'session.revoked')"
+          "value": "\"webhook_events\".\"type\" in ('subscription.started', 'subscription.renewed', 'subscription.past_due', 'subscription.canceled', 'subscription.resumed', 'subscription.ended', 'subscription.changed', 'purchase.completed', 'purchase.refunded', 'checkout.expired', 'member.joined', 'member.role_changed', 'member.removed', 'organization.deleted', 'session.revoked')"
         }
       },
       "isRLSEnabled": false
