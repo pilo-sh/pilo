@@ -322,6 +322,8 @@ Les conséquences métier, d'audit, de facturation et d'historique doivent être
 
 Suppression d'un compte (#216, #404), par l'admin ou par la personne elle-même avec son mot de passe : même logique, mêmes effets. L'organisation PERSONAL du compte est supprimée (logiquement, `organization.deleted`), le compte quitte ses autres organisations (`member.removed`, avec la personne pour acteur quand elle supprime son propre compte, sans acteur quand c'est l'admin), ses demandes d'accès en attente sont annulées, puis le compte, ses sessions et ses moyens de connexion sont supprimés : son adresse peut se réinscrire. Ce qui bloque est refusé avec la liste des organisations concernées, jamais emporté en cascade : être propriétaire d'une organisation TEAM (même à plusieurs propriétaires : la personne quitte ou supprime d'abord l'organisation), ou avoir une organisation dont un abonnement payant est en cours.
 
+Suppression d'une organisation (#512), par un propriétaire (`organization.delete`) ou par l'admin : logique, l'organisation disparaît pour tous ses membres, ses données et son historique de paiement restent, `organization.deleted` part (sans acteur quand c'est l'admin). Refusée tant qu'un abonnement payant est en cours ; un achat unique passé ne bloque pas. L'admin débloque ainsi la suppression d'un compte propriétaire d'une équipe.
+
 ---
 
 ## Auditability

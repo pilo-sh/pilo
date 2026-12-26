@@ -19,7 +19,7 @@ import { RevokeInvitation } from './application/revoke-invitation.js';
 import { ChangeMemberRole } from './application/change-member-role.js';
 import { CreateOrganization } from './application/create-organization.js';
 import { CreateRole } from './application/create-role.js';
-import { DeleteOrganization } from './application/delete-organization.js';
+import { AdminDeleteOrganization, DeleteOrganization } from './application/delete-organization.js';
 import { DeleteRole } from './application/delete-role.js';
 import { GetOrganization } from './application/get-organization.js';
 import { GetOrganizationSettings } from './application/get-organization-settings.js';
@@ -455,8 +455,15 @@ import { OrganizationsDirectoryController } from './presentation/http/organizati
       useFactory: (
         organizationAccess: OrganizationAccess,
         organizationRepository: OrganizationRepository,
-      ) => new DeleteOrganization(organizationAccess, organizationRepository),
-      inject: [OrganizationAccess, ORGANIZATION_REPOSITORY],
+        commerce: CommerceDirectory,
+      ) => new DeleteOrganization(organizationAccess, organizationRepository, commerce),
+      inject: [OrganizationAccess, ORGANIZATION_REPOSITORY, ORGANIZATION_COMMERCE_DIRECTORY],
+    },
+    {
+      provide: AdminDeleteOrganization,
+      useFactory: (organizationRepository: OrganizationRepository, commerce: CommerceDirectory) =>
+        new AdminDeleteOrganization(organizationRepository, commerce),
+      inject: [ORGANIZATION_REPOSITORY, ORGANIZATION_COMMERCE_DIRECTORY],
     },
     {
       provide: ListOrganizations,

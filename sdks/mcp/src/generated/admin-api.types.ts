@@ -646,7 +646,11 @@ export interface paths {
         get: operations["OrganizationsAdminController_organization"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete an organization
+         * @description The same logical deletion as its owner’s (`DELETE /v1/organizations/{organizationId}`): the organization disappears for every member, its data and payment history are kept, and `organization.deleted` is sent with a null `actorAccountId`. Refused with 409 `ORGANIZATION_HAS_ACTIVE_SUBSCRIPTIONS` while it has a running paid subscription; a past one-time purchase does not block. Once deleted, its owner’s account can be deleted.
+         */
+        delete: operations["OrganizationsAdminController_deleteOne"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6759,6 +6763,98 @@ export interface operations {
             };
             /** @description Resource not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    OrganizationsAdminController_deleteOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Organization deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -3272,13 +3272,15 @@ describe('Pilo API', () => {
             .expect(409);
           expect(byAdmin.body.details.organizations).toHaveLength(2);
 
-          // Once the teams are settled, the deletion goes through.
-          for (const organization of [team, second]) {
-            await http()
-              .delete(`/v1/organizations/${organization.body.id}`)
-              .set(asPerson(session.token))
-              .expect(204);
-          }
+          // Once the teams are settled, the deletion goes through: one deleted by its owner, the
+          // other by the admin (#512), which then no longer finds it.
+          await http()
+            .delete(`/v1/organizations/${team.body.id}`)
+            .set(asPerson(session.token))
+            .expect(204);
+          await http().delete(`/v1/admin/organizations/${second.body.id}`).set(admin).expect(204);
+          await http().delete(`/v1/admin/organizations/${second.body.id}`).set(admin).expect(404);
+          await http().get(`/v1/admin/organizations/${second.body.id}`).set(admin).expect(404);
           await deleteOwnAccount(session.token, password).expect(204);
           await http().get('/v1/me').set(asPerson(session.token)).expect(401);
         });

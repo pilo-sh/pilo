@@ -331,7 +331,8 @@ export class OrganizationsController {
   @ApiOperation({
     operationId: 'organizations.delete',
     summary: 'Delete an organization (organization.delete)',
-    description: 'Logical deletion: the organization disappears for every member.',
+    description:
+      'Logical deletion: the organization disappears for every member. Refused with 409 `ORGANIZATION_HAS_ACTIVE_SUBSCRIPTIONS` while it has a running paid subscription; a past one-time purchase does not block.',
   })
   @ApiParam({ name: 'organizationId', type: String, example: ORGANIZATION_ID_EXAMPLE })
   @ApiResponse({ status: 204, description: 'Organization deleted.' })
@@ -339,6 +340,7 @@ export class OrganizationsController {
     401: [ORGANIZATIONS_ERROR_CODES.sessionInvalid],
     403: [ORGANIZATIONS_ERROR_CODES.accessPending, ORGANIZATIONS_ERROR_CODES.forbidden],
     404: [ORGANIZATIONS_ERROR_CODES.organizationNotFound],
+    409: [ORGANIZATIONS_ERROR_CODES.organizationHasActiveSubscriptions],
   })
   async delete(
     @SessionToken() sessionToken: string,
