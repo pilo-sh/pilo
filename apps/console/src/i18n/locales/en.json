@@ -325,7 +325,9 @@
     "taxBehaviorConflict": "Linked prices say something else about tax.",
     "productTaxCodeInvalid": "{provider} does not know this tax code.",
     "productTaxCodeRequired": "A product has no tax code {provider} accepts as the seller.",
-    "priceMismatch": "The {provider} price does not match the catalog price."
+    "priceMismatch": "The {provider} price does not match the catalog price.",
+    "billingPortalNotConfigured": "The customer portal needs a return address: set it in the payment settings.",
+    "noBillingCustomer": "This organization has never paid through the payment provider: it has no customer portal."
   },
   "auth": {
     "rule": "At least 12 characters",

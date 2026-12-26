@@ -27,6 +27,8 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   CONFIGURATION_ACTIVE: 'errors.paymentConfigurationActive',
   CONFIGURATION_IN_USE: 'errors.paymentConfigurationInUse',
   BILLING_NOT_CONFIGURED: 'errors.billingNotConfigured',
+  BILLING_PORTAL_NOT_CONFIGURED: 'errors.billingPortalNotConfigured',
+  NO_BILLING_CUSTOMER: 'errors.noBillingCustomer',
   PRODUCT_KEY_TAKEN: 'errors.productKeyTaken',
   PRODUCT_GROUP_NOT_FOUND: 'errors.productGroupNotFound',
   PRODUCT_GROUP_KEY_TAKEN: 'errors.productGroupKeyTaken',

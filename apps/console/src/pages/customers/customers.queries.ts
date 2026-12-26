@@ -423,3 +423,14 @@ export function useDeleteOrganization(organizationId: string) {
     },
   });
 }
+
+// A short-lived link to the provider's customer portal of an organization (#519): it acts as the
+// customer until it expires.
+export function useCreatePortalLink(organizationId: string) {
+  return useMutation({
+    mutationFn: () =>
+      post<{ url: string }>(
+        `${CUSTOMERS_API.billingOrganizations}/${encodeURIComponent(organizationId)}/portal`,
+      ),
+  });
+}
