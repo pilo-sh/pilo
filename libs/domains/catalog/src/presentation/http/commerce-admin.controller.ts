@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { AdminRoute, ApiErrorResponses, ZodValidationPipe, ADMIN_AREAS } from '@pilo/http';
-import { CancelSubscription } from '../../application/cancel-subscription.js';
+import { CancelSubscription, ResumeSubscription } from '../../application/cancel-subscription.js';
 import { ChangeSubscription } from '../../application/change-subscription.js';
 import { DescribeOrganizationCommerce } from '../../application/describe-organization-commerce.js';
 import { PurchaseProduct } from '../../application/purchase-product.js';
@@ -48,6 +48,7 @@ export class CommerceAdminController {
     @Inject(Subscribe) private readonly subscribe: Subscribe,
     @Inject(ChangeSubscription) private readonly changeSubscription: ChangeSubscription,
     @Inject(CancelSubscription) private readonly cancelSubscription: CancelSubscription,
+    @Inject(ResumeSubscription) private readonly resumeSubscription: ResumeSubscription,
     @Inject(PurchaseProduct) private readonly purchaseProduct: PurchaseProduct,
     @Inject(RefundPurchase) private readonly refundPurchase: RefundPurchase,
     @Inject(DescribeOrganizationCommerce) private readonly describe: DescribeOrganizationCommerce,
@@ -131,6 +132,25 @@ export class CommerceAdminController {
       return toSubscriptionResponse(
         await this.cancelSubscription.execute({ subscriptionId, ...body }),
       );
+    } catch (error) {
+      throw toCatalogHttpError(error);
+    }
+  }
+
+  @Post('subscriptions/:id/resume')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Resume a subscription set to end at the end of its period',
+    description:
+      'Undoes a cancellation `effective: END_OF_PERIOD` while the period runs: the subscription renews again. 400 when it is not set to end, 409 `SUBSCRIPTION_ENDED` once ended. A paid subscription is resumed by its organization through billing (`POST /v1/organizations/{organizationId}/billing/subscriptions/{subscriptionId}/resume`).',
+  })
+  @ApiParam({ name: 'id', type: String, example: SUBSCRIPTION_ID_EXAMPLE })
+  @ApiResponse({ status: 200, schema: SUBSCRIPTION_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404, 409)
+  async resume(@Param('id') subscriptionId: string): Promise<SubscriptionResponse> {
+    assertId('subscription', subscriptionId);
+    try {
+      return toSubscriptionResponse(await this.resumeSubscription.execute({ subscriptionId }));
     } catch (error) {
       throw toCatalogHttpError(error);
     }

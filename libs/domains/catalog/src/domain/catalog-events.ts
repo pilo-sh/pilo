@@ -26,6 +26,10 @@ export function subscriptionEvents(
   if (after.status === 'canceled' && before.status === 'active') {
     events.push({ type: 'subscription.canceled', data, occurredAt: now });
   }
+  // A cancellation undone before the end (#520).
+  if (after.status === 'active' && before.status === 'canceled') {
+    events.push({ type: 'subscription.resumed', data, occurredAt: now });
+  }
   if (after.status === 'ended' && before.status !== 'ended') {
     events.push({ type: 'subscription.ended', data, occurredAt: now });
   }

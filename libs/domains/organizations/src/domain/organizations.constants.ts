@@ -118,6 +118,7 @@ export const ACTIVITY_TYPES_BY_CATEGORY = {
     'subscription.changed',
     'subscription.past_due',
     'subscription.canceled',
+    'subscription.resumed',
     'subscription.ended',
     'purchase.completed',
     'purchase.refunded',

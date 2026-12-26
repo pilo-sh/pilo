@@ -97,6 +97,17 @@ describe('billing outbound events', () => {
       data: { status: 'canceled', canceledAt: now.toISOString(), endsAt: end.toISOString() },
     });
     expect(billingSubscriptionEvents(canceled, canceled, now)).toEqual([]);
+    // Resumed at the provider (#520), from Pilo or the customer portal.
+    expect(billingSubscriptionEvents(canceled, subscription, now)).toMatchObject([
+      { type: 'subscription.resumed', data: { status: 'active', subscriptionId: 'sub_1' } },
+    ]);
+    expect(
+      billingSubscriptionEvents(
+        { ...canceled, status: 'ENDED' },
+        { ...subscription, status: 'ENDED' },
+        now,
+      ),
+    ).toEqual([]);
     // Ended at once: the catalog reports the end, there is nothing left to run.
     expect(billingSubscriptionEvents(subscription, { ...canceled, status: 'ENDED' }, now)).toEqual(
       [],

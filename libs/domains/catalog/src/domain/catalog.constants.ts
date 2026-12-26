@@ -90,6 +90,7 @@ export const CATALOG_EVENT_TYPES = [
   'subscription.started',
   'subscription.renewed',
   'subscription.canceled',
+  'subscription.resumed',
   'subscription.ended',
   'subscription.changed',
   'purchase.completed',

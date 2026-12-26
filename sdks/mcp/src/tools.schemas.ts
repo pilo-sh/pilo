@@ -205,6 +205,7 @@ export const CREATE_WEBHOOK_ENDPOINT_INPUT = z.object({
         'subscription.renewed',
         'subscription.past_due',
         'subscription.canceled',
+        'subscription.resumed',
         'subscription.ended',
         'subscription.changed',
         'purchase.completed',
@@ -218,7 +219,7 @@ export const CREATE_WEBHOOK_ENDPOINT_INPUT = z.object({
       ]),
     )
     .min(1)
-    .max(13)
+    .max(15)
     .describe('The event types sent to it; no wildcard'),
   description: z.string().max(200).optional(),
 });
