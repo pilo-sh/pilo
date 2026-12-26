@@ -49,6 +49,7 @@
       "suspendedOn": "Suspendu le {date}",
       "suspendedLead": "Toute connexion est refusée tant que le compte n’est pas rétabli.",
       "notFound": "Ce compte n’existe plus.",
+      "blocking": "Les organisations qui la bloquent :",
       "reinstate": "Rétablir",
       "suspend": {
         "action": "Suspendre",
@@ -155,7 +156,15 @@
         "provider": "Prestataire de paiement"
       },
       "notFoundLead": "Elle a peut-être été supprimée, ou le lien est erroné.",
-      "backToList": "Retour aux organisations"
+      "backToList": "Retour aux organisations",
+      "actions": "Actions de l'organisation",
+      "delete": {
+        "action": "Supprimer l'organisation",
+        "title": "Supprimer {name} ?",
+        "lead": "Elle disparaît pour tous ses membres, dans votre application et dans la console, et organization.deleted est envoyé à vos endpoints.",
+        "kept": "Ses données et son historique de paiement sont conservés. Un abonnement payant en cours doit d'abord prendre fin.",
+        "confirm": "Supprimer l'organisation"
+      }
     },
     "commerce": {
       "subscriptionsEmpty": "Abonnez l’organisation à un produit, ou laissez-la s’abonner par les paiements.",

@@ -1,10 +1,13 @@
 import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { routePath } from '@/app/routes';
 import { EntityAvatar } from '@/components/patterns/EntityAvatar';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
+import { ApiError } from '@/lib/api';
 import { ACCOUNT_ACCESS_TONES, SUSPENDED_TONE } from './customers.constants';
 import { isNotFound } from './customers.helpers';
 import type { CustomerAccount } from './customers.types';
@@ -47,6 +50,28 @@ export function AccessBadge({ account }: { account: CustomerAccount }) {
 // A failed account action: an account that no longer exists is said as such.
 export function AccountErrorAlert({ error }: { error: unknown }) {
   const { t } = useI18n();
+  const blocking = error instanceof ApiError ? (error.organizations ?? []) : [];
+  if (blocking.length) {
+    // The refusal names what blocks the deletion: each a link to its page, to delete it there.
+    return (
+      <div className="flex flex-col gap-2">
+        <ErrorAlert error={error} />
+        <p className="text-sm text-foreground-secondary">{t('customers.accounts.blocking')}</p>
+        <ul className="flex flex-col gap-1 text-sm">
+          {blocking.map((one) => (
+            <li key={one.id}>
+              <Link
+                to={routePath('customerOrganization', { organization: one.id })}
+                className="font-medium text-brand-text hover:underline"
+              >
+                {one.name ?? t('customerOrganizations.personal')}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   if (!isNotFound(error)) return <ErrorAlert error={error} />;
   return (
     <Alert variant="destructive">

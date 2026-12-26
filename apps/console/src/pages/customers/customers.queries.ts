@@ -408,3 +408,18 @@ export function useRemoveOrganizationLogo(organizationId: string) {
     onSuccess: () => refresh(organizationId),
   });
 }
+
+// Deletes the organization for every member (#513): its data and payment history are kept. The
+// lists are read again; the page leaves the detail before it is dropped.
+export function useDeleteOrganization(organizationId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => del<void>(organizationPath(organizationId)),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.organizations }),
+        client.invalidateQueries({ queryKey: ['customers', 'account'] }),
+      ]);
+    },
+  });
+}

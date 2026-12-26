@@ -17,6 +17,8 @@ export interface ApiFailure {
   missing?: string[];
   // The catalog prices whose provider price says something else about tax (TAX_BEHAVIOR_CONFLICT).
   catalogPriceIds?: string[];
+  // The organizations that block deleting an account (ACCOUNT_OWNS_ORGANIZATIONS, …).
+  organizations?: BlockingOrganization[];
   // The catalog product without an eligible tax code (PRODUCT_TAX_CODE_REQUIRED).
   productId?: string;
 }
@@ -30,3 +32,10 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 // A query string's values: absent ones are left out.
 export type QueryParams = Readonly<Record<string, string | number | boolean | undefined | null>>;
+
+// An organization a refusal names: a PERSONAL one has no name.
+export interface BlockingOrganization {
+  id: string;
+  kind: 'PERSONAL' | 'TEAM';
+  name: string | null;
+}

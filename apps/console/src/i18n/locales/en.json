@@ -290,6 +290,7 @@
     "accountSuspended": "This account is suspended.",
     "accountOwnsOrganizations": "This account owns a team organization: delete it or hand it over first.",
     "accountHasActiveSubscriptions": "One of this account's organizations has a running paid subscription: it must end first.",
+    "organizationHasActiveSubscriptions": "This organization has a running paid subscription: it must end first.",
     "emailDestinationRefused": "The SMTP server is refused: its address is not a public one, or its port is not one for sending email.",
     "oauthProviderUrlRefused": "This provider's address is refused: it must be a public HTTPS address, without a user name or password.",
     "webhookUrlRefused": "This URL is refused: it must use HTTPS, hold no user name or password, and not point to a private, loopback or metadata address (unless private addresses are allowed in the webhook settings).",
