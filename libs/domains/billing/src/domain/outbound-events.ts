@@ -32,6 +32,17 @@ export function billingSubscriptionEvents(
       occurredAt: now,
     });
   }
+  // The cancellation asked at the provider is undone (#520): the subscription renews again.
+  if (!after.cancelAtPeriodEnd && before.cancelAtPeriodEnd && after.status !== 'ENDED') {
+    events.push({
+      type: 'subscription.resumed',
+      data: {
+        ...subscriptionData(after),
+        status: after.status === 'PAST_DUE' ? 'past_due' : 'active',
+      },
+      occurredAt: now,
+    });
+  }
   return events;
 }
 

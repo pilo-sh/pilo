@@ -69,6 +69,7 @@ import { BillingAccess } from './application/billing-access.js';
 import { CancelBillingSubscription } from './application/cancel-billing-subscription.js';
 import { ChangeSubscriptionPlan } from './application/change-subscription-plan.js';
 import { OpenBillingPortal } from './application/open-billing-portal.js';
+import { ResumeBillingSubscription } from './application/resume-billing-subscription.js';
 import { ListBillingSubscriptions } from './application/list-billing-subscriptions.js';
 import { ConfigureBillingProvider } from './application/configure-billing-provider.js';
 import { CreateCheckout } from './application/create-checkout.js';
@@ -213,6 +214,26 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
         SECRET_CIPHER,
         PRICE_MAPPING_REPOSITORY,
         BILLING_CATALOG_SALES,
+        SALES_STORE,
+        JOB_QUEUE,
+      ],
+    },
+    {
+      provide: ResumeBillingSubscription,
+      useFactory: (
+        access: BillingAccess,
+        configurations: ProviderConfigurationRepository,
+        registry: BillingProvidersRegistry,
+        cipher: SecretCipher,
+        store: SalesStore,
+        queue: JobQueue,
+      ) =>
+        new ResumeBillingSubscription({ access, configurations, registry, cipher, store, queue }),
+      inject: [
+        BillingAccess,
+        PROVIDER_CONFIGURATION_REPOSITORY,
+        BILLING_PROVIDERS_REGISTRY,
+        SECRET_CIPHER,
         SALES_STORE,
         JOB_QUEUE,
       ],

@@ -29,6 +29,7 @@ import { ExpirePaymentGrace } from './expire-payment-grace.js';
 import { GetCheckout } from './get-checkout.js';
 import { ListBillingSubscriptions } from './list-billing-subscriptions.js';
 import { OpenBillingPortal } from './open-billing-portal.js';
+import { ResumeBillingSubscription } from './resume-billing-subscription.js';
 import { ProviderAccess } from './provider-access.js';
 import { PutPriceMapping } from './put-price-mapping.js';
 import { SubscriptionLifecycle } from './subscription-lifecycle.js';
@@ -223,6 +224,15 @@ async function setup() {
       registry: world,
       cipher,
       settings,
+      store,
+      queue,
+      clock,
+    }),
+    resume: new ResumeBillingSubscription({
+      access,
+      configurations,
+      registry: world,
+      cipher,
       store,
       queue,
       clock,
@@ -648,6 +658,38 @@ describe('paid subscriptions (D3)', () => {
     });
     expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(true);
     await expect(context.cancel.execute(cancel)).rejects.toThrow(BillingInvalidError);
+  });
+
+  it('keeps a subscription set to end, at the provider first (#520)', async () => {
+    const context = await setup();
+    const subscription = await subscribed(context);
+    const input = { sessionToken: 'ada', organizationId: 'org_1', subscriptionId: subscription.id };
+    // Not set to end: nothing to resume, the provider is not asked.
+    await expect(context.resume.execute(input)).rejects.toThrow(BillingInvalidError);
+    await context.cancel.execute(input);
+    await context.subscriptionEvent('sub_cs_1');
+    await expect(context.resume.execute({ ...input, sessionToken: 'bob' })).rejects.toThrow(
+      PermissionDeniedError,
+    );
+    await context.resume.execute(input);
+    expect(context.world.resumptions).toEqual(['sub_cs_1']);
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      endRequestedFor: null,
+    });
+    expect(context.queue.jobs.at(-1)).toMatchObject({ name: 'billing.sync-subscription' });
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      status: 'ACTIVE',
+      cancelAtPeriodEnd: false,
+    });
+    // Ended by the provider later on: its own decision, not the earlier request.
+    context.world.subscriptions.get('sub_cs_1')!.status = 'ended';
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      status: 'ENDED',
+      endReason: 'PROVIDER_CANCELLED',
+    });
+    await expect(context.resume.execute(input)).rejects.toThrow(BillingInvalidError);
   });
 
   it('an end decided at the provider ends billing then the catalog', async () => {

@@ -9,10 +9,11 @@ import {
   PermissionDeniedError,
   PriceCadenceTakenError,
   SubscriptionBillingManagedError,
+  SubscriptionEndedError,
 } from '../domain/errors.js';
 import { AddPrice } from './add-price.js';
 import { BrowseCatalog } from './browse-catalog.js';
-import { CancelSubscription } from './cancel-subscription.js';
+import { CancelSubscription, ResumeSubscription } from './cancel-subscription.js';
 import { ChangeBillingSubscription } from './change-billing-subscription.js';
 import { PrepareBillingChange } from './prepare-billing-change.js';
 import { ChangeSubscription } from './change-subscription.js';
@@ -143,6 +144,7 @@ function setup() {
     subscribe: new Subscribe(deps),
     change: new ChangeSubscription(deps),
     cancel: new CancelSubscription(store, engine, clock),
+    resume: new ResumeSubscription(store, engine, clock),
     purchase: new PurchaseProduct(deps),
     prepareSale: new PrepareBillingSale(deps),
     recordBillingPurchase: new RecordBillingPurchase(store, engine, clock),
@@ -767,10 +769,19 @@ describe('transitions within a SINGLE group', () => {
       priceId: prices.monthly.id,
     });
     await context.cancel.execute({ subscriptionId: subscription.id, effective: 'END_OF_PERIOD' });
+    // Resumed, then set to end again (#520): resuming twice is refused.
+    await context.resume.execute({ subscriptionId: subscription.id });
+    await expect(context.resume.execute({ subscriptionId: subscription.id })).rejects.toThrow(
+      CatalogInvalidError,
+    );
+    await context.cancel.execute({ subscriptionId: subscription.id, effective: 'END_OF_PERIOD' });
     expect(
       (await context.describe.execute({ organizationId: 'org_x' })).primaryProduct?.product.key,
     ).toBe('PRO');
     context.travel(31);
+    await expect(context.resume.execute({ subscriptionId: subscription.id })).rejects.toThrow(
+      SubscriptionEndedError,
+    );
     expect(
       (await context.describe.execute({ organizationId: 'org_x' })).primaryProduct?.product.key,
     ).toBe('FREE');

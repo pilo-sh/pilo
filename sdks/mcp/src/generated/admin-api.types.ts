@@ -1119,6 +1119,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/subscriptions/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume a subscription set to end at the end of its period
+         * @description Undoes a cancellation `effective: END_OF_PERIOD` while the period runs: the subscription renews again. 400 when it is not set to end, 409 `SUBSCRIPTION_ENDED` once ended. A paid subscription is resumed by its organization through billing (`POST /v1/organizations/{organizationId}/billing/subscriptions/{subscriptionId}/resume`).
+         */
+        post: operations["CommerceAdminController_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/organizations/{id}/purchases": {
         parameters: {
             query?: never;
@@ -7094,7 +7114,7 @@ export interface operations {
                              * @description What happened. Sales types and the members’ `member.*` types are the outbound events of the same name, with the same `data`.
                              * @enum {string}
                              */
-                            type: "member.joined" | "member.role_changed" | "member.removed" | "invitation.sent" | "credits.granted" | "project.created" | "project.deleted" | "subscription.started" | "subscription.renewed" | "subscription.changed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "purchase.completed" | "purchase.refunded";
+                            type: "member.joined" | "member.role_changed" | "member.removed" | "invitation.sent" | "credits.granted" | "project.created" | "project.deleted" | "subscription.started" | "subscription.renewed" | "subscription.changed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "purchase.completed" | "purchase.refunded";
                             /** Format: date-time */
                             occurredAt: string;
                             /** @description Ids and the few fields describing the change, never personal data beyond ids (ADR-021). Its fields depend on `type`. */
@@ -11135,6 +11155,201 @@ export interface operations {
                 };
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example sub_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                        id: string;
+                        /** @example org_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                        organizationId: string;
+                        product: {
+                            key: string;
+                            name: string;
+                            /** @enum {string} */
+                            kind: "plan" | "add_on" | "service";
+                        };
+                        revision: number;
+                        price: {
+                            /** @example prc_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                            id: string;
+                            /** @description Market key; null for the default price. */
+                            market: string | null;
+                            /** @enum {string} */
+                            type: "recurring" | "one_time";
+                            amount: number;
+                            currency: string;
+                            interval: ("month" | "year") | null;
+                            intervalCount: number;
+                            trialDays: number | null;
+                            active: boolean;
+                            /** @description Your own key-value pairs, as you set them. */
+                            metadata: {
+                                [key: string]: string;
+                            };
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                        quantity: number;
+                        /** @enum {string} */
+                        status: "active" | "canceled" | "ended";
+                        /**
+                         * @description AUTONOMOUS: renews by itself (admin, free); BILLING: a paid subscription, advanced and ended by billing only.
+                         * @enum {string}
+                         */
+                        management: "AUTONOMOUS" | "BILLING";
+                        /** Format: date-time */
+                        startedAt: string;
+                        currentPeriod: {
+                            /** Format: date-time */
+                            start: string;
+                            /** Format: date-time */
+                            end: string;
+                        };
+                        pendingChange: {
+                            product: {
+                                key: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "plan" | "add_on" | "service";
+                            };
+                            revision: number;
+                            price: {
+                                /** @example prc_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                                id: string;
+                                /** @description Market key; null for the default price. */
+                                market: string | null;
+                                /** @enum {string} */
+                                type: "recurring" | "one_time";
+                                amount: number;
+                                currency: string;
+                                interval: ("month" | "year") | null;
+                                intervalCount: number;
+                                trialDays: number | null;
+                                active: boolean;
+                                /** @description Your own key-value pairs, as you set them. */
+                                metadata: {
+                                    [key: string]: string;
+                                };
+                                /** Format: date-time */
+                                createdAt: string;
+                            };
+                            quantity: number;
+                            /** Format: date-time */
+                            effectiveAt: string;
+                        } | null;
+                        canceledAt: string | null;
+                        endsAt: string | null;
+                        /** @description End of the free trial it started with (its first period); null: none. */
+                        trialEndsAt: string | null;
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    CommerceAdminController_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -19088,7 +19303,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        items: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
+                        items: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                     };
                 };
             };
@@ -19151,7 +19366,7 @@ export interface operations {
                             /** @example https://api.example.com/platform/events */
                             url: string;
                             description: string | null;
-                            eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
+                            eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                             enabled: boolean;
                             /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                             disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19241,7 +19456,7 @@ export interface operations {
                         /** @example https://api.example.com/platform/events */
                         url: string;
                         description: string | null;
-                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
+                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                         enabled: boolean;
                         /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                         disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19372,7 +19587,7 @@ export interface operations {
                         /** @example https://api.example.com/platform/events */
                         url: string;
                         description: string | null;
-                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
+                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                         enabled: boolean;
                         /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                         disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19556,7 +19771,7 @@ export interface operations {
                         /** @example https://api.example.com/platform/events */
                         url: string;
                         description: string | null;
-                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
+                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                         enabled: boolean;
                         /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                         disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19682,7 +19897,7 @@ export interface operations {
                         /** @example https://api.example.com/platform/events */
                         url: string;
                         description: string | null;
-                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
+                        eventTypes: ("subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked")[];
                         enabled: boolean;
                         /** @description MANUAL: turned off by an admin; FAILING: its deliveries kept failing. */
                         disabledReason: ("MANUAL" | "FAILING") | null;
@@ -19789,7 +20004,7 @@ export interface operations {
                              */
                             eventId: string;
                             /** @enum {string} */
-                            eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
+                            eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                             /** Format: date-time */
                             occurredAt: string;
                             /**
@@ -20057,7 +20272,7 @@ export interface operations {
                          */
                         eventId: string;
                         /** @enum {string} */
-                        eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
+                        eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                         /** Format: date-time */
                         occurredAt: string;
                         /**
@@ -20085,7 +20300,7 @@ export interface operations {
                         /** @description The JSON body sent to the endpoint. */
                         payload: {
                             /** @enum {string} */
-                            type: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
+                            type: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                             /** Format: date-time */
                             timestamp: string;
                             data: {
@@ -20192,7 +20407,7 @@ export interface operations {
                          */
                         eventId: string;
                         /** @enum {string} */
-                        eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
+                        eventType: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                         /** Format: date-time */
                         occurredAt: string;
                         /**
@@ -20220,7 +20435,7 @@ export interface operations {
                         /** @description The JSON body sent to the endpoint. */
                         payload: {
                             /** @enum {string} */
-                            type: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
+                            type: "subscription.started" | "subscription.renewed" | "subscription.past_due" | "subscription.canceled" | "subscription.resumed" | "subscription.ended" | "subscription.changed" | "purchase.completed" | "purchase.refunded" | "checkout.expired" | "member.joined" | "member.role_changed" | "member.removed" | "organization.deleted" | "session.revoked";
                             /** Format: date-time */
                             timestamp: string;
                             data: {

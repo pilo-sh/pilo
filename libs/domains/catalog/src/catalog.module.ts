@@ -4,7 +4,7 @@ import { DescribeCustomersCommerce } from './application/describe-customers-comm
 import { PostgresCustomerCommerceReader } from './infrastructure/postgres-customer-commerce.reader.js';
 import { AddPrice } from './application/add-price.js';
 import { BrowseCatalog } from './application/browse-catalog.js';
-import { CancelSubscription } from './application/cancel-subscription.js';
+import { CancelSubscription, ResumeSubscription } from './application/cancel-subscription.js';
 import { ChangeSubscription } from './application/change-subscription.js';
 import { CommerceEngine } from './application/commerce-engine.js';
 import { CreateMarket } from './application/create-market.js';
@@ -421,6 +421,12 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
       provide: CancelSubscription,
       useFactory: (store: CommerceStore, engine: CommerceEngine) =>
         new CancelSubscription(store, engine),
+      inject: [COMMERCE_STORE, CommerceEngine],
+    },
+    {
+      provide: ResumeSubscription,
+      useFactory: (store: CommerceStore, engine: CommerceEngine) =>
+        new ResumeSubscription(store, engine),
       inject: [COMMERCE_STORE, CommerceEngine],
     },
     {

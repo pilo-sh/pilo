@@ -509,12 +509,14 @@ Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks
   - `subscription.renewed`: it entered a new period (one event even when several periods passed). A subscription the catalog renews itself (`AUTONOMOUS`) moves within about a minute of its period end, even when nothing reads it; its end at the close of a canceled period too.
   - `subscription.changed`: its product, revision, price or quantity changed; `data.previous` holds the former `productId`, `revisionId`, `priceId` and `quantity`. A change applied at a renewal sends both events.
   - `subscription.canceled`: it was canceled and runs until `endsAt` (a subscription paid through a provider: from billing, below).
+  - `subscription.resumed`: a cancellation at the end of the period was undone before the end; it renews again (`status: active`, `endsAt: null`).
   - `subscription.ended`: it ended (at once, at the end of a canceled period, or replaced by another plan).
 - **Purchases**. `data`: `purchaseId`, `organizationId`, `productId`, `revisionId`, `priceId`, `quantity`, `status` (`completed`, `refunded`), `purchasedAt`, `refundedAt`.
   - `purchase.completed`, `purchase.refunded`.
 - **From billing**, for subscriptions paid through a provider (`management: BILLING`). `data`: `subscriptionId` (the catalog's), `organizationId`, `priceId`, `quantity`, `management`, `status`, `currentPeriodStart`, `currentPeriodEnd`; no `productId` or `revisionId`, read the subscription from the API.
   - `subscription.past_due`: a renewal failed; the provider retries during the grace period (`status: past_due`).
   - `subscription.canceled`: the cancellation was asked at the provider; it runs until `endsAt` (also `canceledAt`). The end itself is `subscription.ended`, from the catalog.
+  - `subscription.resumed`: that cancellation was undone at the provider (through Pilo or the customer portal) before the end; it renews again.
 - **Checkouts**. `checkout.expired`: a checkout was not paid in time. `data`: `checkoutId`, `organizationId`, `accountId` (who opened it), `mode` (`payment`, `subscription`), `revisionId`, `priceId`, `quantity`, `amount` (minor units, whole quantity), `currency`, `createdAt`.
 - **Members** of an organization. `data`: `organizationId`, `membershipId`, `accountId` (the member), `roleId`, `actorAccountId` (the account whose action made the change, `null` when no member's did, e.g. an admin deleting the account). No email address and no name: read them from the API.
   - `member.joined`: an account became a member; `data.via` says how (`creation` of the organization, `invitation` accepted, `access_request` accepted, whose `actorAccountId` is the member who accepted it).

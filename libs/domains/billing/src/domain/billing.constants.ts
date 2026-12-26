@@ -208,6 +208,7 @@ export const NO_SUBSCRIPTION_EFFECTS: Readonly<SubscriptionEffects> = {
 export const BILLING_OUTBOUND_EVENT_TYPES = [
   'subscription.past_due',
   'subscription.canceled',
+  'subscription.resumed',
   'checkout.expired',
 ] as const;
 

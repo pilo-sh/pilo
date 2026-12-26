@@ -108,6 +108,10 @@ describe('catalog events', () => {
     ]);
     const ended = { ...canceled, status: 'ended' as const };
     expect(types(subscriptionEvents(canceled, ended, now))).toEqual(['subscription.ended']);
+    // Resumed before the end (#520).
+    expect(types(subscriptionEvents(canceled, subscription, now))).toEqual([
+      'subscription.resumed',
+    ]);
     // Ended at once: no cancellation pending, and no renewal for the period that ends it.
     const immediate = { ...subscription, status: 'ended' as const, canceledAt: now, endsAt: now };
     expect(types(subscriptionEvents(subscription, immediate, now))).toEqual(['subscription.ended']);

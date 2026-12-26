@@ -87,6 +87,7 @@ export const ADMIN_OPERATIONS: readonly AdminOperation[] = [
   { method: 'POST', path: '/v1/admin/organizations/{id}/subscriptions', scopes: ['admin.subscriptions.manage'] },
   { method: 'PATCH', path: '/v1/admin/subscriptions/{id}', scopes: ['admin.subscriptions.manage'] },
   { method: 'POST', path: '/v1/admin/subscriptions/{id}/cancel', scopes: ['admin.subscriptions.manage'] },
+  { method: 'POST', path: '/v1/admin/subscriptions/{id}/resume', scopes: ['admin.subscriptions.manage'] },
   { method: 'POST', path: '/v1/admin/organizations/{id}/purchases', scopes: ['admin.subscriptions.manage'] },
   { method: 'POST', path: '/v1/admin/purchases/{id}/refund', scopes: ['admin.subscriptions.manage'] },
   { method: 'GET', path: '/v1/admin/sales/subscriptions', scopes: ['admin.subscriptions.read'] },

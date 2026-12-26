@@ -7,6 +7,7 @@ export const WEBHOOK_EVENT_TYPES = [
   'subscription.renewed',
   'subscription.past_due',
   'subscription.canceled',
+  'subscription.resumed',
   'subscription.ended',
   'subscription.changed',
   'purchase.completed',
