@@ -42,7 +42,9 @@
       "earlyAccess": "Early access",
       "contact": "Contact",
       "settings": "Settings",
-      "sales": "Sales"
+      "sales": "Sales",
+      "users": "Users",
+      "growth": "Growth"
     },
     "groups": {
       "instance": "Instance",
@@ -2056,7 +2058,7 @@
     "unchanged": "Nothing has changed."
   },
   "accounts": {
-    "title": "Accounts",
+    "title": "Users",
     "lead": "Find an account by its email to see it and give it access.",
     "email": "Email",
     "find": "Find",
@@ -2081,8 +2083,8 @@
     "giveAccess": "Give access"
   },
   "customerOrganizations": {
-    "title": "Organizations",
-    "lead": "Every organization of your app, newest first. Open one to see its products, credits and their history.",
+    "title": "Customers",
+    "lead": "The organizations of your app: what buys, with subscriptions, purchases and credits. Newest first; open one to see its members, products and history.",
     "noPrimaryProduct": "No primary product",
     "primaryProduct": "Primary product",
     "primaryOrigin": {
@@ -2091,6 +2093,7 @@
     },
     "tabs": {
       "commerce": "Commerce",
+      "members": "Members",
       "credits": "Credits",
       "ledger": "Ledger",
       "activity": "Activity"
@@ -2380,7 +2383,7 @@
     "settingsTitle": "Early access settings",
     "requests": {
       "title": "Early access",
-      "lead": "The people on your waitlist, newest first.",
+      "lead": "Optional: the people who asked for access through your form, newest first. While sign-ups are open, this form blocks nobody.",
       "settings": "Settings",
       "statusFilter": "Status",
       "profileFilter": "Profile",
@@ -2692,5 +2695,22 @@
     "request": "Request id",
     "id": "Event id",
     "details": "Details"
+  },
+  "signUpMode": {
+    "label": "Sign-ups",
+    "open": "Sign-ups open",
+    "waitlist": "Waiting list",
+    "hint": "Change in the sign-in settings"
+  },
+  "organizationMembers": {
+    "title": "Members",
+    "lead": "The people of this customer, oldest first. Open one to see their account.",
+    "owner": "Owner",
+    "empty": "No member yet.",
+    "columns": {
+      "person": "Person",
+      "role": "Role",
+      "joined": "Joined"
+    }
   }
 }

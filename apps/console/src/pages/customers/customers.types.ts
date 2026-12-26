@@ -386,6 +386,8 @@ export interface OrganizationProject {
 // What another page hands the accounts page when it navigates there: the account to open.
 export interface AccountsLocationState {
   account?: CustomerAccount;
+  // The email the list opens searched on (a member of an organization).
+  search?: string;
 }
 
 // The actions on an account and their state (useAccountActions), handed to its dialogs.

@@ -19,6 +19,10 @@ const OrganizationLedgerPage = lazyPage(
   () => import('./OrganizationLedgerPage'),
   'OrganizationLedgerPage',
 );
+const OrganizationMembersPage = lazyPage(
+  () => import('./OrganizationMembersPage'),
+  'OrganizationMembersPage',
+);
 const NoOrganizationSelected = lazyPage(
   () => import('./OrganizationsPage'),
   'NoOrganizationSelected',
@@ -39,6 +43,10 @@ export const customersRoutes: RouteObject[] = [
       {
         path: ROUTES.customerOrganization,
         element: <OrganizationCommercePage />,
+      },
+      {
+        path: ROUTES.customerOrganizationMembers,
+        element: <OrganizationMembersPage />,
       },
       {
         path: ROUTES.customerOrganizationCredits,

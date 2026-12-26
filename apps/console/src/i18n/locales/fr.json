@@ -42,7 +42,9 @@
       "earlyAccess": "Accès anticipé",
       "contact": "Contact",
       "settings": "Paramètres",
-      "sales": "Ventes"
+      "sales": "Ventes",
+      "users": "Utilisateurs",
+      "growth": "Croissance"
     },
     "groups": {
       "instance": "Instance",
@@ -2056,7 +2058,7 @@
     "unchanged": "Rien n’a changé."
   },
   "accounts": {
-    "title": "Comptes",
+    "title": "Utilisateurs",
     "lead": "Retrouvez un compte par son e-mail pour le consulter et lui donner l’accès.",
     "email": "E-mail",
     "find": "Chercher",
@@ -2081,8 +2083,8 @@
     "giveAccess": "Donner l’accès"
   },
   "customerOrganizations": {
-    "title": "Organisations",
-    "lead": "Toutes les organisations de votre application, les plus récentes d’abord. Ouvrez-en une pour voir ses produits, ses crédits et leur historique.",
+    "title": "Clients",
+    "lead": "Les organisations de votre application : ce qui achète, avec abonnements, achats et crédits. Les plus récentes d’abord ; ouvrez-en une pour voir ses membres, ses produits et leur historique.",
     "noPrimaryProduct": "Aucun produit principal",
     "primaryProduct": "Produit principal",
     "primaryOrigin": {
@@ -2091,6 +2093,7 @@
     },
     "tabs": {
       "commerce": "Commerce",
+      "members": "Membres",
       "credits": "Crédits",
       "ledger": "Historique",
       "activity": "Activité"
@@ -2380,7 +2383,7 @@
     "settingsTitle": "Réglages de l’accès anticipé",
     "requests": {
       "title": "Accès anticipé",
-      "lead": "Les personnes inscrites sur votre liste d’attente, les plus récentes d’abord.",
+      "lead": "Facultatif : les personnes qui ont demandé un accès via votre formulaire, les plus récentes d’abord. Tant que les inscriptions sont ouvertes, ce formulaire ne bloque personne.",
       "settings": "Réglages",
       "statusFilter": "Statut",
       "profileFilter": "Profil",
@@ -2692,5 +2695,22 @@
     "request": "Id de requête",
     "id": "Id d’événement",
     "details": "Détails"
+  },
+  "signUpMode": {
+    "label": "Inscriptions",
+    "open": "Inscriptions ouvertes",
+    "waitlist": "Liste d’attente",
+    "hint": "À changer dans les réglages de connexion"
+  },
+  "organizationMembers": {
+    "title": "Membres",
+    "lead": "Les personnes de ce client, les plus anciennes d’abord. Ouvrez-en une pour voir son compte.",
+    "owner": "Propriétaire",
+    "empty": "Aucun membre pour l’instant.",
+    "columns": {
+      "person": "Personne",
+      "role": "Rôle",
+      "joined": "Arrivée"
+    }
   }
 }
