@@ -16,6 +16,7 @@ export function SalesTable<Row>({
   rows,
   rowKey,
   rowHref,
+  onRowClick,
   loading,
   error,
   invalidSearch,
@@ -32,7 +33,9 @@ export function SalesTable<Row>({
   columns: readonly DataColumn<Row>[];
   rows: readonly Row[] | undefined;
   rowKey: (row: Row) => string;
-  rowHref: (row: Row) => string;
+  rowHref?: (row: Row) => string;
+  // Instead of a link: what a click on the row does (a sheet opens).
+  onRowClick?: (row: Row) => void;
   loading: boolean;
   error: unknown;
   // The words for a search the API refused, when it did.
@@ -85,6 +88,7 @@ export function SalesTable<Row>({
         rows={rows}
         rowKey={rowKey}
         rowHref={rowHref}
+        onRowClick={onRowClick}
         loading={loading}
         empty={{ title: noMatch }}
       />

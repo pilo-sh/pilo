@@ -16,6 +16,7 @@ import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { productName, priceLabel, shortDay } from '@/pages/customers/customers.helpers';
 import { useDebouncedValue } from '@/pages/customers/customers.queries';
 import { SalesStatusTiles } from './SalesStatusTiles';
+import { SalesSubscriptionSheet } from './SalesSubscriptionSheet';
 import { SalesTable } from './SalesTable';
 import { SalesExportButton } from './SalesExportButton';
 import { SalesToolbar } from './SalesToolbar';
@@ -35,14 +36,15 @@ import type {
 } from './sales.types';
 
 // Every subscription of the instance, all organizations together: status tiles with their
-// counts that filter the list, a product and an organization search; a row opens its organization. Money
-// figures come with analytics.
+// counts that filter the list, a product and an organization search; a row opens the
+// subscription's sheet, its organization a click away. Money figures come with analytics.
 export function SalesSubscriptionsPage() {
   const { t, locale } = useI18n();
   const [status, setStatus] = useState<SalesSubscriptionFilter>('all');
   const [product, setProduct] = useState('');
   const [search, setSearch] = useState('');
   const [range, setRange] = useState<DateRange>(NO_RANGE);
+  const [opened, setOpened] = useState<SalesSubscription>();
   const q = useDebouncedValue(search.trim());
   const filters: SalesFilters<SalesSubscriptionStatus> = {
     status: status === 'all' ? '' : status,
@@ -88,8 +90,14 @@ export function SalesSubscriptionsPage() {
       id: 'product',
       header: t('sales.subscriptions.columns.product'),
       cell: (one) => (
-        <div className="flex flex-col gap-0.5">
-          <span>{productName(t, one.product, one.quantity)}</span>
+        <div className="flex flex-col items-start gap-0.5">
+          <button
+            type="button"
+            className="focus-ring rounded-sm text-left font-medium hover:underline"
+            onClick={() => setOpened(one)}
+          >
+            {productName(t, one.product, one.quantity)}
+          </button>
           <span className="font-mono text-xs text-foreground-secondary">
             {t('organizationCommerce.keyRevision', {
               key: one.product.key,
@@ -190,7 +198,7 @@ export function SalesSubscriptionsPage() {
         columns={columns}
         rows={rows}
         rowKey={(one) => one.id}
-        rowHref={(one) => routePath('customerOrganization', { organization: one.organization.id })}
+        onRowClick={setOpened}
         loading={query.isPending}
         error={query.isError ? query.error : undefined}
         invalidSearch={invalidSearch ? t('sales.subscriptions.searchInvalid') : undefined}
@@ -219,6 +227,7 @@ export function SalesSubscriptionsPage() {
         onLoadMore={() => void query.fetchNextPage()}
         note={t('sales.subscriptions.newestFirst')}
       />
+      <SalesSubscriptionSheet subscription={opened} onClose={() => setOpened(undefined)} />
     </Page>
   );
 }
