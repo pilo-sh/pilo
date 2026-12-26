@@ -89,6 +89,7 @@
         "title": "Supprimer {email} ?",
         "lead": "Le compte est supprimé définitivement avec ses sessions, ses méthodes de connexion et son organisation personnelle ; il quitte ses autres organisations. Cette action est irréversible.",
         "unchanged": "L’adresse pourra s’inscrire à nouveau. Un compte propriétaire d’une organisation d’équipe, ou dont une organisation a un abonnement payant en cours, ne peut pas être supprimé.",
+        "type": "Tapez {email} pour confirmer",
         "confirm": "Supprimer le compte",
         "sectionTitle": "Supprimer le compte",
         "sectionLead": "Définitif : ses sessions, méthodes de connexion et son organisation personnelle disparaissent."
@@ -158,11 +159,17 @@
       "notFoundLead": "Elle a peut-être été supprimée, ou le lien est erroné.",
       "backToList": "Retour aux organisations",
       "actions": "Actions de l'organisation",
+      "menu": {
+        "credits": "Offrir des crédits",
+        "copyId": "Copier l'id de l'organisation",
+        "email": "Écrire au propriétaire"
+      },
       "delete": {
         "action": "Supprimer l'organisation",
         "title": "Supprimer {name} ?",
         "lead": "Elle disparaît pour tous ses membres, dans votre application et dans la console, et organization.deleted est envoyé à vos endpoints.",
         "kept": "Ses données et son historique de paiement sont conservés. Un abonnement payant en cours doit d'abord prendre fin.",
+        "type": "Tapez {name} pour confirmer",
         "confirm": "Supprimer l'organisation"
       }
     },

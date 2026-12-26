@@ -154,3 +154,6 @@ export const CREDIT_DIGITS = 6;
 
 // How long typing pauses before a list searches.
 export const SEARCH_DELAY_MS = 300;
+
+// The credits tab opens its grant sheet at once with this in its address (the organization menu).
+export const GRANT_CREDITS_PARAM = 'grant';
