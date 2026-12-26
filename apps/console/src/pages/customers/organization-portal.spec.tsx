@@ -60,3 +60,44 @@ describe('the customer portal link (#519)', () => {
     ).toBeTruthy();
   });
 });
+
+describe('renaming an organization (#521)', () => {
+  it('renames a team and shows its new name', async () => {
+    const backends = withTeam();
+    const route = 'PATCH /v1/admin/organizations/org_acme';
+    backends.fail(route, {
+      status: 200,
+      body: {
+        id: 'org_acme',
+        kind: 'TEAM',
+        name: 'Acme Labs',
+        owner: { accountId: 'acc_ada', email: 'ada@acme.test' },
+        logoUrl: null,
+        memberCount: 1,
+        createdAt: '2026-12-01T00:00:00.000Z',
+        commerce: { status: 'FREE', primaryProduct: null, mrr: [] },
+        membersByRole: [],
+        revenue: [],
+      },
+    });
+    const view = await openConsole('/default/customers/organizations/org_acme', backends);
+    await view.user.click(await screen.findByRole('button', { name: 'Organization actions' }));
+    await view.user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Rename the organization' });
+    const input = within(dialog).getByLabelText('Name');
+    await view.user.clear(input);
+    await view.user.type(input, '  Acme Labs ');
+    await view.user.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    expect(await screen.findByRole('heading', { name: 'Acme Labs', level: 1 })).toBeTruthy();
+    expect(backends.callsTo(route)[0]?.body).toEqual({ name: 'Acme Labs' });
+  });
+
+  it('offers no renaming for a personal organization', async () => {
+    const backends = withTeam();
+    backends.organizations[0] = { ...backends.organizations[0]!, kind: 'PERSONAL', name: null };
+    const view = await openConsole('/default/customers/organizations/org_acme', backends);
+    await view.user.click(await screen.findByRole('button', { name: 'Organization actions' }));
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).queryByRole('menuitem', { name: 'Rename' })).toBeNull();
+  });
+});

@@ -158,3 +158,6 @@ export const SEARCH_DELAY_MS = 300;
 
 // The credits tab opens its grant sheet at once with this in its address (the organization menu).
 export const GRANT_CREDITS_PARAM = 'grant';
+
+// An organization's name, as the API takes it (libs/domains/organizations, organizations.constants.ts).
+export const ORGANIZATION_NAME_MAX_LENGTH = 100;

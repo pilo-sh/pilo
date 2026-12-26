@@ -163,7 +163,8 @@
         "credits": "Offer credits",
         "copyId": "Copy organization ID",
         "email": "Email the owner",
-        "portal": "Customer portal link"
+        "portal": "Customer portal link",
+        "rename": "Rename"
       },
       "delete": {
         "action": "Delete organization",
@@ -182,6 +183,13 @@
         "copied": "Copied",
         "done": "Done",
         "setReturn": "Set the portal return address in the payment settings"
+      },
+      "rename": {
+        "title": "Rename the organization",
+        "lead": "Its members see the new name in your app.",
+        "name": "Name",
+        "invalid": "Enter a name of 1 to {max} characters.",
+        "save": "Rename"
       }
     },
     "commerce": {

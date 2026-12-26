@@ -79,6 +79,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   API_KEY_ALREADY_LINKED: 'errors.apiKeyAlreadyLinked',
   ACCOUNT_NOT_FOUND: 'errors.accountNotFound',
   ORGANIZATION_NOT_FOUND: 'errors.organizationNotFound',
+  ORGANIZATION_CONVERSION_REQUIRED: 'errors.organizationConversionRequired',
   SUBSCRIPTION_NOT_FOUND: 'errors.subscriptionNotFound',
   SUBSCRIPTION_ENDED: 'errors.subscriptionEnded',
   SUBSCRIPTION_BILLING_MANAGED: 'errors.subscriptionBillingManaged',

@@ -163,7 +163,8 @@
         "credits": "Offrir des crédits",
         "copyId": "Copier l'id de l'organisation",
         "email": "Écrire au propriétaire",
-        "portal": "Lien du portail client"
+        "portal": "Lien du portail client",
+        "rename": "Renommer"
       },
       "delete": {
         "action": "Supprimer l'organisation",
@@ -182,6 +183,13 @@
         "copied": "Copié",
         "done": "Terminé",
         "setReturn": "Indiquer l'adresse de retour du portail dans les réglages de paiement"
+      },
+      "rename": {
+        "title": "Renommer l'organisation",
+        "lead": "Ses membres voient le nouveau nom dans votre application.",
+        "name": "Nom",
+        "invalid": "Saisissez un nom de 1 à {max} caractères.",
+        "save": "Renommer"
       }
     },
     "commerce": {

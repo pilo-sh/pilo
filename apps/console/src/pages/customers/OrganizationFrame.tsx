@@ -128,6 +128,7 @@ export function OrganizationFrame({
                   <OrganizationMenu
                     id={id}
                     label={organizationTitle(t, ref)}
+                    name={organization.kind === 'TEAM' ? organization.name : null}
                     ownerEmail={organization.owner?.email ?? null}
                   />
                 )}

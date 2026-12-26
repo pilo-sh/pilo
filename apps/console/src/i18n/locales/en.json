@@ -327,7 +327,8 @@
     "productTaxCodeRequired": "A product has no tax code {provider} accepts as the seller.",
     "priceMismatch": "The {provider} price does not match the catalog price.",
     "billingPortalNotConfigured": "The customer portal needs a return address: set it in the payment settings.",
-    "noBillingCustomer": "This organization has never paid through the payment provider: it has no customer portal."
+    "noBillingCustomer": "This organization has never paid through the payment provider: it has no customer portal.",
+    "organizationConversionRequired": "A personal organization has no name: it is titled by its owner."
   },
   "auth": {
     "rule": "At least 12 characters",

@@ -434,3 +434,23 @@ export function useCreatePortalLink(organizationId: string) {
       ),
   });
 }
+
+// Renames a team organization (#521); a personal one has no name. The page and the lists that
+// name it are read again.
+export function useRenameOrganization(organizationId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) =>
+      patch<OrganizationDetail>(organizationPath(organizationId), { name }),
+    onSuccess: async (organization) => {
+      client.setQueryData(
+        [...CUSTOMERS_KEYS.organization(organizationId), 'summary'],
+        organization,
+      );
+      await Promise.all([
+        client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.organizations }),
+        client.invalidateQueries({ queryKey: ['customers', 'account'] }),
+      ]);
+    },
+  });
+}
