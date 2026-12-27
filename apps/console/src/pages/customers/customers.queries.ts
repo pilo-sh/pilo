@@ -464,3 +464,45 @@ export function useResumeSubscription() {
     onSuccess: (subscription) => refresh(subscription.organizationId),
   });
 }
+
+// An organization's members, managed by an admin (#531): a role changed, a member removed, the
+// ownership handed to another member. Its members, figures and the accounts' memberships are read
+// again.
+function useMembersRefresh(organizationId: string) {
+  const client = useQueryClient();
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: CUSTOMERS_KEYS.organization(organizationId) }),
+      client.invalidateQueries({ queryKey: ['customers', 'account'] }),
+    ]);
+}
+
+function membershipPath(organizationId: string, membershipId: string): string {
+  return `${organizationPath(organizationId)}/members/${encodeURIComponent(membershipId)}`;
+}
+
+export function useChangeMemberRole(organizationId: string) {
+  const refresh = useMembersRefresh(organizationId);
+  return useMutation({
+    mutationFn: ({ membershipId, roleId }: { membershipId: string; roleId: string }) =>
+      patch<void>(membershipPath(organizationId, membershipId), { roleId }),
+    onSuccess: refresh,
+  });
+}
+
+export function useRemoveMember(organizationId: string) {
+  const refresh = useMembersRefresh(organizationId);
+  return useMutation({
+    mutationFn: (membershipId: string) => del<void>(membershipPath(organizationId, membershipId)),
+    onSuccess: refresh,
+  });
+}
+
+export function useTransferOwnership(organizationId: string) {
+  const refresh = useMembersRefresh(organizationId);
+  return useMutation({
+    mutationFn: (input: { membershipId: string; previousOwnerRoleId: string }) =>
+      post<void>(`${organizationPath(organizationId)}/ownership-transfer`, input),
+    onSuccess: refresh,
+  });
+}

@@ -634,7 +634,30 @@ async function threeOrganizations(context: ReturnType<typeof setup>) {
   return ids;
 }
 
+// A paid subscription with this MRR (#532).
+const paying = (amount: number, currency = 'EUR') => ({
+  status: 'SUBSCRIBED' as const,
+  primaryProduct: { key: 'PRO', name: 'Pro' },
+  mrr: [{ currency, amount }],
+});
+
 describe('ListOrganizations', () => {
+  it('sorts by MRR in one currency, and exports what the filters keep (#532)', async () => {
+    const context = setup();
+    const [acme, northwind, lumen] = await threeOrganizations(context);
+    context.commerce.rows.set(acme ?? '', paying(2900));
+    context.commerce.rows.set(northwind ?? '', paying(9900));
+    context.commerce.rows.set(lumen ?? '', paying(500, 'USD'));
+    const ranked = await context.listAll.execute({ sort: 'mrr', currency: 'EUR', limit: 10 });
+    expect(ranked.items.map((item) => item.organization.id)).toEqual([northwind, acme]);
+    expect(ranked.next).toBeNull();
+    const named = await context.listAll.execute({ sort: 'mrr', currency: 'EUR', query: 'acme' });
+    expect(named.items.map((item) => item.organization.id)).toEqual([acme]);
+    const all = await context.listAll.export({});
+    expect(all.map((item) => item.organization.id)).toEqual([lumen, northwind, acme]);
+    expect(all[1]?.commerce.mrr).toEqual([{ currency: 'EUR', amount: 9900 }]);
+  });
+
   it('lists every organization newest first, with its owner and member count', async () => {
     const context = setup();
     const [acme, northwind, lumen] = await threeOrganizations(context);

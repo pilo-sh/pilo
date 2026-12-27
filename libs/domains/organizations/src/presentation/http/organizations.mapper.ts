@@ -1,4 +1,4 @@
-import { HttpError } from '@pilo/http';
+import { HttpError, toCsv } from '@pilo/http';
 import { ImageFormatUnsupportedError, ImageTooLargeError } from '@pilo/images';
 import type {
   ActivityPage,
@@ -29,6 +29,7 @@ import {
   InvitationNotPendingError,
   InvitationsNotConfiguredError,
   LastOwnerError,
+  OrganizationExportTooLargeError,
   OrganizationHasActiveSubscriptionsError,
   MembershipNotFoundError,
   OrganizationNotFoundError,
@@ -46,7 +47,7 @@ import {
 import type { OrganizationSettings } from '../../domain/organization-settings.js';
 import type { Organization } from '../../domain/organization.js';
 import type { Role } from '../../domain/role.js';
-import { ORGANIZATIONS_ERROR_CODES } from './organizations.constants.js';
+import { ORGANIZATION_CSV_COLUMNS, ORGANIZATIONS_ERROR_CODES } from './organizations.constants.js';
 import type {
   AccessRequestResponse,
   ActivityListResponse,
@@ -299,6 +300,11 @@ export function toOrganizationsHttpError(error: unknown): unknown {
   if (error instanceof OwnerRequiredError) {
     return new HttpError(403, ORGANIZATIONS_ERROR_CODES.ownerRequired, error.message);
   }
+  if (error instanceof OrganizationExportTooLargeError) {
+    return new HttpError(422, ORGANIZATIONS_ERROR_CODES.exportTooLarge, error.message, {
+      details: { maxRows: error.maxRows },
+    });
+  }
   if (error instanceof OrganizationHasActiveSubscriptionsError) {
     return new HttpError(
       409,
@@ -412,4 +418,25 @@ export function toAdminMemberListResponse(page: AdminMemberPage): AdminMemberLis
     }),
     pageInfo: { nextCursor: page.nextCursor },
   };
+}
+
+// The admin's export of organizations (#532). MRR per currency, in minor units: `EUR 2900`.
+export function toOrganizationsCsv(items: AdminOrganizationItem[]): string {
+  return toCsv(
+    ORGANIZATION_CSV_COLUMNS,
+    items.map(({ organization, owner, memberCount, commerce }) => {
+      const state = organization.toState();
+      return [
+        state.id,
+        state.kind,
+        state.name,
+        owner?.email ?? null,
+        memberCount,
+        state.createdAt.toISOString(),
+        commerce.status,
+        commerce.primaryProduct?.key ?? null,
+        commerce.mrr.map((entry) => `${entry.currency} ${entry.amount}`).join('; ') || null,
+      ];
+    }),
+  );
 }

@@ -27,6 +27,12 @@ export const ACCOUNT_RELEASE_BLOCKERS = ['OWNS_ORGANIZATIONS', 'HAS_ACTIVE_SUBSC
 
 // The admin's list of organizations.
 export const ORGANIZATION_LIST_LIMITS = { default: 50, max: 100 } as const;
+// How the admin sorts the organizations (#532): newest first, or by money in one currency.
+export const ORGANIZATION_LIST_SORTS = ['created', 'mrr', 'revenue'] as const;
+// The CSV export refuses beyond this many rows (#532), as the sales exports do.
+export const ORGANIZATION_EXPORT_MAX_ROWS = 10_000;
+// A sort by money reads this many of the highest amounts, then applies the other filters.
+export const ORGANIZATION_RANK_DEPTH = 1_000;
 export const ACTIVITY_LIST_LIMITS = { default: 50, max: 100 } as const;
 export const MEMBER_LIST_LIMITS = { default: 50, max: 100 } as const;
 

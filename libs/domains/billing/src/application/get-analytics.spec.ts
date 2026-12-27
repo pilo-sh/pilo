@@ -46,6 +46,10 @@ class FakeReader implements RevenueReader {
   async organizationRevenue() {
     return [];
   }
+
+  async rankOrganizations() {
+    return [];
+  }
 }
 
 const row = (

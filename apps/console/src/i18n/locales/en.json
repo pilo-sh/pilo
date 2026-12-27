@@ -329,7 +329,9 @@
     "billingPortalNotConfigured": "The customer portal needs a return address: set it in the payment settings.",
     "noBillingCustomer": "This organization has never paid through the payment provider: it has no customer portal.",
     "organizationConversionRequired": "A personal organization has no name: it is titled by its owner.",
-    "earlyAccessAlreadyInvited": "This request was already invited: it can no longer be declined."
+    "earlyAccessAlreadyInvited": "This request was already invited: it can no longer be declined.",
+    "lastOrganizationOwner": "This is the organization’s last owner: make another member the owner first.",
+    "membershipNotFound": "This person is no longer a member of the organization."
   },
   "auth": {
     "rule": "At least 12 characters",
@@ -2728,7 +2730,29 @@
     "columns": {
       "person": "Person",
       "role": "Role",
-      "joined": "Joined"
+      "joined": "Joined",
+      "actions": "Actions"
+    },
+    "actions": "Actions for {name}",
+    "role": {
+      "action": "Change role",
+      "title": "Change the role of {name}",
+      "lead": "What they may do in this organization changes at once.",
+      "label": "Role",
+      "submit": "Change role"
+    },
+    "transfer": {
+      "action": "Make owner",
+      "title": "Make {name} the owner?",
+      "lead": "They become the organization's owner. The current owners take the role you choose below.",
+      "label": "Role of the current owners",
+      "submit": "Transfer ownership"
+    },
+    "remove": {
+      "action": "Remove",
+      "title": "Remove {name}?",
+      "lead": "They lose access to this organization at once. Their account stays. An owner must hand over the ownership first.",
+      "submit": "Remove member"
     }
   }
 }

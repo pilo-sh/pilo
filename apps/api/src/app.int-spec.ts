@@ -5551,6 +5551,26 @@ describe('Pilo API', () => {
       expect((await list({ q: 'bo' })).items[0].id).toBe(bob.organizationId);
       await http().get('/v1/admin/organizations?cursor=nope').set(admin).expect(400);
       await http().get('/v1/admin/organizations').set(ada.owner.as()).expect(401);
+
+      // Sorted by money (#532): a currency is needed; nobody pays here.
+      await http().get('/v1/admin/organizations?sort=mrr').set(admin).expect(400);
+      expect(await list({ sort: 'revenue', currency: 'EUR' })).toEqual({
+        items: [],
+        pageInfo: { nextCursor: null },
+      });
+      // The CSV export keeps the filters, newest first.
+      const csv = await http()
+        .get('/v1/admin/organizations/export')
+        .query({ q: 'bo' })
+        .set(admin)
+        .expect(200);
+      expect(csv.headers['content-type']).toContain('text/csv');
+      expect(csv.text.split('\r\n')).toEqual([
+        '\uFEFFid,kind,name,ownerEmail,memberCount,createdAt,commerceStatus,primaryProduct,mrr',
+        expect.stringMatching(new RegExp(`^${bob.organizationId},TEAM,Bob,.+,1,.+,FREE,,$`)),
+        '',
+      ]);
+      await http().get('/v1/admin/organizations/export?limit=5').set(admin).expect(400);
     });
 
     it('requires a valid session and granted access', async () => {

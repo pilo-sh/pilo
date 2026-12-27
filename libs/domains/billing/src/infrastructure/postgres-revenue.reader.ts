@@ -5,6 +5,7 @@ import type {
   CheckoutTotal,
   Money,
   OrganizationMrr,
+  OrganizationRankCriteria,
   OrganizationRevenue,
   RevenueBucketTotal,
   RevenueReader,
@@ -140,6 +141,26 @@ export class PostgresRevenueReader implements RevenueReader {
         .groupBy(billingRevenueEntries.organizationId, billingRevenueEntries.currency)
         .having(sql`sum(${billingRevenueEntries.mrrChange}) <> 0`)
         .orderBy(billingRevenueEntries.organizationId, billingRevenueEntries.currency),
+    );
+  }
+
+  rankOrganizations(criteria: OrganizationRankCriteria): Promise<OrganizationMrr[]> {
+    const column =
+      criteria.by === 'MRR' ? billingRevenueEntries.mrrChange : billingRevenueEntries.collected;
+    const amount = sql<number>`coalesce(sum(${column}), 0)::int`;
+    return withTenantContext(this.db, { crossTenant: true }, (tx) =>
+      tx
+        .select({
+          organizationId: billingRevenueEntries.organizationId,
+          currency: billingRevenueEntries.currency,
+          amount,
+        })
+        .from(billingRevenueEntries)
+        .where(eq(billingRevenueEntries.currency, criteria.currency))
+        .groupBy(billingRevenueEntries.organizationId, billingRevenueEntries.currency)
+        .having(sql`sum(${column}) > 0`)
+        .orderBy(sql`sum(${column}) desc`, billingRevenueEntries.organizationId)
+        .limit(criteria.limit),
     );
   }
 

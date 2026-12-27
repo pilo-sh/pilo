@@ -589,6 +589,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/organizations/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export the organizations the filters keep, as CSV
+         * @description The filters and sort of the list, without paging: every row, newest first (a sort by money gives its one page). 422 `ORGANIZATION_EXPORT_TOO_LARGE` beyond 10 000 rows (narrow it). Text that a spreadsheet would run as a formula is prefixed with an apostrophe. `mrr` holds each currency as `EUR 2900` (minor units).
+         */
+        get: operations["OrganizationsAdminController_exportOrganizations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/permissions": {
         parameters: {
             query?: never;
@@ -6086,12 +6106,16 @@ export interface operations {
             query?: {
                 /** @description SUBSCRIBED: a paid subscription in good standing. AT_RISK: a paid subscription past due or ending at its period end. FREE: no paid subscription. */
                 commerce?: "SUBSCRIBED" | "AT_RISK" | "FREE";
+                /** @description ISO 4217 code, for `sort=mrr` or `sort=revenue`. */
+                currency?: string;
                 /** @description `pageInfo.nextCursor` of the previous page. */
                 cursor?: string;
                 /** @description Default 50. */
                 limit?: number;
                 /** @description An organization id (exact), an owner’s email address (exact), or part of a name. */
                 q?: string;
+                /** @description `created` (default): newest first, paged. `mrr` (now) and `revenue` (collected since the start) need `currency`: one page of the highest amounts in that currency, organizations without any left out, no next page. */
+                sort?: "created" | "mrr" | "revenue";
             };
             header?: never;
             path?: never;
@@ -6189,6 +6213,106 @@ export interface operations {
             };
             /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    OrganizationsAdminController_exportOrganizations: {
+        parameters: {
+            query?: {
+                /** @description SUBSCRIBED: a paid subscription in good standing. AT_RISK: a paid subscription past due or ending at its period end. FREE: no paid subscription. */
+                commerce?: "SUBSCRIBED" | "AT_RISK" | "FREE";
+                /** @description ISO 4217 code, for `sort=mrr` or `sort=revenue`. */
+                currency?: string;
+                /** @description An organization id (exact), an owner’s email address (exact), or part of a name. */
+                q?: string;
+                /** @description `created` (default): newest first, paged. `mrr` (now) and `revenue` (collected since the start) need `currency`: one page of the highest amounts in that currency, organizations without any left out, no next page. */
+                sort?: "created" | "mrr" | "revenue";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Value not allowed by the instance configuration. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -46,6 +46,7 @@ export const ADMIN_OPERATIONS: readonly AdminOperation[] = [
   { method: 'PUT', path: '/v1/admin/email/templates/{type}/{locale}', scopes: ['admin.email.write'] },
   { method: 'DELETE', path: '/v1/admin/email/templates/{type}/{locale}', scopes: ['admin.email.write'] },
   { method: 'GET', path: '/v1/admin/organizations', scopes: ['admin.organizations.read'] },
+  { method: 'GET', path: '/v1/admin/organizations/export', scopes: ['admin.organizations.read'] },
   { method: 'GET', path: '/v1/admin/permissions', scopes: ['admin.identity.read'] },
   { method: 'GET', path: '/v1/admin/roles', scopes: ['admin.identity.read'] },
   { method: 'POST', path: '/v1/admin/roles', scopes: ['admin.identity.write'] },
