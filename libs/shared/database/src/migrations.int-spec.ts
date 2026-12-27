@@ -122,6 +122,8 @@ describe('runMigrations', () => {
       'instance_identity',
       'instance_mode',
       'oauth_providers',
+      'operator_notification_cursors',
+      'operator_notification_preferences',
       'organization_access_requests',
       'organization_activity',
       'organization_invitations',
