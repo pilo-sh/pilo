@@ -243,6 +243,20 @@ export class PostgresCreditsStore implements CreditsStore {
           .limit(limit);
         return rows.map(toLedgerEntry);
       },
+      recentEvents: async (limit, before) => {
+        const rows = await tx
+          .select()
+          .from(usageEvents)
+          .where(
+            and(
+              eq(usageEvents.organizationId, organizationId),
+              before ? lt(usageEvents.recordedAt, before) : undefined,
+            ),
+          )
+          .orderBy(desc(usageEvents.recordedAt), desc(usageEvents.id))
+          .limit(limit);
+        return rows.map((row) => toEvent(row).toState());
+      },
       reportPage: async (
         from,
         to,

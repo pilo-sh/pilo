@@ -155,6 +155,12 @@ export const ledgerQuerySchema = z.strictObject({
     .meta({ description: 'Page of entries created before this instant.' }),
 });
 
+export const usageEventsQuerySchema = z.strictObject({
+  before: z.iso.datetime().optional().meta({
+    description: 'Page of events recorded before this instant (`recordedAt` of the last).',
+  }),
+});
+
 export const meterResponseSchema = z.object({
   key: z.string().meta({ example: METER_KEY_EXAMPLE }),
   unit: z.string(),
@@ -316,6 +322,31 @@ export const ledgerResponseSchema = z.object({
   ),
 });
 
+export const adminUsageEventListResponseSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      source: z.string(),
+      eventId: z.string().meta({ description: 'The idempotency key sent by the source.' }),
+      projectId: z.string().nullable(),
+      occurredAt: z.iso.datetime(),
+      recordedAt: z.iso.datetime(),
+      pricingVersion: z.number().int().nullable(),
+      credits: credits('Credits consumed by the event.'),
+      items: z.array(
+        z.object({
+          meter: z.string(),
+          quantity: z.number(),
+          dimensions: z.record(z.string(), z.string()),
+          rate: z.number().nullable().meta({ description: 'null when no rule applies.' }),
+          credits: z.number(),
+        }),
+      ),
+      metadata: z.record(z.string(), z.unknown()),
+    }),
+  ),
+});
+
 export const usageReportResponseSchema = z.object({
   groupBy: z.enum(USAGE_GROUPINGS),
   items: z.array(
@@ -356,3 +387,6 @@ export const USAGE_EVENT_RESPONSE_OPENAPI = toOpenApiSchema(usageEventResponseSc
 export const CREDITS_RESPONSE_OPENAPI = toOpenApiSchema(creditsResponseSchema);
 export const LEDGER_RESPONSE_OPENAPI = toOpenApiSchema(ledgerResponseSchema);
 export const USAGE_REPORT_RESPONSE_OPENAPI = toOpenApiSchema(usageReportResponseSchema);
+export const ADMIN_USAGE_EVENT_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  adminUsageEventListResponseSchema,
+);

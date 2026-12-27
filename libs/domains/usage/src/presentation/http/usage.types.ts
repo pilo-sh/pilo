@@ -17,6 +17,8 @@ import type {
   updateMeterSchema,
   updateSourceSchema,
   usageEventResponseSchema,
+  usageEventsQuerySchema,
+  adminUsageEventListResponseSchema,
   usageReportQuerySchema,
   usageReportResponseSchema,
   usageSettingsResponseSchema,
@@ -33,6 +35,8 @@ export type GrantCreditsBody = z.output<typeof grantCreditsSchema>;
 export type RecordUsageBody = z.output<typeof recordUsageSchema>;
 export type UsageReportQuery = z.output<typeof usageReportQuerySchema>;
 export type LedgerQuery = z.output<typeof ledgerQuerySchema>;
+export type UsageEventsQuery = z.output<typeof usageEventsQuerySchema>;
+export type AdminUsageEventListResponse = z.infer<typeof adminUsageEventListResponseSchema>;
 export type MeterResponse = z.infer<typeof meterResponseSchema>;
 export type MeterListResponse = z.infer<typeof meterListResponseSchema>;
 export type SourceResponse = z.infer<typeof sourceResponseSchema>;

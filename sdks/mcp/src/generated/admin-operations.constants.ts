@@ -116,6 +116,8 @@ export const ADMIN_OPERATIONS: readonly AdminOperation[] = [
   { method: 'GET', path: '/v1/admin/organizations/{id}/credits', scopes: ['admin.usage.read'] },
   { method: 'POST', path: '/v1/admin/organizations/{id}/credit-grants', scopes: ['admin.usage.manage'] },
   { method: 'GET', path: '/v1/admin/organizations/{id}/ledger', scopes: ['admin.usage.read'] },
+  { method: 'GET', path: '/v1/admin/organizations/{id}/usage', scopes: ['admin.usage.read'] },
+  { method: 'GET', path: '/v1/admin/organizations/{id}/usage-events', scopes: ['admin.usage.read'] },
   { method: 'GET', path: '/v1/admin/data/collections/{collection}', scopes: ['admin.data.read'] },
   { method: 'PUT', path: '/v1/admin/data/collections/{collection}', scopes: ['admin.data.write'] },
   { method: 'GET', path: '/v1/admin/data/collections', scopes: ['admin.data.read'] },

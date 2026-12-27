@@ -273,6 +273,11 @@ export class InMemoryCredits implements CreditsStore {
           quantityMicroByMeter,
         };
       },
+      recentEvents: async (limit, before) =>
+        events()
+          .filter((event) => before === null || event.recordedAt < before)
+          .toSorted((a, b) => b.recordedAt.getTime() - a.recordedAt.getTime())
+          .slice(0, limit),
       ledger: async (limit, before) =>
         this.ledger
           .filter(

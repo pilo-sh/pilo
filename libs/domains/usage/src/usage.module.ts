@@ -11,6 +11,7 @@ import { GetUsageSettings } from './application/get-usage-settings.js';
 import { GrantCredits } from './application/grant-credits.js';
 import { LinkSourceCredential } from './application/link-source-credential.js';
 import { ListLedger } from './application/list-ledger.js';
+import { ListUsageEvents } from './application/list-usage-events.js';
 import { ListMeters } from './application/list-meters.js';
 import { ListPricingVersions } from './application/list-pricing-versions.js';
 import { ListSources } from './application/list-sources.js';
@@ -205,6 +206,12 @@ import { UsageEventsController } from './presentation/http/usage-events.controll
       provide: ListLedger,
       useFactory: (access: OrganizationAccess, store: CreditsStore) =>
         new ListLedger(access, store),
+      inject: [OrganizationAccess, CREDITS_STORE],
+    },
+    {
+      provide: ListUsageEvents,
+      useFactory: (access: OrganizationAccess, store: CreditsStore) =>
+        new ListUsageEvents(access, store),
       inject: [OrganizationAccess, CREDITS_STORE],
     },
     {
