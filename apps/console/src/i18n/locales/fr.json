@@ -329,7 +329,9 @@
     "billingPortalNotConfigured": "Le portail client a besoin d’une adresse de retour : indiquez-la dans les réglages de paiement.",
     "noBillingCustomer": "Cette organisation n’a jamais payé via le prestataire de paiement : elle n’a pas de portail client.",
     "organizationConversionRequired": "Une organisation personnelle n’a pas de nom : elle porte celui de son propriétaire.",
-    "earlyAccessAlreadyInvited": "Cette demande a déjà été invitée : elle ne peut plus être refusée."
+    "earlyAccessAlreadyInvited": "Cette demande a déjà été invitée : elle ne peut plus être refusée.",
+    "lastOrganizationOwner": "C’est le dernier propriétaire de l’organisation : rendez d’abord un autre membre propriétaire.",
+    "membershipNotFound": "Cette personne ne fait plus partie de l’organisation."
   },
   "auth": {
     "rule": "12 caractères au moins",
@@ -2728,7 +2730,29 @@
     "columns": {
       "person": "Personne",
       "role": "Rôle",
-      "joined": "Arrivée"
+      "joined": "Arrivée",
+      "actions": "Actions"
+    },
+    "actions": "Actions pour {name}",
+    "role": {
+      "action": "Changer le rôle",
+      "title": "Changer le rôle de {name}",
+      "lead": "Ce que cette personne peut faire dans l’organisation change aussitôt.",
+      "label": "Rôle",
+      "submit": "Changer le rôle"
+    },
+    "transfer": {
+      "action": "Rendre propriétaire",
+      "title": "Rendre {name} propriétaire ?",
+      "lead": "Cette personne devient propriétaire de l’organisation. Les propriétaires actuels prennent le rôle choisi ci-dessous.",
+      "label": "Rôle des propriétaires actuels",
+      "submit": "Transférer la propriété"
+    },
+    "remove": {
+      "action": "Retirer",
+      "title": "Retirer {name} ?",
+      "lead": "Cette personne perd aussitôt l’accès à l’organisation. Son compte reste. Un propriétaire doit d’abord transférer la propriété.",
+      "submit": "Retirer le membre"
     }
   }
 }

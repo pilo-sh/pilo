@@ -369,6 +369,13 @@ export interface OrganizationMember {
   joinedAt: string;
 }
 
+// What an admin does to a member, once asked (#531): change their role, make them the owner,
+// or remove them.
+export interface MemberAction {
+  kind: 'role' | 'owner' | 'remove';
+  member: OrganizationMember;
+}
+
 // The product, price and quantity an activity names, resolved; undefined when it names none.
 export interface ActivityPlan {
   product: string;

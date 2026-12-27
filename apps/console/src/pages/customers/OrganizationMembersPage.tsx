@@ -1,5 +1,6 @@
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
-import { Users } from 'lucide-react';
+import { Crown, PenLine, UserMinus, Users } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
@@ -9,22 +10,31 @@ import type { DataColumn } from '@/components/patterns/patterns.types';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import { useI18n } from '@/i18n/i18n';
 import { formatDate } from '@/lib/format';
+import { useCan } from '@/lib/roles';
+import { isOwnerRole } from '@/pages/settings/roles/roles.form';
 import { useRoles } from '@/pages/settings/roles/roles.queries';
 import { OrganizationFrame } from './OrganizationFrame';
+import { OrganizationMemberDialogs } from './OrganizationMemberDialogs';
+import { RowActions } from './RowActions';
 import { SectionEmpty } from './SectionEmpty';
 import { SectionTable } from './SectionTable';
 import { isNotFound } from './customers.helpers';
 import { useMembers, useOrganization } from './customers.queries';
-import type { AccountsLocationState, OrganizationMember } from './customers.types';
+import type { AccountsLocationState, MemberAction, OrganizationMember } from './customers.types';
 
 // The people of a customer, oldest first: who they are, their role, since when. A person opens the
-// users page searched on their email, where their account is.
+// users page searched on their email, where their account is. Owners and admins change a member's
+// role, make them the owner, or remove them (#531).
 export function OrganizationMembersPage() {
   const { t, locale } = useI18n();
   const id = useParams().organization ?? '';
   const members = useMembers(id);
-  const roles = useRoles().data;
+  const roles = useRoles().data?.filter((role) => role.scope === 'organization');
   const ownerId = useOrganization(id).data?.owner?.accountId;
+  const canWrite = useCan('write');
+  const [action, setAction] = useState<MemberAction>();
+  // An owner is offered no ownership transfer: they hold it already.
+  const ownerRoleIds = new Set(roles?.filter(isOwnerRole).map((role) => role.id));
   const roleName = (roleId: string) => roles?.find((role) => role.id === roleId)?.name ?? roleId;
 
   const columns: DataColumn<OrganizationMember>[] = [
@@ -63,6 +73,43 @@ export function OrganizationMembersPage() {
       className: 'whitespace-nowrap',
     },
   ];
+  if (canWrite) {
+    columns.push({
+      id: 'actions',
+      header: <span className="sr-only">{t('organizationMembers.columns.actions')}</span>,
+      cell: (one) => (
+        <RowActions
+          label={t('organizationMembers.actions', { name: one.email ?? one.accountId })}
+          actions={[
+            {
+              id: 'role',
+              label: t('organizationMembers.role.action'),
+              icon: PenLine,
+              onSelect: () => setAction({ kind: 'role', member: one }),
+            },
+            ...(ownerRoleIds.has(one.roleId)
+              ? []
+              : [
+                  {
+                    id: 'owner',
+                    label: t('organizationMembers.transfer.action'),
+                    icon: Crown,
+                    onSelect: () => setAction({ kind: 'owner', member: one }),
+                  },
+                ]),
+            {
+              id: 'remove',
+              label: t('organizationMembers.remove.action'),
+              icon: UserMinus,
+              destructive: true,
+              onSelect: () => setAction({ kind: 'remove', member: one }),
+            },
+          ]}
+        />
+      ),
+      className: 'w-0 text-right',
+    });
+  }
 
   return (
     <OrganizationFrame id={id} error={isNotFound(members.error) ? members.error : undefined}>
@@ -86,6 +133,14 @@ export function OrganizationMembersPage() {
           <SectionEmpty icon={Users} title={t('organizationMembers.empty')} />
         )}
       </Section>
+      {canWrite && roles && (
+        <OrganizationMemberDialogs
+          organizationId={id}
+          action={action}
+          roles={roles}
+          onClose={() => setAction(undefined)}
+        />
+      )}
     </OrganizationFrame>
   );
 }
