@@ -1,7 +1,8 @@
-import { and, eq, gt, gte, inArray, lt, ne, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lt, ne, type SQL, sql } from 'drizzle-orm';
 import { type Database, withTenantContext } from '@pilo/database';
 import type {
   AnalyticsBucket,
+  AnalyticsPrices,
   CheckoutTotal,
   Money,
   OrganizationMrr,
@@ -11,14 +12,39 @@ import type {
   RevenueReader,
   RevenueTotal,
 } from '../application/billing.types.js';
-import { billingCheckouts, billingRevenueEntries, billingSubscriptions } from './billing.schema.js';
+import {
+  billingCheckouts,
+  billingPurchases,
+  billingRevenueEntries,
+  billingSubscriptions,
+} from './billing.schema.js';
+
+// The catalog price a journal entry counts for (#543): its subscription's current price, else
+// the price of the checkout that started it (a purchase's, or a subscription's without a price).
+function entryPrice(): SQL {
+  return sql`coalesce(
+  (select ${billingSubscriptions.catalogPriceId} from ${billingSubscriptions}
+    where ${billingSubscriptions.id} = ${billingRevenueEntries.billingSubscriptionId}),
+  (select ${billingCheckouts.catalogPriceId} from ${billingCheckouts}
+    where ${billingCheckouts.id} = coalesce(
+      (select ${billingPurchases.checkoutId} from ${billingPurchases}
+        where ${billingPurchases.id} = ${billingRevenueEntries.billingPurchaseId}),
+      (select ${billingSubscriptions.checkoutId} from ${billingSubscriptions}
+        where ${billingSubscriptions.id} = ${billingRevenueEntries.billingSubscriptionId})))
+)`;
+}
+
+// Entries of these prices only; every entry without a filter.
+function ofPrices(prices: AnalyticsPrices | undefined): SQL | undefined {
+  return prices ? inArray(entryPrice(), prices) : undefined;
+}
 
 // Cross-organization reads of the revenue journal and the checkouts, for the admin analytics
 // (docs/SECURITY.md → Cross-tenant operations). Aggregated in the database: never row by row.
 export class PostgresRevenueReader implements RevenueReader {
   constructor(private readonly db: Database) {}
 
-  revenueBefore(date: Date): Promise<RevenueTotal[]> {
+  revenueBefore(date: Date, prices?: AnalyticsPrices): Promise<RevenueTotal[]> {
     return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
       return tx
         .select({
@@ -28,12 +54,17 @@ export class PostgresRevenueReader implements RevenueReader {
           mrrChange: sql<number>`coalesce(sum(${billingRevenueEntries.mrrChange}), 0)::int`,
         })
         .from(billingRevenueEntries)
-        .where(lt(billingRevenueEntries.occurredAt, date))
+        .where(and(lt(billingRevenueEntries.occurredAt, date), ofPrices(prices)))
         .groupBy(billingRevenueEntries.kind, billingRevenueEntries.currency);
     });
   }
 
-  revenueBuckets(from: Date, to: Date, bucket: AnalyticsBucket): Promise<RevenueBucketTotal[]> {
+  revenueBuckets(
+    from: Date,
+    to: Date,
+    bucket: AnalyticsBucket,
+    prices?: AnalyticsPrices,
+  ): Promise<RevenueBucketTotal[]> {
     const start = sql<Date>`date_trunc(${bucket}, ${billingRevenueEntries.occurredAt}, 'UTC')`;
     const change = billingRevenueEntries.mrrChange;
     return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
@@ -53,6 +84,7 @@ export class PostgresRevenueReader implements RevenueReader {
           and(
             gte(billingRevenueEntries.occurredAt, from),
             lt(billingRevenueEntries.occurredAt, to),
+            ofPrices(prices),
           ),
         )
         // By position: the bucket's parameters are bound again in a GROUP BY expression.
@@ -64,7 +96,8 @@ export class PostgresRevenueReader implements RevenueReader {
     });
   }
 
-  payingOrganizations(): Promise<{ currency: string; count: number }[]> {
+  payingOrganizations(prices?: AnalyticsPrices): Promise<{ currency: string; count: number }[]> {
+    const filter = ofPrices(prices);
     return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
       const { rows } = await tx.execute<{ currency: string; count: number }>(sql`
         select currency, count(distinct organization_id)::int as count
@@ -73,6 +106,7 @@ export class PostgresRevenueReader implements RevenueReader {
           from ${billingRevenueEntries}
           where billing_subscription_id is not null
             and kind in ('SUBSCRIPTION_STARTED', 'SUBSCRIPTION_ENDED')
+            ${filter ? sql`and ${filter}` : sql``}
           group by organization_id, billing_subscription_id, currency
           having count(*) filter (where kind = 'SUBSCRIPTION_STARTED')
                > count(*) filter (where kind = 'SUBSCRIPTION_ENDED')
@@ -82,7 +116,7 @@ export class PostgresRevenueReader implements RevenueReader {
     });
   }
 
-  mrrAtRisk(): Promise<Money[]> {
+  mrrAtRisk(prices?: AnalyticsPrices): Promise<Money[]> {
     return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
       const rows = await tx
         .select({
@@ -98,6 +132,7 @@ export class PostgresRevenueReader implements RevenueReader {
           and(
             eq(billingSubscriptions.cancelAtPeriodEnd, true),
             ne(billingSubscriptions.status, 'ENDED'),
+            ofPrices(prices),
           ),
         )
         .groupBy(billingRevenueEntries.currency);
@@ -105,7 +140,12 @@ export class PostgresRevenueReader implements RevenueReader {
     });
   }
 
-  checkoutTotals(previousFrom: Date, from: Date, to: Date): Promise<CheckoutTotal[]> {
+  checkoutTotals(
+    previousFrom: Date,
+    from: Date,
+    to: Date,
+    prices?: AnalyticsPrices,
+  ): Promise<CheckoutTotal[]> {
     const current = sql<boolean>`${billingCheckouts.createdAt} >= ${from}`;
     return withTenantContext(this.db, { crossTenant: true }, async (tx) => {
       return tx
@@ -118,7 +158,11 @@ export class PostgresRevenueReader implements RevenueReader {
         })
         .from(billingCheckouts)
         .where(
-          and(gte(billingCheckouts.createdAt, previousFrom), lt(billingCheckouts.createdAt, to)),
+          and(
+            gte(billingCheckouts.createdAt, previousFrom),
+            lt(billingCheckouts.createdAt, to),
+            prices ? inArray(billingCheckouts.catalogPriceId, prices) : undefined,
+          ),
         )
         .groupBy(sql.raw('1'), sql.raw('2'), sql.raw('3'));
     });

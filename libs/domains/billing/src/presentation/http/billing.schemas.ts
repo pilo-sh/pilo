@@ -73,6 +73,9 @@ import {
   WEBHOOK_URL_EXAMPLE,
 } from './billing.constants.js';
 import {
+  ANALYTICS_DAY_INTERVAL_MAX_DAYS,
+  ANALYTICS_INTERVALS,
+  ANALYTICS_MAX_PRODUCTS,
   ANALYTICS_PERIODS,
   PROVIDER_CATALOG_LIST_LIMITS,
   SALES_CHECKOUT_LIST_LIMITS,
@@ -842,8 +845,34 @@ export const salesCheckoutListResponseSchema = z.object({
 export const analyticsQuerySchema = z.strictObject({
   period: z.enum(ANALYTICS_PERIODS).optional().meta({
     description:
-      'Up to now, in whole UTC days (today, 7, 30 or 90 days) or 12 whole UTC months; default 30d.',
+      'Up to now, in whole UTC days (today, 7, 30 or 90 days) or 12 whole UTC months; default 30d. Not with from and to.',
   }),
+  from: z.iso.date().optional().meta({
+    description: 'First UTC day of a custom range, included; given with `to`.',
+    example: '2026-10-01',
+  }),
+  to: z.iso.date().optional().meta({
+    description: 'Last UTC day of a custom range, included, today at the latest.',
+    example: '2026-12-31',
+  }),
+  interval: z
+    .enum(ANALYTICS_INTERVALS)
+    .optional()
+    .meta({
+      description: `Buckets of a custom range: UTC days, ISO weeks (from Monday) or calendar months; the first and last may be partial. Default: day up to ${ANALYTICS_DAY_INTERVAL_MAX_DAYS} days, month beyond.`,
+    }),
+  productIds: z
+    .string()
+    .regex(/^[^,]+(,[^,]+)*$/, 'Expected product ids separated by commas.')
+    .transform((value) => [...new Set(value.split(','))])
+    .refine((ids) => ids.length <= ANALYTICS_MAX_PRODUCTS, {
+      message: `At most ${ANALYTICS_MAX_PRODUCTS} products.`,
+    })
+    .optional()
+    .meta({
+      description:
+        'Catalog product ids separated by commas: only their sales count. A subscription counts for its current product.',
+    }),
 });
 
 const moneyListSchema = z
@@ -859,13 +888,16 @@ const comparison = <T extends z.ZodType>(schema: T) =>
   z.object({ current: schema, previous: schema });
 
 export const analyticsResponseSchema = z.object({
-  period: z.enum(ANALYTICS_PERIODS),
+  period: z.enum(ANALYTICS_PERIODS).nullable().meta({ description: 'null for a custom range.' }),
+  productIds: z
+    .array(z.string())
+    .meta({ description: 'The products it is limited to; empty: every sale.' }),
   from: z.iso.datetime(),
   to: z.iso.datetime(),
   previousFrom: z.iso
     .datetime()
     .meta({ description: 'Start of the previous period, which ends at `from`.' }),
-  bucket: z.enum(['day', 'month']),
+  bucket: z.enum(ANALYTICS_INTERVALS),
   currencies: z.array(z.string()).meta({ description: 'Every currency the instance sold in.' }),
   mrr: comparison(moneyListSchema).meta({
     description: 'Monthly recurring revenue at the end of the period, and at its start.',

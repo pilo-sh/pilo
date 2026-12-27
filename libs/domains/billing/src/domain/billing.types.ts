@@ -647,3 +647,10 @@ export interface Cancellation {
   reason: CancellationReason | null;
   comment: string | null;
 }
+
+// Why the admin analytics refuse a range (#543).
+export type AnalyticsRangeRefusal =
+  | 'RANGE_INVALID'
+  | 'RANGE_TOO_LONG'
+  | 'INTERVAL_TOO_FINE'
+  | 'PERIOD_CONFLICT';

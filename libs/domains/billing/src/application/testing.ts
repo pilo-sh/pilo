@@ -1395,9 +1395,15 @@ export class InMemoryDiscounts implements DiscountRepository {
 
 export class InMemoryCatalogProducts implements CatalogProducts {
   readonly ids = new Set<string>();
+  // Price ids per product id.
+  readonly prices = new Map<string, string[]>();
 
   async existing(productIds: string[]) {
     return productIds.filter((id) => this.ids.has(id));
+  }
+
+  async priceIds(productIds: string[]) {
+    return productIds.flatMap((id) => this.prices.get(id) ?? []);
   }
 }
 

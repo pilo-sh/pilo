@@ -8,7 +8,7 @@ import {
   ZodValidationPipe,
 } from '@pilo/http';
 import { GetAnalytics } from '../../application/get-analytics.js';
-import { toAnalyticsResponse } from './billing.mapper.js';
+import { toAnalyticsResponse, toBillingHttpError } from './billing.mapper.js';
 import { ANALYTICS_RESPONSE_OPENAPI, analyticsQuerySchema } from './billing.schemas.js';
 import type { AnalyticsQuery, AnalyticsResponse } from './billing.types.js';
 
@@ -23,7 +23,7 @@ export class AnalyticsAdminController {
   @ApiOperation({
     summary: 'Revenue and subscription metrics for a period, against the previous one',
     description:
-      'Every amount is listed per currency, never converted. MRR counts paid subscriptions only, brought to a month; the series is by UTC day, or by month over 12 months.',
+      'A period up to now, or a custom range of UTC dates (from, to) read by day, ISO week or month, optionally limited to some products. Every amount is listed per currency, never converted. MRR counts paid subscriptions only, brought to a month.',
   })
   @ApiQueryParams(analyticsQuerySchema)
   @ApiResponse({ status: 200, schema: ANALYTICS_RESPONSE_OPENAPI })
@@ -31,6 +31,10 @@ export class AnalyticsAdminController {
   async analytics(
     @Query(new ZodValidationPipe(analyticsQuerySchema)) query: AnalyticsQuery,
   ): Promise<AnalyticsResponse> {
-    return toAnalyticsResponse(await this.getAnalytics.execute(query.period ?? '30d'));
+    try {
+      return toAnalyticsResponse(await this.getAnalytics.execute(query));
+    } catch (error) {
+      throw toBillingHttpError(error);
+    }
   }
 }
