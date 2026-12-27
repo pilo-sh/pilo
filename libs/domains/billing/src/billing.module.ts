@@ -552,8 +552,9 @@ import { ListSalesCheckouts } from './application/list-sales-checkouts.js';
     },
     {
       provide: GetAnalytics,
-      useFactory: (reader: RevenueReader) => new GetAnalytics(reader),
-      inject: [REVENUE_READER],
+      useFactory: (reader: RevenueReader, products: CatalogProducts) =>
+        new GetAnalytics(reader, products),
+      inject: [REVENUE_READER, BILLING_CATALOG_PRODUCTS],
     },
     {
       provide: ListOrganizationMrr,

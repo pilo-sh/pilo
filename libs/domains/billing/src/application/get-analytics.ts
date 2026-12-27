@@ -1,10 +1,21 @@
 import { DAY_IN_MS } from '../domain/billing.constants.js';
-import { ANALYTICS_MONTHS, ANALYTICS_PERIOD_DAYS } from './billing.constants.js';
+import { AnalyticsRangeError } from '../domain/errors.js';
+import {
+  ANALYTICS_DAY_INTERVAL_MAX_DAYS,
+  ANALYTICS_DEFAULT_PERIOD,
+  ANALYTICS_MAX_BUCKETS,
+  ANALYTICS_MAX_RANGE_DAYS,
+  ANALYTICS_MONTHS,
+  ANALYTICS_PERIOD_DAYS,
+} from './billing.constants.js';
 import type {
   Analytics,
   AnalyticsBucket,
   AnalyticsPeriod,
   AnalyticsPoint,
+  AnalyticsRange,
+  AnalyticsRequest,
+  CatalogProducts,
   Clock,
   Money,
   RevenueBucketTotal,
@@ -12,24 +23,37 @@ import type {
 } from './billing.types.js';
 
 // Admin analytics (#181, docs/BILLING.md § 5.8), computed from the revenue journal and the
-// checkouts: a period up to now, the previous period of the same length, and a series by UTC
-// day (by month over 12 months). Every amount stays in its own currency.
+// checkouts: a period up to now or a range of UTC dates (#543), the previous period of the same
+// length, and a series by UTC day, ISO week or month. Optionally limited to some products. Every
+// amount stays in its own currency.
 export class GetAnalytics {
   constructor(
     private readonly reader: RevenueReader,
+    private readonly products: Pick<CatalogProducts, 'priceIds'>,
     private readonly clock: Clock = () => new Date(),
   ) {}
 
-  async execute(period: AnalyticsPeriod): Promise<Analytics> {
-    const to = this.clock();
-    const { from, previousFrom, bucket } = rangeOf(period, to);
-    const [before, rows, paying, atRisk, checkouts] = await Promise.all([
-      this.reader.revenueBefore(previousFrom),
-      this.reader.revenueBuckets(previousFrom, to, bucket),
-      this.reader.payingOrganizations(),
-      this.reader.mrrAtRisk(),
-      this.reader.checkoutTotals(previousFrom, from, to),
+  async execute(request: AnalyticsRequest = {}): Promise<Analytics> {
+    const now = this.clock();
+    const range = requestedRange(request, now);
+    const { from, previousFrom, bucket } = range;
+    const to = range.to;
+    const productIds = [...new Set(request.productIds ?? [])];
+    const prices = productIds.length > 0 ? await this.products.priceIds(productIds) : null;
+    // The journal is read by day, then gathered into the buckets: a range's first and last ones
+    // may be partial.
+    const [before, days, paying, atRisk, checkouts] = await Promise.all([
+      this.reader.revenueBefore(previousFrom, prices),
+      this.reader.revenueBuckets(previousFrom, to, 'day', prices),
+      this.reader.payingOrganizations(prices),
+      this.reader.mrrAtRisk(prices),
+      this.reader.checkoutTotals(previousFrom, from, to, prices),
     ]);
+    const starts = bucketsOf(previousFrom, from, to, bucket);
+    for (const row of days) {
+      row.bucket = bucketOf(starts, row.bucket);
+    }
+    const rows = days;
 
     // Running MRR and active subscriptions, from the journal before the previous period.
     const mrr = new Totals();
@@ -47,7 +71,7 @@ export class GetAnalytics {
     let mrrAtFrom = mrr.list();
     let activeAtFrom = active;
     const series: AnalyticsPoint[] = [];
-    for (const start of bucketsOf(previousFrom, to, bucket)) {
+    for (const start of starts) {
       if (start.getTime() === from.getTime()) {
         mrrAtFrom = mrr.list();
         activeAtFrom = active;
@@ -108,9 +132,10 @@ export class GetAnalytics {
     ].toSorted();
 
     return {
-      period,
+      period: request.period ?? (request.from === undefined ? ANALYTICS_DEFAULT_PERIOD : null),
+      productIds,
       from,
-      to,
+      to: range.end,
       previousFrom,
       bucket,
       currencies,
@@ -160,6 +185,64 @@ export class GetAnalytics {
   }
 }
 
+// The range a request reads: a period up to now, or the custom range it names.
+function requestedRange(request: AnalyticsRequest, now: Date): AnalyticsRange {
+  const custom = request.from !== undefined || request.to !== undefined;
+  if (!custom) {
+    const range = rangeOf(request.period ?? ANALYTICS_DEFAULT_PERIOD, now);
+    // Read up to now, included.
+    const to = new Date(now.getTime() + 1);
+    return { ...range, bucket: request.interval ?? range.bucket, to, end: now };
+  }
+  if (request.period !== undefined) {
+    throw new AnalyticsRangeError(
+      'PERIOD_CONFLICT',
+      'Give either a period or a range (from and to), not both',
+    );
+  }
+  return customRange(request.from, request.to, request.interval, now);
+}
+
+// A range of UTC dates, both included (#543), and the previous range of as many days just before.
+// Its end is today's current time when it reaches today.
+export function customRange(
+  fromDate: string | undefined,
+  toDate: string | undefined,
+  interval: AnalyticsBucket | undefined,
+  now: Date,
+): AnalyticsRange {
+  if (fromDate === undefined || toDate === undefined) {
+    throw new AnalyticsRangeError('RANGE_INVALID', 'A range needs both from and to');
+  }
+  const from = new Date(`${fromDate}T00:00:00.000Z`);
+  const last = new Date(`${toDate}T00:00:00.000Z`);
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  if (from > last) {
+    throw new AnalyticsRangeError('RANGE_INVALID', 'from must be on or before to');
+  }
+  if (last.getTime() > today) {
+    throw new AnalyticsRangeError('RANGE_INVALID', 'to may not be after today (UTC)');
+  }
+  const days = (last.getTime() - from.getTime()) / DAY_IN_MS + 1;
+  if (days > ANALYTICS_MAX_RANGE_DAYS) {
+    throw new AnalyticsRangeError(
+      'RANGE_TOO_LONG',
+      `A range covers at most ${ANALYTICS_MAX_RANGE_DAYS} days`,
+    );
+  }
+  const bucket = interval ?? (days <= ANALYTICS_DAY_INTERVAL_MAX_DAYS ? 'day' : 'month');
+  const to = new Date(last.getTime() + DAY_IN_MS);
+  const previousFrom = new Date(from.getTime() - days * DAY_IN_MS);
+  // Both the range and the previous one are read in these buckets.
+  if (bucketsOf(previousFrom, from, to, bucket).length > 2 * ANALYTICS_MAX_BUCKETS) {
+    throw new AnalyticsRangeError(
+      'INTERVAL_TOO_FINE',
+      `A range holds at most ${ANALYTICS_MAX_BUCKETS} buckets: choose a longer interval`,
+    );
+  }
+  return { from, to, previousFrom, bucket, end: to > now ? now : to };
+}
+
 // The period up to `to`: whole UTC days (today, 7, 30 or 90 days) or 12 whole UTC months, and
 // the previous period of the same length just before.
 export function rangeOf(
@@ -181,17 +264,39 @@ export function rangeOf(
   return { from, previousFrom: new Date(from.getTime() - days * DAY_IN_MS), bucket: 'day' };
 }
 
-// Bucket starts from `from` (included) up to `to` (included).
-function bucketsOf(from: Date, to: Date, bucket: AnalyticsBucket): Date[] {
+// Bucket starts from `previousFrom` up to `to` (excluded): each UTC day, Monday or first of the
+// month, plus `from` where the current period starts. The first bucket of each period may be
+// partial.
+function bucketsOf(previousFrom: Date, from: Date, to: Date, bucket: AnalyticsBucket): Date[] {
   const starts: Date[] = [];
-  for (let start = from; start <= to;) {
+  for (let start = previousFrom; start < to;) {
     starts.push(start);
-    start =
-      bucket === 'day'
-        ? new Date(start.getTime() + DAY_IN_MS)
-        : new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+    const next = nextBoundary(start, bucket);
+    start = start < from && next > from ? from : next;
   }
   return starts;
+}
+
+function nextBoundary(date: Date, bucket: AnalyticsBucket): Date {
+  if (bucket === 'month') {
+    return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
+  }
+  const day = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  // Days to the next Monday (getUTCDay: 0 is Sunday).
+  const days = bucket === 'day' ? 1 : (8 - new Date(day).getUTCDay()) % 7 || 7;
+  return new Date(day + days * DAY_IN_MS);
+}
+
+// The start of the bucket a day falls in: the last start on or before it.
+function bucketOf(starts: Date[], day: Date): Date {
+  let found = starts[0]!;
+  for (const start of starts) {
+    if (start > day) {
+      break;
+    }
+    found = start;
+  }
+  return found;
 }
 
 function activeChange(kind: RevenueBucketTotal['kind'], count: number): number {

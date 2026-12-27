@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GetAnalytics, rangeOf } from './get-analytics.js';
+import { AnalyticsRangeError } from '../domain/errors.js';
+import { customRange, GetAnalytics, rangeOf } from './get-analytics.js';
 import type {
   CheckoutTotal,
   Money,
@@ -10,6 +11,7 @@ import type {
 
 const now = new Date('2026-12-10T15:00:00.000Z');
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+const noProducts = { priceIds: async () => [] };
 
 // Hand-made journal totals, as the database aggregates them.
 class FakeReader implements RevenueReader {
@@ -123,7 +125,9 @@ describe('GetAnalytics', () => {
       { current: false, status: 'PAID', currency: 'EUR', count: 1, amount: 2000 },
     ];
 
-    const analytics = await new GetAnalytics(reader, () => now).execute('7d');
+    const analytics = await new GetAnalytics(reader, noProducts, () => now).execute({
+      period: '7d',
+    });
 
     expect(analytics).toMatchObject({
       period: '7d',
@@ -190,7 +194,9 @@ describe('GetAnalytics', () => {
   });
 
   it('answers an instance that sold nothing with empty amounts and no rates', async () => {
-    const analytics = await new GetAnalytics(new FakeReader(), () => now).execute('today');
+    const analytics = await new GetAnalytics(new FakeReader(), noProducts, () => now).execute({
+      period: 'today',
+    });
     expect(analytics).toMatchObject({
       currencies: [],
       mrr: { current: [], previous: [] },
@@ -217,7 +223,9 @@ describe('GetAnalytics', () => {
       }),
       row('2026-12-05', 'TRIAL_ENDED'),
     ];
-    const analytics = await new GetAnalytics(reader, () => now).execute('30d');
+    const analytics = await new GetAnalytics(reader, noProducts, () => now).execute({
+      period: '30d',
+    });
     expect(analytics).toMatchObject({
       trialsStarted: { current: 3, previous: 1 },
       trialConversions: { current: 2, previous: 0 },
@@ -228,5 +236,108 @@ describe('GetAnalytics', () => {
       activeSubscriptions: { current: 2, previous: 0 },
     });
     expect(analytics.mrrMovement.new).toEqual([{ currency: 'EUR', amount: 5800 }]);
+  });
+});
+
+function refusal(run: () => unknown) {
+  try {
+    run();
+  } catch (error) {
+    return error instanceof AnalyticsRangeError ? error.reason : error;
+  }
+  return null;
+}
+
+describe('custom ranges (#543)', () => {
+  it('reads UTC dates, both included, after a previous range of as many days', () => {
+    expect(customRange('2026-11-01', '2026-11-30', undefined, now)).toEqual({
+      from: day('2026-11-01'),
+      to: day('2026-12-01'),
+      previousFrom: day('2026-10-02'),
+      bucket: 'day',
+      end: day('2026-12-01'),
+    });
+    // Up to today: it ends now; past 92 days, by month.
+    expect(customRange('2026-01-01', '2026-12-10', undefined, now)).toMatchObject({
+      bucket: 'month',
+      end: now,
+    });
+  });
+
+  it('refuses ranges it cannot read', () => {
+    expect(refusal(() => customRange('2026-11-01', undefined, undefined, now))).toBe(
+      'RANGE_INVALID',
+    );
+    expect(refusal(() => customRange('2026-11-02', '2026-11-01', undefined, now))).toBe(
+      'RANGE_INVALID',
+    );
+    expect(refusal(() => customRange('2026-12-01', '2026-12-11', undefined, now))).toBe(
+      'RANGE_INVALID',
+    );
+    expect(refusal(() => customRange('2020-01-01', '2026-12-01', 'month', now))).toBe(
+      'RANGE_TOO_LONG',
+    );
+    expect(refusal(() => customRange('2024-01-01', '2026-12-01', 'day', now))).toBe(
+      'INTERVAL_TOO_FINE',
+    );
+    expect(refusal(() => customRange('2024-01-01', '2026-12-01', 'week', now))).toBeNull();
+  });
+
+  it('refuses a period with a range', async () => {
+    await expect(
+      new GetAnalytics(new FakeReader(), noProducts, () => now).execute({
+        period: '7d',
+        from: '2026-11-01',
+        to: '2026-11-30',
+      }),
+    ).rejects.toMatchObject({ reason: 'PERIOD_CONFLICT' });
+  });
+
+  it('gathers days into ISO weeks, the first one partial', async () => {
+    const reader = new FakeReader();
+    reader.buckets = [
+      // Wednesday 2026-11-04 opens the range; Monday 2026-11-09 starts the next week.
+      row('2026-11-04', 'PURCHASE_PAID', { collected: 100 }),
+      row('2026-11-08', 'PURCHASE_PAID', { collected: 200 }),
+      row('2026-11-09', 'PURCHASE_PAID', { collected: 400 }),
+      // In the previous range (from 2026-10-21), before the range's first day.
+      row('2026-11-03', 'PURCHASE_PAID', { collected: 800 }),
+    ];
+    const analytics = await new GetAnalytics(reader, noProducts, () => now).execute({
+      from: '2026-11-04',
+      to: '2026-11-17',
+      interval: 'week',
+    });
+    expect(analytics).toMatchObject({ period: null, bucket: 'week', to: day('2026-11-18') });
+    expect(
+      analytics.series.map((point) => [point.start.toISOString().slice(0, 10), point.revenue]),
+    ).toEqual([
+      ['2026-11-04', [{ currency: 'EUR', amount: 300 }]],
+      ['2026-11-09', [{ currency: 'EUR', amount: 400 }]],
+      ['2026-11-16', []],
+    ]);
+    expect(analytics.revenue).toEqual({
+      current: [{ currency: 'EUR', amount: 700 }],
+      previous: [{ currency: 'EUR', amount: 800 }],
+    });
+  });
+
+  it('reads only the prices of the products asked for', async () => {
+    const asked: unknown[] = [];
+    const reader = new (class extends FakeReader {
+      override async revenueBefore(_date?: Date, prices?: string[] | null) {
+        asked.push(prices);
+        return [];
+      }
+    })();
+    const products = { priceIds: async (ids: string[]) => ids.map((id) => `price_of_${id}`) };
+    const analytics = await new GetAnalytics(reader, products, () => now).execute({
+      period: '7d',
+      productIds: ['prod_a', 'prod_a'],
+    });
+    expect(analytics.productIds).toEqual(['prod_a']);
+    expect(asked).toEqual([['price_of_prod_a']]);
+    await new GetAnalytics(reader, products, () => now).execute({ period: '7d' });
+    expect(asked.at(-1)).toBeNull();
   });
 });

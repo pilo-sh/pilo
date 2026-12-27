@@ -788,6 +788,30 @@ describe('billing persistence', () => {
         { current: false, status: 'PAID', currency: 'EUR', count: 1, amount: 2000 },
       ]),
     );
+
+    // Limited to some prices (#543): a subscription counts for its current price, else for its
+    // checkout's. bsb_b moved to prc_pro; the others keep their checkout's prc_pack.
+    await admin.pool.query(
+      `update billing_subscriptions set catalog_price_id = 'prc_pro' where id = 'bsb_b'`,
+    );
+    await expect(reader.revenueBefore(day(-5), ['prc_pro'])).resolves.toEqual([]);
+    await expect(reader.revenueBefore(day(-5), ['prc_pack'])).resolves.toEqual([
+      { kind: 'SUBSCRIPTION_STARTED', currency: 'EUR', count: 1, mrrChange: 2900 },
+    ]);
+    expect(
+      (await reader.revenueBuckets(day(-5), day(1), 'day', ['prc_pro'])).map((row) => row.kind),
+    ).toEqual(['SUBSCRIPTION_STARTED']);
+    await expect(reader.payingOrganizations(['prc_pro'])).resolves.toEqual([
+      { currency: 'EUR', count: 1 },
+    ]);
+    await expect(reader.mrrAtRisk(['prc_pack'])).resolves.toEqual([]);
+    await expect(reader.mrrAtRisk(['prc_pro'])).resolves.toEqual([
+      { currency: 'EUR', amount: 9900 },
+    ]);
+    await expect(reader.revenueBefore(day(1), [])).resolves.toEqual([]);
+    await expect(reader.checkoutTotals(day(-14), day(-7), day(1), ['prc_pro'])).resolves.toEqual(
+      [],
+    );
   });
 
   it('keeps the tax handling of a configuration, and none by default (#437)', async () => {

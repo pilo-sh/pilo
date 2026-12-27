@@ -51,7 +51,11 @@ import type {
   TaxHandling,
   InvoiceIssuer,
 } from '../domain/billing.types.js';
-import type { ANALYTICS_PERIODS, ORGANIZATION_RANKINGS } from './billing.constants.js';
+import type {
+  ANALYTICS_INTERVALS,
+  ANALYTICS_PERIODS,
+  ORGANIZATION_RANKINGS,
+} from './billing.constants.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
 import type { Discount } from '../domain/discount.js';
 import type { PromotionCode } from '../domain/promotion-code.js';
@@ -598,6 +602,8 @@ export interface ResolvedCheckoutLink {
 // The catalog products that exist among these ids (a discount may name only those).
 export interface CatalogProducts {
   existing(productIds: string[]): Promise<string[]>;
+  // Every price of these products, archived ones included (#543).
+  priceIds(productIds: string[]): Promise<string[]>;
 }
 
 export interface CatalogPrices {
@@ -1048,7 +1054,27 @@ export interface SyncSubscriptionJob {
 }
 
 export type AnalyticsPeriod = (typeof ANALYTICS_PERIODS)[number];
-export type AnalyticsBucket = 'day' | 'month';
+export type AnalyticsBucket = (typeof ANALYTICS_INTERVALS)[number];
+
+// What the analytics read: [from, to) and the previous period [previousFrom, from), in buckets.
+// `end` is what the admin is shown as the period's end: `to`, or now when it is in the future.
+export interface AnalyticsRange {
+  from: Date;
+  to: Date;
+  previousFrom: Date;
+  bucket: AnalyticsBucket;
+  end: Date;
+}
+
+// What the admin asks the analytics for: a period up to now, or a range of UTC dates (YYYY-MM-DD,
+// both included) with its interval; optionally only some catalog products (#543).
+export interface AnalyticsRequest {
+  period?: AnalyticsPeriod;
+  from?: string;
+  to?: string;
+  interval?: AnalyticsBucket;
+  productIds?: string[];
+}
 
 // An amount in its own currency (minor units): amounts are never converted.
 export interface Money {
@@ -1083,14 +1109,29 @@ export interface CheckoutTotal {
   amount: number;
 }
 
+// The analytics reads take the catalog prices they are limited to (#543), null for every sale.
+// An entry counts for its subscription's current price, or its purchase's checkout price: a plan
+// changed from one product to another counts for the new one.
+export type AnalyticsPrices = string[] | null;
+
 export interface RevenueReader {
-  revenueBefore(date: Date): Promise<RevenueTotal[]>;
-  revenueBuckets(from: Date, to: Date, bucket: AnalyticsBucket): Promise<RevenueBucketTotal[]>;
+  revenueBefore(date: Date, prices?: AnalyticsPrices): Promise<RevenueTotal[]>;
+  revenueBuckets(
+    from: Date,
+    to: Date,
+    bucket: AnalyticsBucket,
+    prices?: AnalyticsPrices,
+  ): Promise<RevenueBucketTotal[]>;
   // Organizations with a paid subscription running now, per currency.
-  payingOrganizations(): Promise<{ currency: string; count: number }[]>;
+  payingOrganizations(prices?: AnalyticsPrices): Promise<{ currency: string; count: number }[]>;
   // MRR of the subscriptions set to end at their period end, not ended yet.
-  mrrAtRisk(): Promise<Money[]>;
-  checkoutTotals(previousFrom: Date, from: Date, to: Date): Promise<CheckoutTotal[]>;
+  mrrAtRisk(prices?: AnalyticsPrices): Promise<Money[]>;
+  checkoutTotals(
+    previousFrom: Date,
+    from: Date,
+    to: Date,
+    prices?: AnalyticsPrices,
+  ): Promise<CheckoutTotal[]>;
   // MRR now of these organizations, per currency (zero amounts left out).
   organizationMrr(organizationIds: string[]): Promise<OrganizationMrr[]>;
   // Collected since the start by an organization, per currency, with the payments counted.
@@ -1164,7 +1205,10 @@ export interface AnalyticsPoint {
 }
 
 export interface Analytics {
-  period: AnalyticsPeriod;
+  // null for a custom range (#543).
+  period: AnalyticsPeriod | null;
+  // The products it is limited to; empty: every sale.
+  productIds: string[];
   from: Date;
   to: Date;
   previousFrom: Date;

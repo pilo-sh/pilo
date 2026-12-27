@@ -27,6 +27,7 @@ import {
   CheckoutNotFoundError,
   NotPayableError,
   SalesExportTooLargeError,
+  AnalyticsRangeError,
   ChangeNotAllowedError,
   OrganizationNotFoundError,
   PermissionDeniedError,
@@ -76,6 +77,7 @@ import {
 import type { PriceMapping } from '../../domain/price-mapping.js';
 import type { WebhookEvent } from '../../domain/webhook-event.js';
 import {
+  ANALYTICS_RANGE_ERROR_CODES,
   BILLING_ERROR_CODES,
   ORGANIZATION_ID_PREFIX,
   SALES_CHECKOUT_CSV_COLUMNS,
@@ -276,6 +278,9 @@ export function assertOrganizationId(id: string): void {
 }
 
 export function toBillingHttpError(error: unknown): unknown {
+  if (error instanceof AnalyticsRangeError) {
+    return new HttpError(400, ANALYTICS_RANGE_ERROR_CODES[error.reason], error.message);
+  }
   if (error instanceof SalesExportTooLargeError) {
     return new HttpError(422, BILLING_ERROR_CODES.salesExportTooLarge, error.message, {
       details: { max: error.max },
