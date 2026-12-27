@@ -416,3 +416,39 @@ export type AccountActions = ReturnType<typeof import('./useAccountActions').use
 // The logo control of an organization's page: its upload, its removal, a file refused before
 // sending (a message key).
 export type OrganizationLogoControl = ReturnType<typeof useOrganizationLogo>;
+
+// A span of an organization's usage (#534): its current credit period, or the last days without one.
+export interface UsageSpan {
+  from: string;
+  to: string;
+  // True when the organization has no credit period and the span is the last days.
+  fallback: boolean;
+}
+
+// GET /v1/admin/organizations/{id}/usage?groupBy=meter: one meter's total over the span.
+export interface UsageTotal {
+  key: string;
+  quantity: number;
+  credits: number;
+  lines: number;
+}
+
+// GET /v1/admin/organizations/{id}/usage-events: one event as its source sent it, priced.
+export interface OrganizationUsageEvent {
+  id: string;
+  source: string;
+  eventId: string;
+  projectId: string | null;
+  occurredAt: string;
+  recordedAt: string;
+  pricingVersion: number | null;
+  credits: number;
+  items: {
+    meter: string;
+    quantity: number;
+    dimensions: Record<string, string>;
+    rate: number | null;
+    credits: number;
+  }[];
+  metadata: Record<string, unknown>;
+}

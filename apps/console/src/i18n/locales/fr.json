@@ -2103,7 +2103,8 @@
       "members": "Membres",
       "credits": "Crédits",
       "ledger": "Historique",
-      "activity": "Activité"
+      "activity": "Activité",
+      "usage": "Usage"
     },
     "recordPurchase": "Enregistrer un achat",
     "subscribe": "Abonner",
@@ -2754,6 +2755,31 @@
       "title": "Retirer {name} ?",
       "lead": "Cette personne perd aussitôt l’accès à l’organisation. Son compte reste. Un propriétaire doit d’abord transférer la propriété.",
       "submit": "Retirer le membre"
+    }
+  },
+  "organizationUsage": {
+    "columns": {
+      "meter": "Compteur",
+      "quantity": "Quantité",
+      "lines": "Événements",
+      "credits": "Crédits",
+      "date": "Date",
+      "items": "Usage",
+      "source": "Source"
+    },
+    "totals": {
+      "title": "Cette période",
+      "period": "Par compteur, {period}, du plus coûteux au moins coûteux.",
+      "fallback": "Par compteur, sur les 30 derniers jours : ce client n’a pas de période de crédits.",
+      "empty": "Aucun usage sur cette période",
+      "emptyHint": "L’usage apparaît ici dès que l’application envoie des événements pour ce client."
+    },
+    "events": {
+      "title": "Événements récents",
+      "lead": "Tels que leurs sources les ont envoyés, du plus récent au plus ancien.",
+      "older": "Événements plus anciens",
+      "empty": "Aucun événement d’usage",
+      "emptyHint": "Les événements que l’application envoie pour ce client apparaissent ici."
     }
   }
 }

@@ -9,6 +9,7 @@ import {
   PASSWORD_METHOD,
   PROVIDER_NAMES,
   RELATIVE_DAYS,
+  USAGE_FALLBACK_DAYS,
 } from './customers.constants';
 import type {
   CatalogGroup,
@@ -22,6 +23,7 @@ import type {
   OrganizationCommerce,
   OrganizationRef,
   SubscriptionStateKey,
+  UsageSpan,
 } from './customers.types';
 
 // An organization's title: its name, or its owner's email for a personal one.
@@ -246,4 +248,16 @@ export function moneyList(locale: ConsoleLocale, amounts: readonly MoneyAmount[]
 export function runningTrialEnd(subscription: CustomerSubscription): string | null {
   const end = subscription.trialEndsAt;
   return end && new Date(end).getTime() > Date.now() ? end : null;
+}
+
+// The span the usage tab totals (#534): the organization's credit period, or the last days when it
+// has none.
+export function usageSpan(period: { start: string; end: string } | null, now: number): UsageSpan {
+  return period
+    ? { from: period.start, to: period.end, fallback: false }
+    : {
+        from: new Date(now - USAGE_FALLBACK_DAYS * DAY_MS).toISOString(),
+        to: new Date(now).toISOString(),
+        fallback: true,
+      };
 }

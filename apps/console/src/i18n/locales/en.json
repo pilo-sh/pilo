@@ -2103,7 +2103,8 @@
       "members": "Members",
       "credits": "Credits",
       "ledger": "Ledger",
-      "activity": "Activity"
+      "activity": "Activity",
+      "usage": "Usage"
     },
     "recordPurchase": "Record a purchase",
     "subscribe": "Subscribe",
@@ -2754,6 +2755,31 @@
       "title": "Remove {name}?",
       "lead": "They lose access to this organization at once. Their account stays. An owner must hand over the ownership first.",
       "submit": "Remove member"
+    }
+  },
+  "organizationUsage": {
+    "columns": {
+      "meter": "Meter",
+      "quantity": "Quantity",
+      "lines": "Events",
+      "credits": "Credits",
+      "date": "When",
+      "items": "Usage",
+      "source": "Source"
+    },
+    "totals": {
+      "title": "This period",
+      "period": "Per meter, {period}, the costliest first.",
+      "fallback": "Per meter, the last 30 days: this customer has no credit period.",
+      "empty": "No usage in this period",
+      "emptyHint": "Usage appears here once the application reports events for this customer."
+    },
+    "events": {
+      "title": "Recent events",
+      "lead": "As their sources sent them, most recent first.",
+      "older": "Older events",
+      "empty": "No usage events yet",
+      "emptyHint": "Events the application reports for this customer appear here."
     }
   }
 }

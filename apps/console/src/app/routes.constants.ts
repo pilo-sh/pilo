@@ -56,6 +56,7 @@ export const ROUTES = {
   customerOrganization: '/customers/organizations/:organization',
   customerOrganizationMembers: '/customers/organizations/:organization/members',
   customerOrganizationCredits: '/customers/organizations/:organization/credits',
+  customerOrganizationUsage: '/customers/organizations/:organization/usage',
   customerOrganizationLedger: '/customers/organizations/:organization/ledger',
   customerOrganizationActivity: '/customers/organizations/:organization/activity',
   salesSubscriptions: '/sales/subscriptions',
