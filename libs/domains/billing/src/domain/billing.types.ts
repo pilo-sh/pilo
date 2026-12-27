@@ -19,6 +19,7 @@ import type {
   SCHEDULED_ACTION_STATUSES,
   SCHEDULED_ACTION_TYPES,
   SUBSCRIPTION_END_REASONS,
+  CANCELLATION_REASONS,
   PLAN_CHANGE_TIMINGS,
   REVENUE_ENTRY_KINDS,
   BILLING_OUTBOUND_EVENT_TYPES,
@@ -312,6 +313,8 @@ export interface ProviderSubscription {
   currentPeriodStart: Date;
   currentPeriodEnd: Date;
   cancelAtPeriodEnd: boolean;
+  // Why it is canceled, when the customer said so at the provider (#533).
+  cancellation?: Cancellation | null;
   // What the provider bills now (one price per subscription).
   externalPriceId: string;
   quantity: number;
@@ -401,6 +404,9 @@ export interface BillingSubscriptionState {
   currentPeriodStart: Date;
   currentPeriodEnd: Date;
   cancelAtPeriodEnd: boolean;
+  // Why it is canceled, when said (#533); cleared when it renews again.
+  cancellationReason: CancellationReason | null;
+  cancellationComment: string | null;
   // Set when Pilo asked the provider to end it, so the end is attributed correctly.
   endRequestedFor: SubscriptionEndReason | null;
   endReason: SubscriptionEndReason | null;
@@ -632,4 +638,12 @@ export interface ImportedProductState {
   externalProductId: string;
   catalogProductId: string;
   createdAt: Date;
+}
+
+export type CancellationReason = (typeof CANCELLATION_REASONS)[number];
+
+// Why a subscription is canceled (#533), said in Pilo or in the provider's portal: both optional.
+export interface Cancellation {
+  reason: CancellationReason | null;
+  comment: string | null;
 }

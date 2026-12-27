@@ -28,6 +28,7 @@ import type {
   ScheduledActionStatus,
   ScheduledActionType,
   SubscriptionEndReason,
+  CancellationReason,
   RevenueEntryKind,
   DiscountDuration,
   PriceMappingOrigin,
@@ -664,6 +665,9 @@ export const billingSubscriptions = pgTable(
     currentPeriodStart: timestamp('current_period_start', { withTimezone: true }).notNull(),
     currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }).notNull(),
     cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull(),
+    // Why it is canceled, when said (#533).
+    cancellationReason: text('cancellation_reason').$type<CancellationReason>(),
+    cancellationComment: text('cancellation_comment'),
     endRequestedFor: text('end_requested_for').$type<SubscriptionEndReason>(),
     endReason: text('end_reason').$type<SubscriptionEndReason>(),
     endedAt: timestamp('ended_at', { withTimezone: true }),

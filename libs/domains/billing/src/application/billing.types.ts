@@ -10,6 +10,7 @@ import type {
   BillingProviderName,
   CheckoutMode,
   CheckoutStatus,
+  Cancellation,
   ProviderSubscription,
   ComparablePrice,
   ProviderCheckout,
@@ -377,9 +378,11 @@ export interface BillingProvider {
     change: { externalPriceId: string; quantity: number; timing: PlanChangeTiming },
   ): Promise<void>;
   // Asks the provider to end it, at the end of the paid period or now; returns its new state.
+  // `cancellation`: why, passed on to the provider (#533).
   cancelSubscription(
     externalSubscriptionId: string,
     timing: { atPeriodEnd: boolean },
+    cancellation?: Cancellation | null,
   ): Promise<ProviderSubscription>;
   // Asks the provider to keep a subscription set to end at the end of its period (#520).
   resumeSubscription(externalSubscriptionId: string): Promise<ProviderSubscription>;

@@ -49864,6 +49864,50 @@
                               }
                             ]
                           },
+                          "cancellation": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "TOO_EXPENSIVE",
+                                          "MISSING_FEATURES",
+                                          "SWITCHED_SERVICE",
+                                          "UNUSED",
+                                          "CUSTOMER_SERVICE",
+                                          "LOW_QUALITY",
+                                          "TOO_COMPLEX",
+                                          "OTHER"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "comment": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "reason",
+                                  "comment"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Why it was canceled, when said; null otherwise or once resumed."
+                          },
                           "endsAt": {
                             "anyOf": [
                               {
@@ -50018,6 +50062,7 @@
                           "currentPeriod",
                           "pendingChange",
                           "canceledAt",
+                          "cancellation",
                           "endsAt",
                           "trialEndsAt",
                           "mrr",
@@ -50839,6 +50884,50 @@
                         }
                       ]
                     },
+                    "cancellation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "TOO_EXPENSIVE",
+                                    "MISSING_FEATURES",
+                                    "SWITCHED_SERVICE",
+                                    "UNUSED",
+                                    "CUSTOMER_SERVICE",
+                                    "LOW_QUALITY",
+                                    "TOO_COMPLEX",
+                                    "OTHER"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason",
+                            "comment"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why it was canceled, when said; null otherwise or once resumed."
+                    },
                     "endsAt": {
                       "anyOf": [
                         {
@@ -50878,6 +50967,7 @@
                     "currentPeriod",
                     "pendingChange",
                     "canceledAt",
+                    "cancellation",
                     "endsAt",
                     "trialEndsAt"
                   ],
@@ -51491,6 +51581,50 @@
                         }
                       ]
                     },
+                    "cancellation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "TOO_EXPENSIVE",
+                                    "MISSING_FEATURES",
+                                    "SWITCHED_SERVICE",
+                                    "UNUSED",
+                                    "CUSTOMER_SERVICE",
+                                    "LOW_QUALITY",
+                                    "TOO_COMPLEX",
+                                    "OTHER"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason",
+                            "comment"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why it was canceled, when said; null otherwise or once resumed."
+                    },
                     "endsAt": {
                       "anyOf": [
                         {
@@ -51530,6 +51664,7 @@
                     "currentPeriod",
                     "pendingChange",
                     "canceledAt",
+                    "cancellation",
                     "endsAt",
                     "trialEndsAt"
                   ],
@@ -51770,6 +51905,26 @@
                       "IMMEDIATE",
                       "END_OF_PERIOD"
                     ]
+                  },
+                  "reason": {
+                    "description": "Why, when known (#533).",
+                    "type": "string",
+                    "enum": [
+                      "TOO_EXPENSIVE",
+                      "MISSING_FEATURES",
+                      "SWITCHED_SERVICE",
+                      "UNUSED",
+                      "CUSTOMER_SERVICE",
+                      "LOW_QUALITY",
+                      "TOO_COMPLEX",
+                      "OTHER"
+                    ]
+                  },
+                  "comment": {
+                    "description": "Free text about why.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
                   }
                 },
                 "additionalProperties": false
@@ -52129,6 +52284,50 @@
                         }
                       ]
                     },
+                    "cancellation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "TOO_EXPENSIVE",
+                                    "MISSING_FEATURES",
+                                    "SWITCHED_SERVICE",
+                                    "UNUSED",
+                                    "CUSTOMER_SERVICE",
+                                    "LOW_QUALITY",
+                                    "TOO_COMPLEX",
+                                    "OTHER"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason",
+                            "comment"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why it was canceled, when said; null otherwise or once resumed."
+                    },
                     "endsAt": {
                       "anyOf": [
                         {
@@ -52168,6 +52367,7 @@
                     "currentPeriod",
                     "pendingChange",
                     "canceledAt",
+                    "cancellation",
                     "endsAt",
                     "trialEndsAt"
                   ],
@@ -52747,6 +52947,50 @@
                         }
                       ]
                     },
+                    "cancellation": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "reason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "TOO_EXPENSIVE",
+                                    "MISSING_FEATURES",
+                                    "SWITCHED_SERVICE",
+                                    "UNUSED",
+                                    "CUSTOMER_SERVICE",
+                                    "LOW_QUALITY",
+                                    "TOO_COMPLEX",
+                                    "OTHER"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "comment": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "reason",
+                            "comment"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why it was canceled, when said; null otherwise or once resumed."
+                    },
                     "endsAt": {
                       "anyOf": [
                         {
@@ -52786,6 +53030,7 @@
                     "currentPeriod",
                     "pendingChange",
                     "canceledAt",
+                    "cancellation",
                     "endsAt",
                     "trialEndsAt"
                   ],
@@ -54232,6 +54477,50 @@
                               }
                             ]
                           },
+                          "cancellation": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "reason": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "TOO_EXPENSIVE",
+                                          "MISSING_FEATURES",
+                                          "SWITCHED_SERVICE",
+                                          "UNUSED",
+                                          "CUSTOMER_SERVICE",
+                                          "LOW_QUALITY",
+                                          "TOO_COMPLEX",
+                                          "OTHER"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "comment": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "reason",
+                                  "comment"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Why it was canceled, when said; null otherwise or once resumed."
+                          },
                           "endsAt": {
                             "anyOf": [
                               {
@@ -54423,6 +54712,7 @@
                           "currentPeriod",
                           "pendingChange",
                           "canceledAt",
+                          "cancellation",
                           "endsAt",
                           "trialEndsAt",
                           "organization",
@@ -70663,6 +70953,26 @@
                   "atPeriodEnd": {
                     "description": "true: rights stay until the end of the paid period; false: ends as soon as the provider confirms. Defaults to the instance cancellation timing.",
                     "type": "boolean"
+                  },
+                  "reason": {
+                    "description": "Why (#533), passed on to the payment provider.",
+                    "type": "string",
+                    "enum": [
+                      "TOO_EXPENSIVE",
+                      "MISSING_FEATURES",
+                      "SWITCHED_SERVICE",
+                      "UNUSED",
+                      "CUSTOMER_SERVICE",
+                      "LOW_QUALITY",
+                      "TOO_COMPLEX",
+                      "OTHER"
+                    ]
+                  },
+                  "comment": {
+                    "description": "Free text about why.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
                   }
                 },
                 "additionalProperties": false
@@ -84287,6 +84597,50 @@
           "cancelAtPeriodEnd": {
             "type": "boolean"
           },
+          "cancellation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "TOO_EXPENSIVE",
+                          "MISSING_FEATURES",
+                          "SWITCHED_SERVICE",
+                          "UNUSED",
+                          "CUSTOMER_SERVICE",
+                          "LOW_QUALITY",
+                          "TOO_COMPLEX",
+                          "OTHER"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason",
+                  "comment"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it is canceled, said here or in the customer portal; null otherwise or once it renews again."
+          },
           "endReason": {
             "anyOf": [
               {
@@ -84414,6 +84768,7 @@
           "currentPeriodStart",
           "currentPeriodEnd",
           "cancelAtPeriodEnd",
+          "cancellation",
           "endReason",
           "endedAt",
           "trialEndsAt",
@@ -86270,6 +86625,50 @@
               }
             ]
           },
+          "cancellation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "TOO_EXPENSIVE",
+                          "MISSING_FEATURES",
+                          "SWITCHED_SERVICE",
+                          "UNUSED",
+                          "CUSTOMER_SERVICE",
+                          "LOW_QUALITY",
+                          "TOO_COMPLEX",
+                          "OTHER"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason",
+                  "comment"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it was canceled, when said; null otherwise or once resumed."
+          },
           "endsAt": {
             "anyOf": [
               {
@@ -86309,6 +86708,7 @@
           "currentPeriod",
           "pendingChange",
           "canceledAt",
+          "cancellation",
           "endsAt",
           "trialEndsAt"
         ],
