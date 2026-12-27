@@ -2,21 +2,30 @@ import { routePath } from '@/app/routes';
 import type { TrendKind } from '@/components/patterns/patterns.types';
 import type { ConsoleLocale, Translate } from '@/i18n/i18n.types';
 import { formatMoney, formatNumber } from '@/lib/format';
+import type { QueryParams } from '@/lib/api.types';
 import {
+  ANALYTICS_INTERVALS,
   ANALYTICS_PERIODS,
+  DAY_PATTERN,
   DEFAULT_PERIOD,
+  FROM_PARAM,
+  INTERVAL_PARAM,
   METRIC_IDS,
   METRIC_ROUTES,
   OVERVIEW_ACTIONS,
   PERCENT_DIGITS,
+  PERIOD_PARAM,
+  PRODUCT_PARAM,
   READY_WHEN,
   SPARK_MIN_POINTS,
+  TO_PARAM,
   WEBHOOK_EVENTS_PAGE,
 } from './overview.constants';
 import type {
   Analytics,
   AnalyticsPeriod,
   AnalyticsPoint,
+  AnalyticsQuery,
   ApiKey,
   AttentionItem,
   Change,
@@ -206,6 +215,30 @@ export function periodOf(asked: string | null): AnalyticsPeriod {
   return ANALYTICS_PERIODS.find((period) => period === asked) ?? DEFAULT_PERIOD;
 }
 
+// What the address asks the analytics for: a range of days when it holds both bounds, else a
+// period; then the buckets' size and a product, when set.
+export function analyticsQueryOf(params: URLSearchParams): AnalyticsQuery {
+  const from = params.get(FROM_PARAM) ?? '';
+  const to = params.get(TO_PARAM) ?? '';
+  const asked = params.get(INTERVAL_PARAM);
+  const extra = {
+    interval: ANALYTICS_INTERVALS.find((interval) => interval === asked) ?? null,
+    productId: params.get(PRODUCT_PARAM) ?? '',
+  };
+  return DAY_PATTERN.test(from) && DAY_PATTERN.test(to)
+    ? { period: null, from, to, ...extra }
+    : { period: periodOf(params.get(PERIOD_PARAM)), ...extra };
+}
+
+// The analytics read's query: the period or the two days, never both; what is unset is left out.
+export function analyticsParams(query: AnalyticsQuery): QueryParams {
+  return {
+    ...(query.period === null ? { from: query.from, to: query.to } : { period: query.period }),
+    ...(query.interval ? { interval: query.interval } : {}),
+    ...(query.productId ? { productIds: query.productId } : {}),
+  };
+}
+
 // The relative change against the previous period, none when the previous value is zero or
 // unknown. The tone says whether the move is good news for this figure.
 export function changeOf(
@@ -392,9 +425,10 @@ export function withTrials(analytics: Analytics): boolean {
 }
 
 // The period's days in UTC, the year shown only when the range crosses one (« 2 nov. – 1 déc. »).
+// `to` is excluded: a range of days ends at the next midnight, which is not one of its days.
 export function formatRange(locale: ConsoleLocale, from: string, to: string): string {
   const start = new Date(from);
-  const end = new Date(to);
+  const end = new Date(new Date(to).getTime() - 1);
   const format = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
@@ -406,9 +440,5 @@ export function formatRange(locale: ConsoleLocale, from: string, to: string): st
 
 // The previous period ends where the current one starts.
 export function previousRange(locale: ConsoleLocale, analytics: Analytics): string {
-  return formatRange(
-    locale,
-    analytics.previousFrom,
-    new Date(new Date(analytics.from).getTime() - 1).toISOString(),
-  );
+  return formatRange(locale, analytics.previousFrom, analytics.from);
 }

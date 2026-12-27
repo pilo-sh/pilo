@@ -77,7 +77,7 @@ function OrganizationList() {
   const [chosenCurrency, setChosenCurrency] = useState('');
   const q = useDebouncedValue(search.trim());
   // The money orders rank one currency at a time: the instance's, as its analytics give them.
-  const currencies = useAnalytics('30d').data?.currencies;
+  const currencies = useAnalytics({ period: '30d' }).data?.currencies;
   const currency = chosenCurrency || currencies?.[0] || '';
   const list: OrganizationListQuery = useMemo(
     () => ({ q, filter, sort, currency }),

@@ -142,6 +142,14 @@ export interface Figure {
 
 // GET /v1/admin/analytics (apps/api/openapi.json).
 export type AnalyticsPeriod = 'today' | '7d' | '30d' | '3m' | '12m';
+export type AnalyticsInterval = 'day' | 'week' | 'month';
+
+// What the analytics read asks: a preset period, or a range of UTC days (both inclusive, as
+// YYYY-MM-DD); the buckets' size (null lets the API choose) and a product (empty for all).
+export type AnalyticsQuery = (
+  | { period: AnalyticsPeriod; from?: undefined; to?: undefined }
+  | { period: null; from: string; to: string }
+) & { interval?: AnalyticsInterval | null; productId?: string };
 
 // An amount in a currency's minor unit; a list holds one per currency, never converted. An empty
 // list means zero.
@@ -175,11 +183,14 @@ export interface AnalyticsPoint {
 }
 
 export interface Analytics {
-  period: AnalyticsPeriod;
+  // Null for a range of days; `to` is then the next midnight, or now when the range reaches today.
+  period: AnalyticsPeriod | null;
   from: string;
   to: string;
   previousFrom: string;
-  bucket: 'day' | 'month';
+  bucket: AnalyticsInterval;
+  // The products the figures are filtered on, empty for all.
+  productIds: string[];
   currencies: string[];
   mrr: Comparison<Money[]>;
   committedMrr: Money[];

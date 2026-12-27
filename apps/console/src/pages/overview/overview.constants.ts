@@ -1,6 +1,7 @@
 import type { RouteName } from '@/app/routes.types';
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
+  AnalyticsInterval,
   AnalyticsPeriod,
   AttentionItem,
   CheckState,
@@ -104,6 +105,15 @@ export const ANALYTICS_QUERY_KEY = [...OVERVIEW_QUERY_KEY, 'analytics'] as const
 export const ANALYTICS_PERIODS: readonly AnalyticsPeriod[] = ['today', '7d', '30d', '3m', '12m'];
 export const DEFAULT_PERIOD: AnalyticsPeriod = '30d';
 export const PERIOD_PARAM = 'period';
+
+// A range of days instead of a period (YYYY-MM-DD, both inclusive), the buckets' size and a product,
+// each kept in the address too.
+export const FROM_PARAM = 'from';
+export const TO_PARAM = 'to';
+export const INTERVAL_PARAM = 'interval';
+export const PRODUCT_PARAM = 'product';
+export const ANALYTICS_INTERVALS: readonly AnalyticsInterval[] = ['day', 'week', 'month'];
+export const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 // The KPI tiles, in order.
 export const METRIC_IDS: readonly MetricId[] = [
