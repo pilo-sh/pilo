@@ -7,7 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { del, get, patch, post, put } from '@/lib/api';
+import { del, download, get, patch, post, put } from '@/lib/api';
 import {
   CUSTOMERS_API,
   CUSTOMERS_KEYS,
@@ -31,11 +31,11 @@ import type {
   CatalogGroup,
   CatalogMarket,
   CatalogProduct,
-  CommerceFilter,
   CommerceSaleInput,
   CreditGrantInput,
   CustomerAccount,
   CustomerOrganization,
+  OrganizationListQuery,
   CustomerPurchase,
   CustomerSubscription,
   LedgerEntry,
@@ -174,21 +174,41 @@ export function useAccountOrganizations(id: string | undefined) {
   });
 }
 
-// Every organization, newest first, a page at a time. The query is an organization id, an owner's
-// email (both exact) or part of a name; the filter keeps one commercial status.
-export function useOrganizations(q: string, filter: CommerceFilter = 'ALL') {
+// Every organization, newest first, a page at a time; or, sorted by MRR or revenue, the highest
+// amounts in one currency, one page (#532). The query is an organization id, an owner's email
+// (both exact) or part of a name; the filter keeps one commercial status.
+export function useOrganizations(list: OrganizationListQuery) {
+  const byMoney = list.sort !== 'created';
   return useInfiniteQuery({
-    queryKey: [...CUSTOMERS_KEYS.organizations, q, filter],
+    queryKey: [...CUSTOMERS_KEYS.organizations, list.q, list.filter, list.sort, list.currency],
     queryFn: ({ pageParam }) =>
       get<Page<CustomerOrganization>>(CUSTOMERS_API.organizations, {
-        q,
-        commerce: filter === 'ALL' ? undefined : filter,
+        ...organizationListParams(list),
         cursor: pageParam,
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.pageInfo.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
+    enabled: !byMoney || list.currency !== '',
   });
+}
+
+// The organizations list as a CSV file, with its search, filter and order (#532).
+export function useOrganizationsExport() {
+  return useMutation({
+    mutationFn: (list: OrganizationListQuery) =>
+      download(`${CUSTOMERS_API.organizations}/export`, organizationListParams(list)),
+  });
+}
+
+function organizationListParams(list: OrganizationListQuery) {
+  const byMoney = list.sort !== 'created';
+  return {
+    q: list.q || undefined,
+    commerce: list.filter === 'ALL' ? undefined : list.filter,
+    sort: byMoney ? list.sort : undefined,
+    currency: byMoney ? list.currency : undefined,
+  };
 }
 
 // One organization by its id: what titles its pages and gives its figures. Null when no

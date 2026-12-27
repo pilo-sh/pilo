@@ -1,9 +1,11 @@
+import { Button } from '@shadcnstack/react/components/button';
 import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
+import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
 import { SearchField } from '@shadcnstack/react/components/search-field';
 import { Skeleton } from '@shadcnstack/react/components/skeleton';
 import { cn } from '@shadcnstack/react/lib/utils';
-import { Building2, SearchX } from 'lucide-react';
-import { Suspense, useState } from 'react';
+import { Building2, Download, SearchX } from 'lucide-react';
+import { Suspense, useMemo, useState } from 'react';
 import { NavLink, Outlet, useMatch } from 'react-router';
 import { routePath } from '@/app/routes';
 import { ROUTES } from '@/app/routes.constants';
@@ -15,12 +17,19 @@ import { LoadMore } from '@/components/patterns/ListToolbar';
 import { SKELETON_ROWS } from '@/components/patterns/patterns.constants';
 import { useI18n } from '@/i18n/i18n';
 import { ApiError } from '@/lib/api';
-import { COMMERCE_FILTERS } from './customers.constants';
+import { useAnalytics } from '@/pages/overview/overview.queries';
+import { COMMERCE_FILTERS, ORGANIZATION_SORTS } from './customers.constants';
 import { moneyList, organizationSubtitle, organizationTitle } from './customers.helpers';
-import { useDebouncedValue, useOrganizations } from './customers.queries';
-import type { CommerceFilter, CustomerOrganization } from './customers.types';
+import { useDebouncedValue, useOrganizations, useOrganizationsExport } from './customers.queries';
+import type {
+  CommerceFilter,
+  CustomerOrganization,
+  OrganizationListQuery,
+  OrganizationSort,
+} from './customers.types';
 
-// The organizations, master-detail: the list on the left (search, commercial status, MRR per row),
+// The organizations, master-detail: the list on the left (search, commercial status, order, CSV
+// export, MRR per row),
 // the open organization on the right. The list stays mounted while organizations open, so its
 // search, filter and loaded pages hold. On a phone, one side at a time.
 export function OrganizationsPage() {
@@ -64,9 +73,20 @@ function OrganizationList() {
   const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<CommerceFilter>('ALL');
+  const [sort, setSort] = useState<OrganizationSort>('created');
+  const [chosenCurrency, setChosenCurrency] = useState('');
   const q = useDebouncedValue(search.trim());
-  const query = useOrganizations(q, filter);
+  // The money orders rank one currency at a time: the instance's, as its analytics give them.
+  const currencies = useAnalytics('30d').data?.currencies;
+  const currency = chosenCurrency || currencies?.[0] || '';
+  const list: OrganizationListQuery = useMemo(
+    () => ({ q, filter, sort, currency }),
+    [q, filter, sort, currency],
+  );
+  const query = useOrganizations(list);
+  const exporter = useOrganizationsExport();
   const rows = query.data?.pages.flatMap((page) => page.items);
+  const byMoney = sort !== 'created';
   const invalidSearch = query.error instanceof ApiError && query.error.status === 400;
 
   return (
@@ -96,6 +116,46 @@ function OrganizationList() {
           value={filter}
           onValueChange={setFilter}
         />
+        <div className="flex items-center gap-2">
+          <NativeSelect
+            className="min-w-0 flex-1"
+            aria-label={t('customers.organizations.sort.label')}
+            value={sort}
+            onChange={(event) => setSort(event.target.value as OrganizationSort)}
+          >
+            {ORGANIZATION_SORTS.map((one) => (
+              <NativeSelectOption key={one} value={one} disabled={one !== 'created' && !currency}>
+                {t(`customers.organizations.sort.${one}`)}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          {byMoney && currencies && currencies.length > 1 && (
+            <NativeSelect
+              className="w-24 flex-none"
+              aria-label={t('customers.organizations.sort.currency')}
+              value={currency}
+              onChange={(event) => setChosenCurrency(event.target.value)}
+            >
+              {currencies.map((one) => (
+                <NativeSelectOption key={one} value={one}>
+                  {one}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t('customers.organizations.export')}
+            title={t('customers.organizations.export')}
+            disabled={exporter.isPending}
+            aria-busy={exporter.isPending || undefined}
+            onClick={() => exporter.mutate(list)}
+          >
+            <Download aria-hidden="true" />
+          </Button>
+        </div>
+        {exporter.isError && exporter.variables === list && <ErrorAlert error={exporter.error} />}
       </div>
 
       {query.isError && !rows ? (
@@ -128,7 +188,9 @@ function OrganizationList() {
           {query.isFetchNextPageError && <ErrorAlert error={query.error} />}
           <div className="flex items-center justify-between gap-3 px-2">
             <p className="text-xs text-foreground-secondary">
-              {t('customerOrganizations.newestFirst')}
+              {byMoney
+                ? t(`customers.organizations.sort.${sort}Lead`, { currency })
+                : t('customerOrganizations.newestFirst')}
             </p>
             <LoadMore
               hasMore={query.hasNextPage}

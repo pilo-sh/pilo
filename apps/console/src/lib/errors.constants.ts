@@ -38,6 +38,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   DISCOUNT_NOT_FOUND: 'errors.discountNotFound',
   DISCOUNT_ARCHIVED: 'errors.discountArchived',
   SALES_EXPORT_TOO_LARGE: 'errors.salesExportTooLarge',
+  ORGANIZATION_EXPORT_TOO_LARGE: 'errors.organizationExportTooLarge',
   PROMOTION_CODE_NOT_FOUND: 'errors.promotionCodeNotFound',
   PROMOTION_CODE_ARCHIVED: 'errors.promotionCodeArchived',
   PROMOTION_CODE_TAKEN: 'errors.promotionCodeTaken',

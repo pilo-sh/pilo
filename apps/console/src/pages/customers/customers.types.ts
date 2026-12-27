@@ -56,6 +56,19 @@ export type CommerceStatus = 'SUBSCRIBED' | 'AT_RISK' | 'FREE';
 // The list's status chips: every organization, or one commercial status.
 export type CommerceFilter = 'ALL' | CommerceStatus;
 
+// The organizations list's order (#532): newest first, or the highest amounts in one currency (MRR
+// now, or revenue collected since the start), one page of them.
+export type OrganizationSort = 'created' | 'mrr' | 'revenue';
+
+// What the organizations list shows, and what its CSV export holds.
+export interface OrganizationListQuery {
+  q: string;
+  filter: CommerceFilter;
+  sort: OrganizationSort;
+  // Required by the money sorts; ignored by the newest-first order.
+  currency: string;
+}
+
 // An amount per currency, in its minor unit.
 export interface MoneyAmount {
   currency: string;
