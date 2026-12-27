@@ -21,8 +21,12 @@ export const GROWTH_QUERY_KEYS = {
 export const CONTACT_MESSAGES_PAGE_SIZE = 50;
 export const EARLY_ACCESS_PAGE_SIZE = 50;
 
-export const EARLY_ACCESS_STATUSES = ['pending', 'invited'] as const;
-export const EARLY_ACCESS_TONES = { pending: 'warning', invited: 'success' } as const;
+export const EARLY_ACCESS_STATUSES = ['pending', 'invited', 'declined'] as const;
+export const EARLY_ACCESS_TONES = {
+  pending: 'warning',
+  invited: 'success',
+  declined: 'neutral',
+} as const;
 
 // A whitelist code: a capital first, then capitals, digits and _; up to 50.
 export const GROWTH_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,49}$/;

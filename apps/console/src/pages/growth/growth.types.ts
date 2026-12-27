@@ -75,12 +75,14 @@ export interface EarlyAccessRequest {
   idea: string | null;
   blocker: string | null;
   invitedAt: string | null;
+  // When an admin declined it (#522); inviting it later clears it.
+  declinedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 // pending until an admin invites the address.
-export type EarlyAccessStatus = 'pending' | 'invited';
+export type EarlyAccessStatus = 'pending' | 'invited' | 'declined';
 
 export interface EarlyAccessFilter {
   status: EarlyAccessStatus | '';
