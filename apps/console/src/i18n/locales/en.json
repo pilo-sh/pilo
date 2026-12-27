@@ -83,7 +83,8 @@
       "profile": "Profile",
       "security": "Security",
       "adminKeys": "Admin keys",
-      "auditLog": "Audit log"
+      "auditLog": "Audit log",
+      "notifications": "Notifications"
     }
   },
   "overview": {
@@ -561,7 +562,8 @@
       "organizations": "Organizations",
       "projects": "Projects",
       "earlyAccess": "Early access",
-      "contact": "Contact"
+      "contact": "Contact",
+      "sales": "Sales (to you)"
     },
     "types": {
       "email_verification_code": {
@@ -639,6 +641,30 @@
       "early_access_invitation": {
         "name": "Early access invitation",
         "lead": "To someone on the waitlist, when an admin invites them."
+      },
+      "operator_subscription_started": {
+        "name": "New subscription",
+        "lead": "To you, when a customer subscribes (your notifications)."
+      },
+      "operator_subscription_renewed": {
+        "name": "Subscription renewed",
+        "lead": "To you, when a subscription is paid for a new period."
+      },
+      "operator_subscription_canceled": {
+        "name": "Subscription canceled",
+        "lead": "To you, when a subscription is canceled, with its reason."
+      },
+      "operator_subscription_past_due": {
+        "name": "Payment failed",
+        "lead": "To you, when a renewal payment fails."
+      },
+      "operator_purchase_completed": {
+        "name": "Purchase completed",
+        "lead": "To you, when a one-time purchase is paid."
+      },
+      "operator_purchase_refunded": {
+        "name": "Purchase refunded",
+        "lead": "To you, when a purchase is refunded."
       }
     },
     "customized": "Customized",
@@ -2798,6 +2824,40 @@
       "older": "Older events",
       "empty": "No usage events yet",
       "emptyHint": "Events the application reports for this customer appear here."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "lead": "The sales emails you get at your own address. Each admin chooses their own.",
+    "card": "Sales emails",
+    "cardLead": "One email each time this happens in your app. All are off until you turn them on.",
+    "noSmtp": "No email server is set: nothing will be sent until one is.",
+    "setUpEmails": "Set up emails",
+    "events": {
+      "subscription_started": {
+        "label": "New subscription",
+        "lead": "A customer subscribes to a plan."
+      },
+      "subscription_renewed": {
+        "label": "Renewal",
+        "lead": "A subscription is paid for a new period."
+      },
+      "subscription_canceled": {
+        "label": "Cancellation",
+        "lead": "A subscription is canceled, with the reason when the customer gave one."
+      },
+      "subscription_past_due": {
+        "label": "Failed payment",
+        "lead": "A renewal payment fails and the subscription becomes past due."
+      },
+      "purchase_completed": {
+        "label": "Purchase",
+        "lead": "A one-time purchase is paid."
+      },
+      "purchase_refunded": {
+        "label": "Refund",
+        "lead": "A purchase is refunded."
+      }
     }
   }
 }

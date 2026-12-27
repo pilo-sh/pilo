@@ -85,6 +85,17 @@ export const EMAIL_TEMPLATE_GROUPS: readonly EmailTemplateGroup[] = [
   },
   { id: 'earlyAccess', types: ['early_access_invitation'] },
   { id: 'contact', types: ['contact_message_received'] },
+  {
+    id: 'sales',
+    types: [
+      'operator_subscription_started',
+      'operator_subscription_renewed',
+      'operator_subscription_canceled',
+      'operator_subscription_past_due',
+      'operator_purchase_completed',
+      'operator_purchase_refunded',
+    ],
+  },
 ];
 
 export const EMAIL_TEMPLATE_VIEWS: readonly EmailTemplateView[] = ['html', 'text', 'preview'];
@@ -109,6 +120,12 @@ export const EMAIL_SAMPLE_VALUES: Readonly<Record<string, string>> = {
   invitationUrl: 'https://example.com/invitation',
   reviewUrl: 'https://example.com/review',
   signUpUrl: 'https://example.com/sign-up',
+  productName: 'Pro',
+  amount: '€29.00',
+  eventType: 'subscription.started',
+  occurredAt: '2026-12-27 10:30 UTC',
+  cancellationReason: 'Too expensive',
+  cancellationComment: 'We will come back next quarter.',
 };
 
 // A `{{variable}}` placeholder, as the API reads them (TEMPLATE_VARIABLE_PATTERN).

@@ -11,12 +11,14 @@ export const SELF_HOSTED: SelfHostedMode = { kind: 'self-hosted' };
 // self-hosted mode only: in cloud mode these pages are no route, no menu names them, and nobody
 // holds these abilities. The API refuses the same there, whatever the console shows.
 
-// The first run, managing admins from the console, and one's own password.
+// The first run, managing admins from the console, one's own password, and the sales emails one
+// gets (an admin the operator manages has no verified email to send them to, #544).
 export const INSTANCE_LEVEL_ROUTES: readonly RouteName[] = [
   'setup',
   'adminNew',
   'admin',
   'accountPassword',
+  'accountNotifications',
 ];
 
 // Who administers an application is decided on the operator's platform, never here.

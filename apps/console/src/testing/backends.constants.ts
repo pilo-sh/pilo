@@ -6,6 +6,7 @@ export const INSTANCE_LEVEL_ROUTES: readonly RegExp[] = [
   /^(GET|POST) \/v1\/admin\/setup$/,
   /^POST \/v1\/admin\/session$/,
   /^PUT \/v1\/admin\/session\/password$/,
+  /^(GET|PUT) \/v1\/admin\/me\/notifications$/,
   /^POST \/v1\/admin\/admins$/,
   /^(PATCH|DELETE) \/v1\/admin\/admins\/[^/]+$/,
   /^PUT \/v1\/admin\/webhooks\/settings$/,

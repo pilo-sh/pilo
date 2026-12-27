@@ -3,6 +3,10 @@ import { lazyPage } from '@/app/lazy';
 import { ROUTES } from '@/app/routes.constants';
 
 const PasswordPage = lazyPage(() => import('./account/PasswordPage'), 'PasswordPage');
+const NotificationsPage = lazyPage(
+  () => import('./account/NotificationsPage'),
+  'NotificationsPage',
+);
 const AccountPage = lazyPage(() => import('@/pages/cloud/account/AccountPage'), 'AccountPage');
 const SecurityPage = lazyPage(() => import('@/pages/cloud/account/SecurityPage'), 'SecurityPage');
 const ApplicationSettingsPage = lazyPage(
@@ -95,4 +99,5 @@ export const settingsRoutes: RouteObject[] = [
   { path: ROUTES.accountSecurity, element: <SecurityPage /> },
   { path: ROUTES.applicationSettings, element: <ApplicationSettingsPage /> },
   { path: ROUTES.accountPassword, element: <PasswordPage /> },
+  { path: ROUTES.accountNotifications, element: <NotificationsPage /> },
 ];
