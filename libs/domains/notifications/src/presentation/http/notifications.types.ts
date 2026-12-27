@@ -4,7 +4,9 @@ import type {
   emailTemplateBodySchema,
   emailTemplateListResponseSchema,
   emailTemplateResponseSchema,
+  operatorNotificationsResponseSchema,
   sendTestEmailSchema,
+  updateOperatorNotificationsSchema,
   updateEmailSettingsSchema,
 } from './notifications.schemas.js';
 
@@ -14,3 +16,9 @@ export type SendTestEmailBody = z.output<typeof sendTestEmailSchema>;
 export type EmailTemplateBody = z.output<typeof emailTemplateBodySchema>;
 export type EmailTemplateResponse = z.infer<typeof emailTemplateResponseSchema>;
 export type EmailTemplateListResponse = z.infer<typeof emailTemplateListResponseSchema>;
+export type OperatorNotificationsResponse = z.infer<typeof operatorNotificationsResponseSchema>;
+export type UpdateOperatorNotificationsBody = z.output<typeof updateOperatorNotificationsSchema>;
+// The Express response, as far as the instance guard leaves the signed-in admin in it.
+export interface AdminResponse {
+  locals: Record<string, unknown>;
+}

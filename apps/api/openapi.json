@@ -23233,7 +23233,13 @@
                               "project_access_request_received",
                               "project_access_request_accepted",
                               "project_access_request_refused",
-                              "early_access_invitation"
+                              "early_access_invitation",
+                              "operator_subscription_started",
+                              "operator_subscription_renewed",
+                              "operator_subscription_canceled",
+                              "operator_subscription_past_due",
+                              "operator_purchase_completed",
+                              "operator_purchase_refunded"
                             ]
                           },
                           "locale": {
@@ -23436,7 +23442,13 @@
                         "project_access_request_received",
                         "project_access_request_accepted",
                         "project_access_request_refused",
-                        "early_access_invitation"
+                        "early_access_invitation",
+                        "operator_subscription_started",
+                        "operator_subscription_renewed",
+                        "operator_subscription_canceled",
+                        "operator_subscription_past_due",
+                        "operator_purchase_completed",
+                        "operator_purchase_refunded"
                       ]
                     },
                     "locale": {
@@ -23703,7 +23715,13 @@
                         "project_access_request_received",
                         "project_access_request_accepted",
                         "project_access_request_refused",
-                        "early_access_invitation"
+                        "early_access_invitation",
+                        "operator_subscription_started",
+                        "operator_subscription_renewed",
+                        "operator_subscription_canceled",
+                        "operator_subscription_past_due",
+                        "operator_purchase_completed",
+                        "operator_purchase_refunded"
                       ]
                     },
                     "locale": {
@@ -24073,6 +24091,373 @@
         "summary": "Remove an override: the built-in template applies again",
         "tags": [
           "Admin · Email"
+        ]
+      }
+    },
+    "/v1/admin/me/notifications": {
+      "get": {
+        "description": "In this application. All off until you turn some on.",
+        "operationId": "OperatorNotificationsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "object",
+                      "properties": {
+                        "subscription.started": {
+                          "type": "boolean"
+                        },
+                        "subscription.renewed": {
+                          "type": "boolean"
+                        },
+                        "subscription.canceled": {
+                          "type": "boolean"
+                        },
+                        "subscription.past_due": {
+                          "type": "boolean"
+                        },
+                        "purchase.completed": {
+                          "type": "boolean"
+                        },
+                        "purchase.refunded": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "subscription.started",
+                        "subscription.renewed",
+                        "subscription.canceled",
+                        "subscription.past_due",
+                        "purchase.completed",
+                        "purchase.refunded"
+                      ],
+                      "additionalProperties": false,
+                      "description": "One boolean per sales event, named as its webhook event: true sends an email to the signed-in admin when it happens in the application."
+                    }
+                  },
+                  "required": [
+                    "events"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.\n\nThe admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-session": [
+              "admin.billing.read"
+            ]
+          }
+        ],
+        "summary": "The sales events you are told about by email",
+        "tags": [
+          "Admin · Billing"
+        ]
+      },
+      "put": {
+        "description": "In this application, at the email address of your admin account. The events left out keep their value. Nothing is sent while the application has no email settings, nor to an admin the cloud operator manages.",
+        "operationId": "OperatorNotificationsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "events": {
+                    "type": "object",
+                    "properties": {
+                      "subscription.started": {
+                        "type": "boolean"
+                      },
+                      "subscription.renewed": {
+                        "type": "boolean"
+                      },
+                      "subscription.canceled": {
+                        "type": "boolean"
+                      },
+                      "subscription.past_due": {
+                        "type": "boolean"
+                      },
+                      "purchase.completed": {
+                        "type": "boolean"
+                      },
+                      "purchase.refunded": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "One boolean per sales event, named as its webhook event: true sends an email to the signed-in admin when it happens in the application. Those left out keep their value."
+                  }
+                },
+                "required": [
+                  "events"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "object",
+                      "properties": {
+                        "subscription.started": {
+                          "type": "boolean"
+                        },
+                        "subscription.renewed": {
+                          "type": "boolean"
+                        },
+                        "subscription.canceled": {
+                          "type": "boolean"
+                        },
+                        "subscription.past_due": {
+                          "type": "boolean"
+                        },
+                        "purchase.completed": {
+                          "type": "boolean"
+                        },
+                        "purchase.refunded": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "subscription.started",
+                        "subscription.renewed",
+                        "subscription.canceled",
+                        "subscription.past_due",
+                        "purchase.completed",
+                        "purchase.refunded"
+                      ],
+                      "additionalProperties": false,
+                      "description": "One boolean per sales event, named as its webhook event: true sends an email to the signed-in admin when it happens in the application."
+                    }
+                  },
+                  "required": [
+                    "events"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error.\n\nThe admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-session": [
+              "admin.billing.read"
+            ]
+          }
+        ],
+        "summary": "Choose the sales events you are told about by email",
+        "tags": [
+          "Admin · Billing"
         ]
       }
     },

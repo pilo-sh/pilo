@@ -8,14 +8,17 @@ import {
   EMAIL_SETTINGS_REPOSITORY,
   EMAIL_TEMPLATE_REPOSITORY,
   EMAIL_TRANSPORT,
+  OPERATOR_NOTIFICATION_PREFERENCES,
   SMTP_DESTINATIONS,
 } from './application/notifications.constants.js';
 import type {
   EmailSettingsRepository,
   EmailTemplateRepository,
   EmailTransport,
+  OperatorNotificationPreferencesRepository,
   SmtpDestinations,
 } from './application/notifications.types.js';
+import { OperatorNotifications } from './application/operator-notifications.js';
 import { PutEmailTemplate } from './application/put-email-template.js';
 import { QueueEmail } from './application/queue-email.js';
 import { ResetEmailTemplate } from './application/reset-email-template.js';
@@ -23,11 +26,12 @@ import { SendTestEmail } from './application/send-test-email.js';
 import { UpdateEmailSettings } from './application/update-email-settings.js';
 import { notificationsInfrastructureProviders } from './notifications.providers.js';
 import { EmailAdminController } from './presentation/http/email-admin.controller.js';
+import { OperatorNotificationsController } from './presentation/http/operator-notifications.controller.js';
 
 // API side: admin configuration and QueueEmail, the entry point other domains use (through
 // ports wired in apps/api) to send emails.
 @Module({
-  controllers: [EmailAdminController],
+  controllers: [EmailAdminController, OperatorNotificationsController],
   providers: [
     ...notificationsInfrastructureProviders(),
     {
@@ -72,6 +76,12 @@ import { EmailAdminController } from './presentation/http/email-admin.controller
       provide: ResetEmailTemplate,
       useFactory: (templates: EmailTemplateRepository) => new ResetEmailTemplate(templates),
       inject: [EMAIL_TEMPLATE_REPOSITORY],
+    },
+    {
+      provide: OperatorNotifications,
+      useFactory: (preferences: OperatorNotificationPreferencesRepository) =>
+        new OperatorNotifications(preferences),
+      inject: [OPERATOR_NOTIFICATION_PREFERENCES],
     },
     {
       provide: QueueEmail,

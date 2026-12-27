@@ -230,4 +230,76 @@ export const DEFAULT_EMAIL_TEMPLATES: Record<EmailType, Record<string, EmailTemp
       html: '<p>Bonjour,</p><p>Vous avez demandé un accès anticipé : il est ouvert. Créez votre compte avec cette adresse email.</p><p><a href="{{signUpUrl}}">Créer mon compte</a></p>',
     },
   },
+  operator_subscription_started: {
+    en: {
+      subject: 'New subscription: {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} subscribed to {{productName}}.\n\nAmount: {{amount}}\nEvent: {{eventType}}\nAt: {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> subscribed to <strong>{{productName}}</strong>.</p><p><strong>Amount:</strong> {{amount}}<br><strong>Event:</strong> {{eventType}}<br><strong>At:</strong> {{occurredAt}}</p>',
+    },
+    fr: {
+      subject: 'Nouvel abonnement : {{organizationName}}, {{productName}}',
+      text: "{{organizationName}} s'est abonné à {{productName}}.\n\nMontant : {{amount}}\nÉvénement : {{eventType}}\nDate : {{occurredAt}}\n",
+      html: "<p><strong>{{organizationName}}</strong> s'est abonné à <strong>{{productName}}</strong>.</p><p><strong>Montant :</strong> {{amount}}<br><strong>Événement :</strong> {{eventType}}<br><strong>Date :</strong> {{occurredAt}}</p>",
+    },
+  },
+  operator_subscription_renewed: {
+    en: {
+      subject: 'Subscription renewed: {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} renewed {{productName}}.\n\nAmount: {{amount}}\nEvent: {{eventType}}\nAt: {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> renewed <strong>{{productName}}</strong>.</p><p><strong>Amount:</strong> {{amount}}<br><strong>Event:</strong> {{eventType}}<br><strong>At:</strong> {{occurredAt}}</p>',
+    },
+    fr: {
+      subject: 'Abonnement renouvelé : {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} a renouvelé {{productName}}.\n\nMontant : {{amount}}\nÉvénement : {{eventType}}\nDate : {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> a renouvelé <strong>{{productName}}</strong>.</p><p><strong>Montant :</strong> {{amount}}<br><strong>Événement :</strong> {{eventType}}<br><strong>Date :</strong> {{occurredAt}}</p>',
+    },
+  },
+  operator_subscription_canceled: {
+    en: {
+      subject: 'Subscription canceled: {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} canceled {{productName}}.\n\nAmount: {{amount}}\nReason: {{cancellationReason}}\nComment: {{cancellationComment}}\nEvent: {{eventType}}\nAt: {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> canceled <strong>{{productName}}</strong>.</p><p><strong>Amount:</strong> {{amount}}<br><strong>Reason:</strong> {{cancellationReason}}<br><strong>Comment:</strong> {{cancellationComment}}<br><strong>Event:</strong> {{eventType}}<br><strong>At:</strong> {{occurredAt}}</p>',
+    },
+    fr: {
+      subject: 'Abonnement résilié : {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} a résilié {{productName}}.\n\nMontant : {{amount}}\nRaison : {{cancellationReason}}\nCommentaire : {{cancellationComment}}\nÉvénement : {{eventType}}\nDate : {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> a résilié <strong>{{productName}}</strong>.</p><p><strong>Montant :</strong> {{amount}}<br><strong>Raison :</strong> {{cancellationReason}}<br><strong>Commentaire :</strong> {{cancellationComment}}<br><strong>Événement :</strong> {{eventType}}<br><strong>Date :</strong> {{occurredAt}}</p>',
+    },
+  },
+  operator_subscription_past_due: {
+    en: {
+      subject: 'Payment failed: {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} failed to pay for {{productName}}.\n\nAmount: {{amount}}\nEvent: {{eventType}}\nAt: {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> failed to pay for <strong>{{productName}}</strong>.</p><p><strong>Amount:</strong> {{amount}}<br><strong>Event:</strong> {{eventType}}<br><strong>At:</strong> {{occurredAt}}</p>',
+    },
+    fr: {
+      subject: 'Paiement échoué : {{organizationName}}, {{productName}}',
+      text: "{{organizationName}} n'a pas pu payer {{productName}}.\n\nMontant : {{amount}}\nÉvénement : {{eventType}}\nDate : {{occurredAt}}\n",
+      html: "<p><strong>{{organizationName}}</strong> n'a pas pu payer <strong>{{productName}}</strong>.</p><p><strong>Montant :</strong> {{amount}}<br><strong>Événement :</strong> {{eventType}}<br><strong>Date :</strong> {{occurredAt}}</p>",
+    },
+  },
+  operator_purchase_completed: {
+    en: {
+      subject: 'New purchase: {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} bought {{productName}}.\n\nAmount: {{amount}}\nEvent: {{eventType}}\nAt: {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> bought <strong>{{productName}}</strong>.</p><p><strong>Amount:</strong> {{amount}}<br><strong>Event:</strong> {{eventType}}<br><strong>At:</strong> {{occurredAt}}</p>',
+    },
+    fr: {
+      subject: 'Nouvel achat : {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} a acheté {{productName}}.\n\nMontant : {{amount}}\nÉvénement : {{eventType}}\nDate : {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> a acheté <strong>{{productName}}</strong>.</p><p><strong>Montant :</strong> {{amount}}<br><strong>Événement :</strong> {{eventType}}<br><strong>Date :</strong> {{occurredAt}}</p>',
+    },
+  },
+  operator_purchase_refunded: {
+    en: {
+      subject: 'Purchase refunded: {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} was refunded for {{productName}}.\n\nAmount: {{amount}}\nEvent: {{eventType}}\nAt: {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> was refunded for <strong>{{productName}}</strong>.</p><p><strong>Amount:</strong> {{amount}}<br><strong>Event:</strong> {{eventType}}<br><strong>At:</strong> {{occurredAt}}</p>',
+    },
+    fr: {
+      subject: 'Achat remboursé : {{organizationName}}, {{productName}}',
+      text: '{{organizationName}} a été remboursé pour {{productName}}.\n\nMontant : {{amount}}\nÉvénement : {{eventType}}\nDate : {{occurredAt}}\n',
+      html: '<p><strong>{{organizationName}}</strong> a été remboursé pour <strong>{{productName}}</strong>.</p><p><strong>Montant :</strong> {{amount}}<br><strong>Événement :</strong> {{eventType}}<br><strong>Date :</strong> {{occurredAt}}</p>',
+    },
+  },
 };

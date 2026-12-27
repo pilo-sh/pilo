@@ -6,6 +6,7 @@ import {
   FROM_NAME_MAX_LENGTH,
   HTML_BODY_MAX_LENGTH,
   LOCALE_PATTERN,
+  OPERATOR_NOTIFICATION_EVENTS,
   SMTP_PASSWORD_MAX_LENGTH,
   SMTP_PORT_MAX,
   SMTP_PORT_MIN,
@@ -74,6 +75,30 @@ export const emailTemplateListResponseSchema = z.object({
   items: z.array(emailTemplateResponseSchema),
 });
 
+// The sales events the signed-in admin is told about by email (#544).
+const operatorEventsDescription =
+  'One boolean per sales event, named as its webhook event: true sends an email to the signed-in admin when it happens in the application.';
+
+export const operatorNotificationsResponseSchema = z.object({
+  events: z
+    .object(
+      Object.fromEntries(
+        OPERATOR_NOTIFICATION_EVENTS.map((event) => [event, z.boolean()]),
+      ) as Record<(typeof OPERATOR_NOTIFICATION_EVENTS)[number], z.ZodBoolean>,
+    )
+    .meta({ description: operatorEventsDescription }),
+});
+
+export const updateOperatorNotificationsSchema = z.strictObject({
+  events: z
+    .strictObject(
+      Object.fromEntries(
+        OPERATOR_NOTIFICATION_EVENTS.map((event) => [event, z.boolean().optional()]),
+      ) as Record<(typeof OPERATOR_NOTIFICATION_EVENTS)[number], z.ZodOptional<z.ZodBoolean>>,
+    )
+    .meta({ description: `${operatorEventsDescription} Those left out keep their value.` }),
+});
+
 export const UPDATE_EMAIL_SETTINGS_OPENAPI = toOpenApiSchema(updateEmailSettingsSchema, 'input');
 export const EMAIL_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(emailSettingsResponseSchema);
 export const SEND_TEST_EMAIL_OPENAPI = toOpenApiSchema(sendTestEmailSchema, 'input');
@@ -81,4 +106,11 @@ export const EMAIL_TEMPLATE_BODY_OPENAPI = toOpenApiSchema(emailTemplateBodySche
 export const EMAIL_TEMPLATE_RESPONSE_OPENAPI = toOpenApiSchema(emailTemplateResponseSchema);
 export const EMAIL_TEMPLATE_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   emailTemplateListResponseSchema,
+);
+export const OPERATOR_NOTIFICATIONS_RESPONSE_OPENAPI = toOpenApiSchema(
+  operatorNotificationsResponseSchema,
+);
+export const UPDATE_OPERATOR_NOTIFICATIONS_OPENAPI = toOpenApiSchema(
+  updateOperatorNotificationsSchema,
+  'input',
 );

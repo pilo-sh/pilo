@@ -1,9 +1,12 @@
 import type { EmailSettings } from '../domain/email-settings.js';
 import type { EmailTemplate } from '../domain/email-template.js';
+import type { OperatorNotificationPreferences } from '../domain/operator-notification-preferences.js';
 import type {
   EmailTemplateContent,
   EmailType,
   EmailVariables,
+  OperatorNotificationChoices,
+  OperatorNotificationEvent,
 } from '../domain/notifications.types.js';
 
 // Ports implemented by the infrastructure layer.
@@ -89,4 +92,76 @@ export interface EffectiveEmailTemplate extends EmailTemplateContent {
   // true when the instance overrides the built-in template.
   customized: boolean;
   updatedAt: Date | null;
+}
+
+// Operator notifications (#544).
+
+export interface OperatorNotificationPreferencesRepository {
+  find(adminId: string): Promise<OperatorNotificationPreferences | null>;
+  save(preferences: OperatorNotificationPreferences): Promise<void>;
+  // The admins of the application who turned this event on.
+  subscribersOf(event: OperatorNotificationEvent): Promise<string[]>;
+}
+
+// Where the worker stopped reading the sales events, per application.
+export interface OperatorNotificationCursor {
+  occurredAt: Date;
+  eventId: string;
+}
+
+export interface OperatorNotificationCursorStore {
+  get(): Promise<OperatorNotificationCursor | null>;
+  save(cursor: OperatorNotificationCursor): Promise<void>;
+}
+
+// A sales event of the application, as the webhooks outbox holds it.
+export interface OperatorEvent {
+  id: string;
+  type: string;
+  data: Record<string, unknown>;
+  occurredAt: Date;
+}
+
+// The application's events of these types after a cursor and before `until`, oldest first
+// (webhooks domain, through a bridge).
+export interface OperatorEventFeed {
+  after(input: {
+    cursor: OperatorNotificationCursor;
+    types: readonly string[];
+    until: Date;
+    limit: number;
+  }): Promise<OperatorEvent[]>;
+}
+
+export interface OperatorRecipient {
+  adminId: string;
+  email: string;
+}
+
+// Of these admins, those who still administer the application, with an email of their own
+// (admins domain, through a bridge): a removed admin is never written to.
+export interface OperatorRecipients {
+  of(adminIds: string[]): Promise<OperatorRecipient[]>;
+}
+
+// What an email says about the sale (organizations and catalog, through a bridge); null for
+// what is unknown.
+export interface OperatorEventDescription {
+  organizationName: string | null;
+  productName: string | null;
+  // Minor units, with its currency.
+  amount: { amount: number; currency: string } | null;
+}
+
+export interface OperatorEventDetails {
+  describe(event: OperatorEvent): Promise<OperatorEventDescription>;
+}
+
+export interface OperatorNotificationsView {
+  events: OperatorNotificationChoices;
+}
+
+export interface QueueEmailOptions {
+  // At most one queued email with this key (a sales event told once to an admin).
+  singletonKey?: string;
 }

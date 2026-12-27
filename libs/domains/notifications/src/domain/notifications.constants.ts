@@ -19,7 +19,42 @@ export const EMAIL_TYPES = [
   'project_access_request_accepted',
   'project_access_request_refused',
   'early_access_invitation',
+  'operator_subscription_started',
+  'operator_subscription_renewed',
+  'operator_subscription_canceled',
+  'operator_subscription_past_due',
+  'operator_purchase_completed',
+  'operator_purchase_refunded',
 ] as const;
+
+// What every operator notification may say about the sale (#544).
+export const OPERATOR_EMAIL_VARIABLES = [
+  'organizationName',
+  'productName',
+  'amount',
+  'eventType',
+  'occurredAt',
+] as const;
+
+// The sales events an admin may be told about by email (#544): webhook event types, each with
+// its email. None is sent until the admin turns it on.
+export const OPERATOR_NOTIFICATION_EVENTS = [
+  'subscription.started',
+  'subscription.renewed',
+  'subscription.canceled',
+  'subscription.past_due',
+  'purchase.completed',
+  'purchase.refunded',
+] as const;
+
+export const OPERATOR_NOTIFICATION_EMAIL_TYPES = {
+  'subscription.started': 'operator_subscription_started',
+  'subscription.renewed': 'operator_subscription_renewed',
+  'subscription.canceled': 'operator_subscription_canceled',
+  'subscription.past_due': 'operator_subscription_past_due',
+  'purchase.completed': 'operator_purchase_completed',
+  'purchase.refunded': 'operator_purchase_refunded',
+} as const;
 
 export const EMAIL_TYPE_VARIABLES = {
   contact_message_received: ['name', 'email', 'topic', 'message'],
@@ -70,6 +105,17 @@ export const EMAIL_TYPE_VARIABLES = {
   project_access_request_accepted: ['projectName'],
   project_access_request_refused: ['projectName'],
   early_access_invitation: ['signUpUrl'],
+  // Sales of the application, to the admins who asked for them (#544).
+  operator_subscription_started: OPERATOR_EMAIL_VARIABLES,
+  operator_subscription_renewed: OPERATOR_EMAIL_VARIABLES,
+  operator_subscription_canceled: [
+    ...OPERATOR_EMAIL_VARIABLES,
+    'cancellationReason',
+    'cancellationComment',
+  ],
+  operator_subscription_past_due: OPERATOR_EMAIL_VARIABLES,
+  operator_purchase_completed: OPERATOR_EMAIL_VARIABLES,
+  operator_purchase_refunded: OPERATOR_EMAIL_VARIABLES,
 } as const satisfies Record<(typeof EMAIL_TYPES)[number], readonly string[]>;
 
 // Built-in templates exist in these locales; the instance may override any type and locale.

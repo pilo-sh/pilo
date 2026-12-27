@@ -16,6 +16,11 @@ import { GatedSmtpDestinations } from './gated-smtp-destinations.js';
 import { NodemailerEmailTransport } from './nodemailer-email-transport.js';
 import { PostgresEmailSettingsRepository } from './postgres-email-settings.repository.js';
 import { PostgresEmailTemplateRepository } from './postgres-email-template.repository.js';
+import {
+  PostgresOperatorNotificationCursor,
+  PostgresOperatorNotificationPreferences,
+} from './postgres-operator-notifications.js';
+import { OperatorNotificationPreferences } from '../domain/operator-notification-preferences.js';
 
 const now = new Date('2026-10-01T10:00:00.000Z');
 function template(subject: string) {
@@ -86,6 +91,8 @@ describe('notifications repositories', () => {
   );
   const settings = new PostgresEmailSettingsRepository(db);
   const templates = new PostgresEmailTemplateRepository(db);
+  const preferences = new PostgresOperatorNotificationPreferences(db);
+  const cursor = new PostgresOperatorNotificationCursor(db);
 
   beforeEach(() => truncateAllTables(pool));
   afterAll(() => pool.end());
@@ -117,5 +124,34 @@ describe('notifications repositories', () => {
     expect(await templates.list()).toHaveLength(1);
     await expect(templates.delete('contact_message_received', 'en')).resolves.toBe(true);
     await expect(templates.delete('contact_message_received', 'en')).resolves.toBe(false);
+  });
+
+  it("keeps each admin's sales emails and finds who asked for an event (#544)", async () => {
+    const ada = OperatorNotificationPreferences.none('adm_ada', now);
+    ada.update({ 'subscription.canceled': true }, now);
+    await preferences.save(ada);
+    const bob = OperatorNotificationPreferences.none('adm_bob', now);
+    await preferences.save(bob);
+    bob.update({ 'subscription.canceled': true, 'purchase.completed': true }, now);
+    await preferences.save(bob);
+    expect((await preferences.find('adm_bob'))?.toState().events).toMatchObject({
+      'subscription.canceled': true,
+      'purchase.completed': true,
+      'subscription.started': false,
+    });
+    await expect(preferences.find('adm_nobody')).resolves.toBeNull();
+    await expect(preferences.subscribersOf('subscription.canceled')).resolves.toEqual([
+      'adm_ada',
+      'adm_bob',
+    ]);
+    await expect(preferences.subscribersOf('purchase.completed')).resolves.toEqual(['adm_bob']);
+    await expect(preferences.subscribersOf('purchase.refunded')).resolves.toEqual([]);
+  });
+
+  it('keeps one cursor per application (#544)', async () => {
+    await expect(cursor.get()).resolves.toBeNull();
+    await cursor.save({ occurredAt: now, eventId: '' });
+    await cursor.save({ occurredAt: now, eventId: 'evt_1' });
+    await expect(cursor.get()).resolves.toEqual({ occurredAt: now, eventId: 'evt_1' });
   });
 });
