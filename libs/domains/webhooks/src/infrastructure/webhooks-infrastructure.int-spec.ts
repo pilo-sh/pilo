@@ -6,6 +6,7 @@ import { WebhookEndpoint } from '../domain/webhook-endpoint.js';
 import { PostgresWebhookDeliveryLog } from './postgres-webhook-delivery-log.js';
 import { PostgresWebhookDeliveryStore } from './postgres-webhook-delivery.store.js';
 import { PostgresWebhookEndpointRepository } from './postgres-webhook-endpoint.repository.js';
+import { PostgresWebhookEventFeed } from './postgres-webhook-event-feed.js';
 import { PostgresWebhookOutbox } from './postgres-webhook-outbox.js';
 import { PostgresWebhookSettingsRepository } from './postgres-webhook-settings.repository.js';
 
@@ -320,5 +321,70 @@ describe('PostgresWebhookDeliveryLog', () => {
       { endpoint_id: 'whe_2', status: 'PENDING', attempts: 0 },
       { endpoint_id: 'whe_2', status: 'PENDING', attempts: 0 },
     ]);
+  });
+});
+
+const at = (offset: number) => new Date(now.getTime() + offset * 1000);
+
+describe('PostgresWebhookEventFeed', () => {
+  const { pool, db } = createDatabaseConnection(
+    { url: testDatabaseUrl(), poolMax: 2 },
+    {
+      // Repositories called outside any application, as fixtures are (#324).
+      outsideAnyApplication: DEFAULT_APPLICATION_ID,
+    },
+  );
+  const outbox = new PostgresWebhookOutbox();
+  const feed = new PostgresWebhookEventFeed(db);
+
+  beforeEach(() => truncateAllTables(pool));
+  afterAll(() => pool.end());
+
+  it('feeds another reader the events after a cursor, in order, without marking them (#544)', async () => {
+    const first = await outbox.record(db, {
+      type: 'purchase.completed',
+      data: {},
+      occurredAt: at(1),
+    });
+    await outbox.record(db, { type: 'member.joined', data: {}, occurredAt: at(2) });
+    const third = await outbox.record(db, {
+      type: 'subscription.canceled',
+      data: { organizationId: 'org_a' },
+      occurredAt: at(3),
+    });
+    await outbox.record(db, { type: 'purchase.refunded', data: {}, occurredAt: at(10) });
+    const types = ['purchase.completed', 'subscription.canceled', 'purchase.refunded'];
+    const read = await feed.after({
+      cursor: { occurredAt: at(0), eventId: '' },
+      types,
+      until: at(5),
+      limit: 10,
+    });
+    expect(read.map((event) => event.id)).toEqual([first, third]);
+    expect(read[1]).toEqual({
+      id: third,
+      type: 'subscription.canceled',
+      data: { organizationId: 'org_a' },
+      occurredAt: at(3),
+    });
+    await expect(
+      feed.after({ cursor: { occurredAt: at(1), eventId: first }, types, until: at(5), limit: 10 }),
+    ).resolves.toHaveLength(1);
+    await expect(
+      feed.after({ cursor: { occurredAt: at(0), eventId: '' }, types, until: at(5), limit: 1 }),
+    ).resolves.toHaveLength(1);
+    await expect(
+      feed.after({
+        cursor: { occurredAt: at(0), eventId: '' },
+        types: [],
+        until: at(5),
+        limit: 10,
+      }),
+    ).resolves.toEqual([]);
+    // Still waiting for the endpoints' dispatch.
+    const { rows } = await pool.query(
+      'select count(*)::int as n from webhook_events where dispatched_at is null',
+    );
+    expect(rows[0].n).toBe(4);
   });
 });

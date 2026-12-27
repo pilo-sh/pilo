@@ -2,6 +2,8 @@
 // authenticate console sessions and the one it runs at start, and what the guard needs to read a
 // session and its role's scopes, and the port apps/api provides with the organizations domain.
 export { AdminsModule } from './admins.module.js';
+export { PostgresAdminContacts } from './infrastructure/postgres-admin-contacts.js';
+export type { AdminContact } from './infrastructure/admins.types.js';
 export { AuthenticateAdminKey } from './application/authenticate-admin-key.js';
 export { AuthenticateAdminSession } from './application/authenticate-admin-session.js';
 export { adminKeyScopesFor } from './presentation/http/admin-key-scopes.js';

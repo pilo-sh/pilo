@@ -6,6 +6,21 @@ export const EMAIL_SETTINGS_REPOSITORY = Symbol('EMAIL_SETTINGS_REPOSITORY');
 export const EMAIL_TEMPLATE_REPOSITORY = Symbol('EMAIL_TEMPLATE_REPOSITORY');
 export const EMAIL_TRANSPORT = Symbol('EMAIL_TRANSPORT');
 export const SMTP_DESTINATIONS = Symbol('SMTP_DESTINATIONS');
+// Operator notifications (#544): their stores, and the ports other domains fill through bridges.
+export const OPERATOR_NOTIFICATION_PREFERENCES = Symbol('OPERATOR_NOTIFICATION_PREFERENCES');
+export const OPERATOR_NOTIFICATION_CURSOR = Symbol('OPERATOR_NOTIFICATION_CURSOR');
+export const OPERATOR_EVENT_FEED = Symbol('OPERATOR_EVENT_FEED');
+export const OPERATOR_RECIPIENTS = Symbol('OPERATOR_RECIPIENTS');
+export const OPERATOR_EVENT_DETAILS = Symbol('OPERATOR_EVENT_DETAILS');
+
+// The worker reads the new sales events this often, this many at a time.
+export const OPERATOR_NOTIFICATION_TICK_MS = 30_000;
+export const OPERATOR_NOTIFICATION_BATCH = 100;
+// Events younger than this wait for the next tick: one written by a transaction still open when
+// the worker reads is not passed over.
+export const OPERATOR_NOTIFICATION_SETTLE_MS = 15_000;
+// Shown in an email for what the event does not say.
+export const OPERATOR_EMAIL_MISSING_VALUE = '-';
 
 // Delivery is retried with backoff for about an hour (30 s, 1 min, 2 min… up to 8 attempts),
 // long enough to survive an SMTP outage or settings being fixed by the admin. A job never waits

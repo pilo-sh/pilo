@@ -540,6 +540,57 @@ describe('admin API keys of a self-hosted instance (ADR-024)', () => {
     });
   });
 
+  it("keeps each admin's sales emails, with a console session only (#544)", async () => {
+    const notifications = '/v1/admin/me/notifications';
+    const initial = await self().get(notifications).set(onConsole(owner)).expect(200);
+    expect(initial.body).toEqual({
+      events: {
+        'subscription.started': false,
+        'subscription.renewed': false,
+        'subscription.canceled': false,
+        'subscription.past_due': false,
+        'purchase.completed': false,
+        'purchase.refunded': false,
+      },
+    });
+    const updated = await self()
+      .put(notifications)
+      .set(onConsole(owner))
+      .send({ events: { 'subscription.canceled': true } })
+      .expect(200);
+    expect(updated.body.events).toMatchObject({
+      'subscription.canceled': true,
+      'purchase.completed': false,
+    });
+    await self()
+      .put(notifications)
+      .set(onConsole(owner))
+      .send({ events: { 'member.joined': true } })
+      .expect(400);
+    // A read-only admin reads the sales: theirs are their own.
+    const reader = await addAdmin('notified-reader@example.test', 'read-only');
+    const readers = await self()
+      .put(notifications)
+      .set(onConsole(reader.session))
+      .send({ events: { 'purchase.completed': true } })
+      .expect(200);
+    expect(readers.body.events).toMatchObject({
+      'subscription.canceled': false,
+      'purchase.completed': true,
+    });
+    expect(
+      (await self().get(notifications).set(onConsole(owner)).expect(200)).body.events[
+        'purchase.completed'
+      ],
+    ).toBe(false);
+    // No bearer credential: a key names no admin.
+    const key = (
+      await self().post('/v1/admin/admin-keys').set(onConsole(owner)).send({ name: 'Sales' })
+    ).body.secret as string;
+    expect((await self().get(notifications).set(withKey(key))).status).not.toBe(200);
+    await self().get(notifications).set(onConsole()).expect(401);
+  });
+
   it('is counted with the authentication failures of the calling service', async () => {
     for (let attempt = 0; attempt < 21; attempt += 1) {
       // oxlint-disable-next-line no-await-in-loop

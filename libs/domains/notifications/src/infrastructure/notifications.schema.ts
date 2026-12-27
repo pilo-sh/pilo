@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   integer,
+  jsonb,
   pgPolicy,
   pgTable,
   primaryKey,
@@ -76,6 +77,51 @@ export const emailTemplates = pgTable(
     }),
     // The rows of the current application only (#324).
     pgPolicy('email_templates_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+// The sales events each admin of the application is told about by email (#544). Admins live in
+// another domain: referenced by id, without a foreign key; the worker writes only to those who
+// still administer the application.
+export const operatorNotificationPreferences = pgTable(
+  'operator_notification_preferences',
+  {
+    applicationId: applicationId(),
+    adminId: text('admin_id').notNull(),
+    events: jsonb('events').$type<Record<string, boolean>>().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: NOTIFICATIONS_CONSTRAINTS.operatorPreferencesPrimaryKey,
+      columns: [table.applicationId, table.adminId],
+    }),
+    // The rows of the current application only (#324).
+    pgPolicy('operator_notification_preferences_application', {
+      for: 'all',
+      using: sameApplication(table.applicationId),
+      withCheck: sameApplication(table.applicationId),
+    }),
+  ],
+);
+
+// Where the worker stopped reading the application's sales events (#544): one row per
+// application.
+export const operatorNotificationCursors = pgTable(
+  'operator_notification_cursors',
+  {
+    applicationId: applicationId().primaryKey(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+    eventId: text('event_id').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    // The rows of the current application only (#324).
+    pgPolicy('operator_notification_cursors_application', {
       for: 'all',
       using: sameApplication(table.applicationId),
       withCheck: sameApplication(table.applicationId),

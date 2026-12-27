@@ -1639,6 +1639,8 @@ const fillEveryTable = async (applicationId: string, tag: string) => {
   await of('early_access_settings');
   await of('email_settings');
   await of('email_templates');
+  await of('operator_notification_preferences', { admin_id: id('adm') });
+  await of('operator_notification_cursors');
 
   await of('app_collections', { key: 'notes', owner: 'organization', policy: 'service' });
   await of('app_records', { id: id('rec'), collection: 'notes', organization_id: alone });

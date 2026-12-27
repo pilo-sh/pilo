@@ -537,6 +537,23 @@ Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks
 - **Delivery log** (admin, kept 30 days): `GET /v1/admin/webhooks/endpoints/{id}/deliveries` lists an endpoint's deliveries, newest first (`status`, `cursor`, `limit`), each with its latest attempt (none for a delivery that failed because its endpoint was turned off first); `GET /v1/admin/webhooks/deliveries/{id}` adds the body sent and every attempt (time, HTTP status or error class, duration; never the response body).
 - **Resend**: `POST /v1/admin/webhooks/deliveries/{id}/resend` sends one delivery again once it has succeeded or failed (`409 WEBHOOK_DELIVERY_PENDING` while it is being tried); `POST /v1/admin/webhooks/endpoints/{id}/resend-failed` with `{ "from", "to" }` sends again the endpoint's failed deliveries created in that period. Both need the endpoint on (`409 WEBHOOK_ENDPOINT_DISABLED`), keep the event id (`webhook-id`) and restart the retry schedule.
 
+## Admins' sales emails
+
+Each admin can choose which sales events they get an email about, in each application they administer (#544). These emails replace nothing: the webhooks above stay the way an application's backend learns about sales.
+
+- **Route**: `GET /v1/admin/me/notifications` and `PUT /v1/admin/me/notifications`.
+  - Both need a console session; no bearer credential opens them. Every role may use them.
+  - The body and the answer are `{ "events": { "<type>": true|false } }`. A `PUT` changes only the types it gives.
+  - The types are webhook event types: `subscription.started`, `subscription.renewed`, `subscription.canceled`, `subscription.past_due`, `purchase.completed` and `purchase.refunded`.
+  - Every type is off until the admin turns it on. Any other type answers 400.
+- **Sending**:
+  - **How**: the worker reads the application's outbox about every 30 seconds. It queues one email per admin who chose the event's type, to the email address of their admin account. The first run starts from that moment, so no email is sent about past events.
+  - **Templates**: one per event type, `operator_subscription_started` … `operator_purchase_refunded`. They can be edited like the other email templates. Their variables are `organizationName`, `productName`, `amount`, `eventType` and `occurredAt`, plus `cancellationReason` and `cancellationComment` for a cancellation. A value the event does not give is `-`.
+- **Not sent**:
+  - while the application has no email settings: those events are skipped, not kept;
+  - to an admin who no longer administers the application;
+  - to an admin the cloud operator manages, whose email address is only a copy shown in the console.
+
 ## Deprecation
 
 Deprecated endpoints or fields must be explicitly documented and given a migration path before removal when consumers depend on them.

@@ -1,6 +1,7 @@
 export const NOTIFICATIONS_CONSTRAINTS = {
   singleSettingsRowCheck: 'email_settings_single_row_check',
   templatesPrimaryKey: 'email_templates_pkey',
+  operatorPreferencesPrimaryKey: 'operator_notification_preferences_pkey',
 } as const;
 
 // The instance's email settings live in one row with this id.

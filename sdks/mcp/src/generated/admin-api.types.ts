@@ -5811,7 +5811,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            type: "contact_message_received" | "email_verification_code" | "password_reset" | "password_changed" | "sign_in_method_linked" | "sign_in_method_unlinked" | "email_change_code" | "email_changed" | "two_factor_enabled" | "two_factor_disabled" | "organization_invitation" | "access_request_received" | "access_request_accepted" | "access_request_refused" | "project_invitation" | "project_access_request_received" | "project_access_request_accepted" | "project_access_request_refused" | "early_access_invitation";
+                            type: "contact_message_received" | "email_verification_code" | "password_reset" | "password_changed" | "sign_in_method_linked" | "sign_in_method_unlinked" | "email_change_code" | "email_changed" | "two_factor_enabled" | "two_factor_disabled" | "organization_invitation" | "access_request_received" | "access_request_accepted" | "access_request_refused" | "project_invitation" | "project_access_request_received" | "project_access_request_accepted" | "project_access_request_refused" | "early_access_invitation" | "operator_subscription_started" | "operator_subscription_renewed" | "operator_subscription_canceled" | "operator_subscription_past_due" | "operator_purchase_completed" | "operator_purchase_refunded";
                             locale: string;
                             subject: string;
                             text: string;
@@ -5882,7 +5882,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        type: "contact_message_received" | "email_verification_code" | "password_reset" | "password_changed" | "sign_in_method_linked" | "sign_in_method_unlinked" | "email_change_code" | "email_changed" | "two_factor_enabled" | "two_factor_disabled" | "organization_invitation" | "access_request_received" | "access_request_accepted" | "access_request_refused" | "project_invitation" | "project_access_request_received" | "project_access_request_accepted" | "project_access_request_refused" | "early_access_invitation";
+                        type: "contact_message_received" | "email_verification_code" | "password_reset" | "password_changed" | "sign_in_method_linked" | "sign_in_method_unlinked" | "email_change_code" | "email_changed" | "two_factor_enabled" | "two_factor_disabled" | "organization_invitation" | "access_request_received" | "access_request_accepted" | "access_request_refused" | "project_invitation" | "project_access_request_received" | "project_access_request_accepted" | "project_access_request_refused" | "early_access_invitation" | "operator_subscription_started" | "operator_subscription_renewed" | "operator_subscription_canceled" | "operator_subscription_past_due" | "operator_purchase_completed" | "operator_purchase_refunded";
                         locale: string;
                         subject: string;
                         text: string;
@@ -5979,7 +5979,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        type: "contact_message_received" | "email_verification_code" | "password_reset" | "password_changed" | "sign_in_method_linked" | "sign_in_method_unlinked" | "email_change_code" | "email_changed" | "two_factor_enabled" | "two_factor_disabled" | "organization_invitation" | "access_request_received" | "access_request_accepted" | "access_request_refused" | "project_invitation" | "project_access_request_received" | "project_access_request_accepted" | "project_access_request_refused" | "early_access_invitation";
+                        type: "contact_message_received" | "email_verification_code" | "password_reset" | "password_changed" | "sign_in_method_linked" | "sign_in_method_unlinked" | "email_change_code" | "email_changed" | "two_factor_enabled" | "two_factor_disabled" | "organization_invitation" | "access_request_received" | "access_request_accepted" | "access_request_refused" | "project_invitation" | "project_access_request_received" | "project_access_request_accepted" | "project_access_request_refused" | "early_access_invitation" | "operator_subscription_started" | "operator_subscription_renewed" | "operator_subscription_canceled" | "operator_subscription_past_due" | "operator_purchase_completed" | "operator_purchase_refunded";
                         locale: string;
                         subject: string;
                         text: string;

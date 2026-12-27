@@ -114,6 +114,8 @@ const SESSION_ONLY_ROUTES = [
   'POST /admin/admin-keys',
   'GET /admin/admin-keys',
   'DELETE /admin/admin-keys/:id',
+  'GET /admin/me/notifications',
+  'PUT /admin/me/notifications',
 ];
 // The admin routes no admin API key opens, whatever its scopes (ADR-024 § 5): who administers the
 // application, the admin keys, creating and revoking runtime API keys, and what is about the
@@ -129,6 +131,8 @@ const ADMIN_KEY_REFUSED_ROUTES = [
   'POST /admin/api-keys',
   'DELETE /admin/api-keys/:id',
   'PUT /admin/webhooks/settings',
+  'GET /admin/me/notifications',
+  'PUT /admin/me/notifications',
 ];
 // Middleware Express runs outside Nest's routing, in order: Nest's response hook, the request id,
 // the console page rewrite (#323, routes only to the console's own route), the body parsers, Nest's

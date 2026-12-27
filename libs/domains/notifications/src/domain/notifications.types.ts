@@ -1,4 +1,4 @@
-import type { EMAIL_TYPES } from './notifications.constants.js';
+import type { EMAIL_TYPES, OPERATOR_NOTIFICATION_EVENTS } from './notifications.constants.js';
 
 export type EmailType = (typeof EMAIL_TYPES)[number];
 
@@ -40,4 +40,16 @@ export interface ConfigureEmailSettings {
   fromName: string | null;
   defaultLocale: string;
   now: Date;
+}
+
+// A sales event an admin may be told about by email (#544).
+export type OperatorNotificationEvent = (typeof OPERATOR_NOTIFICATION_EVENTS)[number];
+
+export type OperatorNotificationChoices = Record<OperatorNotificationEvent, boolean>;
+
+// What one admin of the application asked to be told about by email.
+export interface OperatorNotificationPreferencesState {
+  adminId: string;
+  events: OperatorNotificationChoices;
+  updatedAt: Date;
 }

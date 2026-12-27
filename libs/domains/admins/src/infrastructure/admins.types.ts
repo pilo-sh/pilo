@@ -39,3 +39,9 @@ export interface PurgedApplicationData {
   rows: Record<string, number>;
   jobs: number;
 }
+
+// An admin's own email address, for what the application tells them (#544).
+export interface AdminContact {
+  adminId: string;
+  email: string;
+}
