@@ -328,7 +328,8 @@
     "priceMismatch": "Le prix {provider} ne correspond pas au prix du catalogue.",
     "billingPortalNotConfigured": "Le portail client a besoin d’une adresse de retour : indiquez-la dans les réglages de paiement.",
     "noBillingCustomer": "Cette organisation n’a jamais payé via le prestataire de paiement : elle n’a pas de portail client.",
-    "organizationConversionRequired": "Une organisation personnelle n’a pas de nom : elle porte celui de son propriétaire."
+    "organizationConversionRequired": "Une organisation personnelle n’a pas de nom : elle porte celui de son propriétaire.",
+    "earlyAccessAlreadyInvited": "Cette demande a déjà été invitée : elle ne peut plus être refusée."
   },
   "auth": {
     "rule": "12 caractères au moins",
@@ -2401,7 +2402,8 @@
       "allProfiles": "Tous les profils",
       "status": {
         "pending": "En attente",
-        "invited": "Invitée"
+        "invited": "Invitée",
+        "declined": "Refusée"
       },
       "columns": {
         "email": "Adresse",
@@ -2437,7 +2439,13 @@
         "inviteLead": "Ouvre l’accès à cette adresse, maintenant ou à son inscription, et lui envoie l’e-mail d’invitation.",
         "resendLead": "Renvoie l’e-mail d’invitation ; la date d’invitation ne change pas.",
         "invited": "Invitation envoyée.",
-        "setSignUp": "Régler la page d’inscription"
+        "setSignUp": "Régler la page d’inscription",
+        "declinedAt": "Refusée le",
+        "decline": "Refuser",
+        "delete": "Supprimer",
+        "deleteTitle": "Supprimer la demande de {email} ?",
+        "deleteLead": "La demande et les données personnelles qu’elle contient sont effacées définitivement. Un accès déjà donné reste sur le compte.",
+        "deleteConfirm": "Supprimer la demande"
       }
     },
     "signUp": {

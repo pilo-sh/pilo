@@ -328,7 +328,8 @@
     "priceMismatch": "The {provider} price does not match the catalog price.",
     "billingPortalNotConfigured": "The customer portal needs a return address: set it in the payment settings.",
     "noBillingCustomer": "This organization has never paid through the payment provider: it has no customer portal.",
-    "organizationConversionRequired": "A personal organization has no name: it is titled by its owner."
+    "organizationConversionRequired": "A personal organization has no name: it is titled by its owner.",
+    "earlyAccessAlreadyInvited": "This request was already invited: it can no longer be declined."
   },
   "auth": {
     "rule": "At least 12 characters",
@@ -2401,7 +2402,8 @@
       "allProfiles": "All profiles",
       "status": {
         "pending": "Pending",
-        "invited": "Invited"
+        "invited": "Invited",
+        "declined": "Declined"
       },
       "columns": {
         "email": "Address",
@@ -2437,7 +2439,13 @@
         "inviteLead": "Grants this address access, now or when it signs up, and sends the invitation email.",
         "resendLead": "Sends the invitation email again; the invitation date doesn’t change.",
         "invited": "Invitation sent.",
-        "setSignUp": "Set the sign-up page"
+        "setSignUp": "Set the sign-up page",
+        "declinedAt": "Declined",
+        "decline": "Decline",
+        "delete": "Delete",
+        "deleteTitle": "Delete the request of {email}?",
+        "deleteLead": "The request and the personal data it holds are erased for good. An access already given stays on the account.",
+        "deleteConfirm": "Delete request"
       }
     },
     "signUp": {

@@ -139,3 +139,24 @@ export function useInviteEarlyAccessRequest() {
     onSuccess: () => client.invalidateQueries({ queryKey: GROWTH_QUERY_KEYS.earlyAccessRequests }),
   });
 }
+
+// Declines a pending request (#522): nothing is sent, and it may still be invited later.
+export function useDeclineEarlyAccessRequest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      post<void>(`${GROWTH_API.earlyAccessRequests}/${encodeURIComponent(id)}/decline`),
+    onSuccess: () => client.invalidateQueries({ queryKey: GROWTH_QUERY_KEYS.earlyAccessRequests }),
+  });
+}
+
+// Erases a request and the personal data it holds (#522); an access already given stays on the
+// account.
+export function useDeleteEarlyAccessRequest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      del<void>(`${GROWTH_API.earlyAccessRequests}/${encodeURIComponent(id)}`),
+    onSuccess: () => client.invalidateQueries({ queryKey: GROWTH_QUERY_KEYS.earlyAccessRequests }),
+  });
+}

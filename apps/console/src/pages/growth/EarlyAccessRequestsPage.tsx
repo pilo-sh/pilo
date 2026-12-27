@@ -9,10 +9,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@shadcnstack/react/components/sheet';
-import { CircleCheck, Send, Settings, Sparkles } from 'lucide-react';
+import { Ban, CircleCheck, Send, Settings, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
+import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { DataTable } from '@/components/patterns/DataTable';
 import { DetailsList } from '@/components/patterns/DetailsList';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
@@ -29,6 +30,8 @@ import { EARLY_ACCESS_STATUSES, EARLY_ACCESS_TONES } from './growth.constants';
 import {
   useEarlyAccessProfiles,
   useEarlyAccessRequests,
+  useDeclineEarlyAccessRequest,
+  useDeleteEarlyAccessRequest,
   useInviteEarlyAccessRequest,
 } from './growth.queries';
 import type { EarlyAccessFilter, EarlyAccessRequest, EarlyAccessStatus } from './growth.types';
@@ -203,6 +206,8 @@ function RequestStatus({ status }: { status: EarlyAccessStatus }) {
 }
 
 // One request whole: what the person wrote, then their profile, language and referral details.
+// Owners and admins invite it, decline a pending one (nothing is sent; it may be invited later),
+// or delete it with its personal data, once asked.
 function RequestSheet({
   request,
   open,
@@ -215,6 +220,9 @@ function RequestSheet({
   const { t, locale } = useI18n();
   const can = useCan('write');
   const invite = useInviteEarlyAccessRequest();
+  const decline = useDeclineEarlyAccessRequest();
+  const removal = useDeleteEarlyAccessRequest();
+  const [erasing, setErasing] = useState(false);
   const noSignUp =
     invite.error instanceof ApiError && invite.error.code === 'EARLY_ACCESS_SIGN_UP_URL_MISSING';
   const details: DetailItem[] = request
@@ -252,6 +260,15 @@ function RequestSheet({
                 id: 'referredBy',
                 label: t('earlyAccess.requests.sheet.referredBy'),
                 value: <span className="font-mono text-xs">{request.referredByCode}</span>,
+              },
+            ]
+          : []),
+        ...(request.declinedAt
+          ? [
+              {
+                id: 'declinedAt',
+                label: t('earlyAccess.requests.sheet.declinedAt'),
+                value: formatDateTime(locale, request.declinedAt),
               },
             ]
           : []),
@@ -330,6 +347,7 @@ function RequestSheet({
                 ) : (
                   invite.error && <ErrorAlert error={invite.error} />
                 )}
+                {decline.error ? <ErrorAlert error={decline.error} /> : null}
                 <p className="text-sm text-pretty text-foreground-secondary">
                   {t(
                     request.status === 'invited'
@@ -352,6 +370,50 @@ function RequestSheet({
                       : 'earlyAccess.requests.sheet.invite',
                   )}
                 </Button>
+                <div className="flex flex-wrap gap-2">
+                  {request.status === 'pending' && (
+                    <Button
+                      variant="outline"
+                      disabled={decline.isPending}
+                      onClick={() => {
+                        decline.reset();
+                        decline.mutate(request.id);
+                      }}
+                    >
+                      <Ban aria-hidden="true" />
+                      {t('earlyAccess.requests.sheet.decline')}
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    className="text-destructive"
+                    onClick={() => {
+                      removal.reset();
+                      setErasing(true);
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" />
+                    {t('earlyAccess.requests.sheet.delete')}
+                  </Button>
+                </div>
+                <ConfirmDialog
+                  open={erasing}
+                  onOpenChange={setErasing}
+                  title={t('earlyAccess.requests.sheet.deleteTitle', { email: request.email })}
+                  description={t('earlyAccess.requests.sheet.deleteLead')}
+                  confirmLabel={t('earlyAccess.requests.sheet.deleteConfirm')}
+                  destructive
+                  pending={removal.isPending}
+                  error={removal.error}
+                  onConfirm={() =>
+                    removal.mutate(request.id, {
+                      onSuccess: () => {
+                        setErasing(false);
+                        onClose();
+                      },
+                    })
+                  }
+                />
               </SheetFooter>
             )}
           </>
