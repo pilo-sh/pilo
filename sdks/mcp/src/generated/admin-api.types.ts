@@ -1554,6 +1554,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/organizations/{id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An organization's consumption aggregated by day (UTC), meter or project
+         * @description The report organization members read with billing.manage (#534). `groupBy=meter` with the current period gives the totals per meter.
+         */
+        get: operations["CreditsAdminController_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/organizations/{id}/usage-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An organization's usage events, most recent first (50 per page)
+         * @description Each event with its rated items and metadata (#534). The next page: `before` set to the last `recordedAt`.
+         */
+        get: operations["CreditsAdminController_usageEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/data/collections/{collection}": {
         parameters: {
             query?: never;
@@ -14725,6 +14765,245 @@ export interface operations {
                             usageEventId: string | null;
                             /** Format: date-time */
                             createdAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    CreditsAdminController_usage: {
+        parameters: {
+            query: {
+                /** @description `pageInfo.nextCursor` of the previous page; absent for the first page. */
+                cursor?: string;
+                from: string;
+                groupBy?: "day" | "meter" | "project";
+                /** @description Items per page, from 1 to 100. Default 100. */
+                limit?: number;
+                to: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        groupBy: "day" | "meter" | "project";
+                        items: {
+                            /** @description Day (UTC), meter key or project id (empty without project). */
+                            key: string;
+                            quantity: number;
+                            credits: number;
+                            lines: number;
+                        }[];
+                        pageInfo: {
+                            /** @description Pass as `cursor` for the next page; null on the last page. */
+                            nextCursor: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    CreditsAdminController_usageEvents: {
+        parameters: {
+            query?: {
+                /** @description Page of events recorded before this instant (`recordedAt` of the last). */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            source: string;
+                            /** @description The idempotency key sent by the source. */
+                            eventId: string;
+                            projectId: string | null;
+                            /** Format: date-time */
+                            occurredAt: string;
+                            /** Format: date-time */
+                            recordedAt: string;
+                            pricingVersion: number | null;
+                            /** @description Credits consumed by the event. */
+                            credits: number;
+                            items: {
+                                meter: string;
+                                quantity: number;
+                                dimensions: {
+                                    [key: string]: string;
+                                };
+                                /** @description null when no rule applies. */
+                                rate: number | null;
+                                credits: number;
+                            }[];
+                            metadata: {
+                                [key: string]: unknown;
+                            };
                         }[];
                     };
                 };

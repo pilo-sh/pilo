@@ -14,6 +14,8 @@ export const USAGE_CREDENTIAL_DIRECTORY = Symbol('USAGE_CREDENTIAL_DIRECTORY');
 
 export const BILLING_PERMISSION = 'billing.manage';
 export const LEDGER_PAGE_SIZE = 100;
+// The admin's recent usage events of an organization, per page (#534).
+export const USAGE_EVENTS_PAGE_SIZE = 50;
 export const USAGE_GROUPINGS = ['day', 'meter', 'project'] as const;
 export const MAX_REPORT_DAYS = 366;
 export const DAY_IN_MS = 86_400_000;

@@ -6,15 +6,21 @@ import {
   ZodValidationPipe,
   ADMIN_AREAS,
   ApiQueryParams,
+  pageRequest,
+  pageResponse,
 } from '@pilo/http';
 import { GetOrganizationCredits } from '../../application/get-organization-credits.js';
 import { GrantCredits } from '../../application/grant-credits.js';
+import { GetUsageReport } from '../../application/get-usage-report.js';
 import { ListLedger } from '../../application/list-ledger.js';
+import { ListUsageEvents } from '../../application/list-usage-events.js';
 import { ORGANIZATION_ID_EXAMPLE } from './usage.constants.js';
 import {
   assertOrganizationId,
   toCreditsResponse,
+  toAdminUsageEventListResponse,
   toLedgerResponse,
+  toUsageReportItem,
   toUsageHttpError,
 } from './usage.mapper.js';
 import {
@@ -23,11 +29,19 @@ import {
   grantCreditsSchema,
   LEDGER_RESPONSE_OPENAPI,
   ledgerQuerySchema,
+  ADMIN_USAGE_EVENT_LIST_RESPONSE_OPENAPI,
+  USAGE_REPORT_RESPONSE_OPENAPI,
+  usageEventsQuerySchema,
+  usageReportQuerySchema,
 } from './usage.schemas.js';
 import type {
   CreditsResponse,
   GrantCreditsBody,
   LedgerQuery,
+  AdminUsageEventListResponse,
+  UsageEventsQuery,
+  UsageReportQuery,
+  UsageReportResponse,
   LedgerResponse,
 } from './usage.types.js';
 
@@ -39,6 +53,8 @@ export class CreditsAdminController {
     @Inject(GetOrganizationCredits) private readonly credits: GetOrganizationCredits,
     @Inject(GrantCredits) private readonly grantCredits: GrantCredits,
     @Inject(ListLedger) private readonly listLedger: ListLedger,
+    @Inject(GetUsageReport) private readonly report: GetUsageReport,
+    @Inject(ListUsageEvents) private readonly listEvents: ListUsageEvents,
   ) {}
 
   @Get('credits')
@@ -99,6 +115,62 @@ export class CreditsAdminController {
     try {
       return toLedgerResponse(
         await this.listLedger.execute({
+          organizationId,
+          before: query.before ? new Date(query.before) : undefined,
+        }),
+      );
+    } catch (error) {
+      throw toUsageHttpError(error);
+    }
+  }
+
+  @Get('usage')
+  @ApiOperation({
+    summary: "An organization's consumption aggregated by day (UTC), meter or project",
+    description:
+      'The report organization members read with billing.manage (#534). `groupBy=meter` with the current period gives the totals per meter.',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(usageReportQuerySchema)
+  @ApiResponse({ status: 200, schema: USAGE_REPORT_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404)
+  async usage(
+    @Param('id') organizationId: string,
+    @Query(new ZodValidationPipe(usageReportQuerySchema)) query: UsageReportQuery,
+  ): Promise<UsageReportResponse> {
+    assertOrganizationId(organizationId);
+    try {
+      const page = await this.report.forAdmin({
+        organizationId,
+        from: new Date(query.from),
+        to: new Date(query.to),
+        groupBy: query.groupBy,
+        page: pageRequest(query),
+      });
+      return { groupBy: query.groupBy, ...pageResponse(page, toUsageReportItem) };
+    } catch (error) {
+      throw toUsageHttpError(error);
+    }
+  }
+
+  @Get('usage-events')
+  @ApiOperation({
+    summary: "An organization's usage events, most recent first (50 per page)",
+    description:
+      'Each event with its rated items and metadata (#534). The next page: `before` set to the last `recordedAt`.',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiQueryParams(usageEventsQuerySchema)
+  @ApiResponse({ status: 200, schema: ADMIN_USAGE_EVENT_LIST_RESPONSE_OPENAPI })
+  @ApiErrorResponses(400, 401, 404)
+  async usageEvents(
+    @Param('id') organizationId: string,
+    @Query(new ZodValidationPipe(usageEventsQuerySchema)) query: UsageEventsQuery,
+  ): Promise<AdminUsageEventListResponse> {
+    assertOrganizationId(organizationId);
+    try {
+      return toAdminUsageEventListResponse(
+        await this.listEvents.execute({
           organizationId,
           before: query.before ? new Date(query.before) : undefined,
         }),

@@ -7451,6 +7451,34 @@ describe('Pilo API', () => {
         ['consumption', -22],
         ['grant', 1000],
       ]);
+      // The admin reads the consumption and the events of an organization (#534).
+      const adminByProject = await http()
+        .get(`/v1/admin/organizations/${x.organizationId}/usage?${usageRange()}&groupBy=project`)
+        .set(admin)
+        .expect(200);
+      expect(adminByProject.body.items).toEqual(byProject.body.items);
+      const adminEvents = await http()
+        .get(`/v1/admin/organizations/${x.organizationId}/usage-events`)
+        .set(admin)
+        .expect(200);
+      expect(adminEvents.body.items.length).toBeGreaterThan(0);
+      expect(adminEvents.body.items[0]).toEqual(
+        expect.objectContaining({
+          id: expect.any(String),
+          eventId: expect.any(String),
+          recordedAt: expect.any(String),
+          items: expect.any(Array),
+          metadata: expect.any(Object),
+        }),
+      );
+      await http()
+        .get(`/v1/admin/organizations/${x.organizationId}/usage-events?before=nope`)
+        .set(admin)
+        .expect(400);
+      await http()
+        .get('/v1/admin/organizations/org_00000000000000000000000000/usage-events')
+        .set(admin)
+        .expect(404);
 
       // The source comes from the API key: the deprecated field may be left out.
       const { source: _source, ...withoutSource } = usageTokens('run-5', 1);

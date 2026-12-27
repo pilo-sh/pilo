@@ -35,7 +35,7 @@ import { fromMicro } from '../../domain/micro.js';
 import type { PricingVersion } from '../../domain/pricing-version.js';
 import type { CreditReservation } from '../../domain/credit-reservation.js';
 import type { UsageSettings } from '../../domain/usage-settings.js';
-import type { LedgerEntryState } from '../../domain/usage.types.js';
+import type { LedgerEntryState, UsageEventState } from '../../domain/usage.types.js';
 import { ORGANIZATION_ID_PREFIX, USAGE_ERROR_CODES } from './usage.constants.js';
 import type {
   CreditsResponse,
@@ -46,6 +46,7 @@ import type {
   ReservationResponse,
   SourceResponse,
   UsageEventResponse,
+  AdminUsageEventListResponse,
   UsageReportResponse,
   UsageSettingsResponse,
 } from './usage.types.js';
@@ -243,4 +244,30 @@ export function toUsageHttpError(error: unknown): unknown {
   }
   const match = statuses.find(([type]) => error instanceof type);
   return match && error instanceof Error ? new HttpError(match[1], match[2], error.message) : error;
+}
+
+// The admin's recent usage events of an organization (#534).
+export function toAdminUsageEventListResponse(
+  events: UsageEventState[],
+): AdminUsageEventListResponse {
+  return {
+    items: events.map((state) => ({
+      id: state.id,
+      source: state.source,
+      eventId: state.externalId,
+      projectId: state.projectId,
+      occurredAt: state.occurredAt.toISOString(),
+      recordedAt: state.recordedAt.toISOString(),
+      pricingVersion: state.pricingVersion,
+      credits: fromMicro(state.costMicro),
+      items: state.items.map((item) => ({
+        meter: item.meter,
+        quantity: fromMicro(item.quantityMicro),
+        dimensions: item.dimensions,
+        rate: item.rateMicro === null ? null : fromMicro(item.rateMicro),
+        credits: fromMicro(item.costMicro),
+      })),
+      metadata: state.metadata,
+    })),
+  };
 }

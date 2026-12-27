@@ -15,6 +15,7 @@ import { GetMyCredits } from './get-my-credits.js';
 import { GetOrganizationCredits } from './get-organization-credits.js';
 import { GetSourceCredits } from './get-source-credits.js';
 import { GetUsageReport } from './get-usage-report.js';
+import { ListUsageEvents } from './list-usage-events.js';
 import { GrantCredits } from './grant-credits.js';
 import { LinkSourceCredential } from './link-source-credential.js';
 import { ListMeters } from './list-meters.js';
@@ -116,6 +117,7 @@ async function setup() {
     mine: new GetMyCredits(access, credits),
     balance: new GetSourceCredits(sources, credits),
     report: new GetUsageReport(access, store),
+    events: new ListUsageEvents(access, store),
     grant: new GrantCredits(access, store, engine, clock),
     updateMeter: new UpdateMeter(meters, clock),
   };
@@ -292,6 +294,22 @@ describe('credits view and reports', () => {
       ['llm.output_tokens', 3_000_000],
     ]);
     expect(byMeter.next).toBeNull();
+    // The admin reads the same report, and the events themselves (#534).
+    const adminByMeter = await context.report.forAdmin({
+      organizationId: 'org_1',
+      ...range,
+      groupBy: 'meter',
+      page: FIRST_PAGE,
+    });
+    expect(adminByMeter.items).toEqual(byMeter.items);
+    const events = await context.events.execute({ organizationId: 'org_1' });
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.map((event) => event.recordedAt.getTime())).toEqual(
+      events.map((event) => event.recordedAt.getTime()).toSorted((a, b) => b - a),
+    );
+    await expect(
+      context.events.execute({ organizationId: 'org_1', before: new Date('2000-01-01') }),
+    ).resolves.toEqual([]);
     // One page at a time: the limit and the place reach the store, which reads no more.
     const first = await context.report.execute({
       sessionToken: 'ada',

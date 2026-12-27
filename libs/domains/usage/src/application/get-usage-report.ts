@@ -16,6 +16,20 @@ export class GetUsageReport {
     input: UsageReportInput & { sessionToken: string; organizationId: string },
   ): Promise<PageSlice<UsageReportRow>> {
     await this.access.assertMember(input.sessionToken, input.organizationId, BILLING_PERMISSION);
+    return this.read(input);
+  }
+
+  // Admin (#534): the same report for any organization of the instance.
+  async forAdmin(
+    input: UsageReportInput & { organizationId: string },
+  ): Promise<PageSlice<UsageReportRow>> {
+    await this.access.assertExists(input.organizationId);
+    return this.read(input);
+  }
+
+  private async read(
+    input: UsageReportInput & { organizationId: string },
+  ): Promise<PageSlice<UsageReportRow>> {
     if (
       input.to <= input.from ||
       input.to.getTime() - input.from.getTime() > MAX_REPORT_DAYS * DAY_IN_MS

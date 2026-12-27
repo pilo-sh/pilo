@@ -10,6 +10,7 @@ import type {
   CreditAllocation,
   Dimensions,
   LedgerEntryState,
+  UsageEventState,
   Person,
   SourceCredentialState,
   UsageItemInput,
@@ -97,6 +98,8 @@ export interface OrganizationCredits {
   // Consumption of events that occurred since `since`.
   usageSince(since: Date): Promise<UsageSince>;
   ledger(limit: number, before: Date | null): Promise<LedgerEntryState[]>;
+  // The events recorded before `before` (all when null), most recent first (#534).
+  recentEvents(limit: number, before: Date | null): Promise<UsageEventState[]>;
   // One page of the consumption between two instants, grouped and ordered by day, meter or
   // project, read in the query: up to `limit + 1` groups after the request's place.
   reportPage(
