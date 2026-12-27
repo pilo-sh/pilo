@@ -19,10 +19,11 @@ import { SectionTable } from './SectionTable';
 import {
   ACTIVITY_FILTERS,
   ACTIVITY_TONES,
+  CANCELLATION_REASONS,
   CREDIT_MICROS,
   SHORT_ID_LENGTH,
 } from './customers.constants';
-import { formatCredits, isNotFound, priceLabel } from './customers.helpers';
+import { cancellationLabel, formatCredits, isNotFound, priceLabel } from './customers.helpers';
 import {
   useActivity,
   useCatalogProducts,
@@ -259,9 +260,17 @@ function activityLines(
     entry.type === 'subscription.canceled' && typeof data.endsAt === 'string'
       ? t('organizationActivity.until', { date: formatDate(locale, data.endsAt) })
       : undefined;
+  // What the cancellation said, when it said anything (#533).
+  const said = entry.type === 'subscription.canceled' ? data.cancellation : undefined;
+  const why = isRecord(said)
+    ? cancellationLabel(t, {
+        reason: CANCELLATION_REASONS.find((one) => one === said.reason) ?? null,
+        comment: typeof said.comment === 'string' ? said.comment : null,
+      })
+    : null;
   return {
     title: previous ? `${planName(t, previous)} → ${planName(t, current)}` : planName(t, current),
-    caption: [current.price, until].filter(Boolean).join(' · ') || undefined,
+    caption: [current.price, until, why].filter(Boolean).join(' · ') || undefined,
   };
 }
 

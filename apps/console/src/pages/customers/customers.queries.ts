@@ -27,7 +27,7 @@ import type {
   AccessFilter,
   AccountAccess,
   AccountMembership,
-  CancelTiming,
+  CancelInput,
   CatalogGroup,
   CatalogMarket,
   CatalogProduct,
@@ -367,10 +367,10 @@ export function useChangeSubscription(organizationId: string) {
 export function useCancelSubscription() {
   const refresh = useCommerceRefresh();
   return useMutation({
-    mutationFn: ({ id, effective }: { id: string; effective: CancelTiming }) =>
+    mutationFn: ({ id, ...body }: CancelInput) =>
       post<CustomerSubscription>(
         `${CUSTOMERS_API.subscriptions}/${encodeURIComponent(id)}/cancel`,
-        { effective },
+        body,
       ),
     onSuccess: (subscription) => refresh(subscription.organizationId),
   });
