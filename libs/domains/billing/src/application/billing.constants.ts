@@ -86,6 +86,15 @@ export const REVENUE_READER = Symbol('REVENUE_READER');
 export const ANALYTICS_PERIODS = ['today', '7d', '30d', '3m', '12m'] as const;
 export const ANALYTICS_PERIOD_DAYS = { today: 1, '7d': 7, '30d': 30, '3m': 90 } as const;
 export const ANALYTICS_MONTHS = 12;
+export const ANALYTICS_DEFAULT_PERIOD = '30d';
+// A custom range (#543): UTC dates, both included, read in buckets of a day, an ISO week (from
+// Monday) or a calendar month; the first and last buckets may be partial.
+export const ANALYTICS_INTERVALS = ['day', 'week', 'month'] as const;
+// Without an interval, ranges up to this many days are read by day, longer ones by month.
+export const ANALYTICS_DAY_INTERVAL_MAX_DAYS = 92;
+export const ANALYTICS_MAX_RANGE_DAYS = 1827;
+export const ANALYTICS_MAX_BUCKETS = 400;
+export const ANALYTICS_MAX_PRODUCTS = 20;
 
 export const BILLING_PERMISSION = 'billing.manage';
 

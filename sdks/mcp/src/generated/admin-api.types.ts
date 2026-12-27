@@ -1862,7 +1862,7 @@ export interface paths {
         };
         /**
          * Revenue and subscription metrics for a period, against the previous one
-         * @description Every amount is listed per currency, never converted. MRR counts paid subscriptions only, brought to a month; the series is by UTC day, or by month over 12 months.
+         * @description A period up to now, or a custom range of UTC dates (from, to) read by day, ISO week or month, optionally limited to some products. Every amount is listed per currency, never converted. MRR counts paid subscriptions only, brought to a month.
          */
         get: operations["AnalyticsAdminController_analytics"];
         put?: never;
@@ -17232,8 +17232,16 @@ export interface operations {
     AnalyticsAdminController_analytics: {
         parameters: {
             query?: {
-                /** @description Up to now, in whole UTC days (today, 7, 30 or 90 days) or 12 whole UTC months; default 30d. */
+                /** @description First UTC day of a custom range, included; given with `to`. */
+                from?: string;
+                /** @description Buckets of a custom range: UTC days, ISO weeks (from Monday) or calendar months; the first and last may be partial. Default: day up to 92 days, month beyond. */
+                interval?: "day" | "week" | "month";
+                /** @description Up to now, in whole UTC days (today, 7, 30 or 90 days) or 12 whole UTC months; default 30d. Not with from and to. */
                 period?: "today" | "7d" | "30d" | "3m" | "12m";
+                /** @description Catalog product ids separated by commas: only their sales count. A subscription counts for its current product. */
+                productIds?: string;
+                /** @description Last UTC day of a custom range, included, today at the latest. */
+                to?: string;
             };
             header?: never;
             path?: never;
@@ -17247,8 +17255,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @enum {string} */
-                        period: "today" | "7d" | "30d" | "3m" | "12m";
+                        /** @description null for a custom range. */
+                        period: ("today" | "7d" | "30d" | "3m" | "12m") | null;
+                        /** @description The products it is limited to; empty: every sale. */
+                        productIds: string[];
                         /** Format: date-time */
                         from: string;
                         /** Format: date-time */
@@ -17259,7 +17269,7 @@ export interface operations {
                          */
                         previousFrom: string;
                         /** @enum {string} */
-                        bucket: "day" | "month";
+                        bucket: "day" | "week" | "month";
                         /** @description Every currency the instance sold in. */
                         currencies: string[];
                         /** @description Monthly recurring revenue at the end of the period, and at its start. */

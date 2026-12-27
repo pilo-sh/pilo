@@ -10994,6 +10994,32 @@ describe('Pilo API', () => {
       });
       expect(analytics.series).toHaveLength(30);
       await http().get('/v1/admin/analytics?period=1y').set(admin).expect(400);
+      // A custom range, by ISO week, limited to products (#543).
+      const today = new Date().toISOString().slice(0, 10);
+      const ranged = (
+        await http()
+          .get('/v1/admin/analytics')
+          .query({ from: '2026-01-01', to: today, interval: 'week', productIds: 'prod_unknown' })
+          .set(admin)
+          .expect(200)
+      ).body;
+      expect(ranged).toMatchObject({
+        period: null,
+        bucket: 'week',
+        productIds: ['prod_unknown'],
+        revenue: { current: [], previous: [] },
+      });
+      const refused = async (query: Record<string, string>, code: string) =>
+        expect(
+          (await http().get('/v1/admin/analytics').query(query).set(admin).expect(400)).body.code,
+        ).toBe(code);
+      await refused({ from: '2026-01-01' }, 'ANALYTICS_RANGE_INVALID');
+      await refused({ from: '2020-01-01', to: today }, 'ANALYTICS_RANGE_TOO_LONG');
+      await refused(
+        { from: '2024-01-01', to: today, interval: 'day' },
+        'ANALYTICS_INTERVAL_TOO_FINE',
+      );
+      await refused({ period: '7d', from: '2026-01-01', to: today }, 'ANALYTICS_PERIOD_CONFLICT');
       await http().get('/v1/admin/analytics').set(z.owner.as()).expect(401);
     });
 

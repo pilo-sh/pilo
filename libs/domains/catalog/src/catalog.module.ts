@@ -508,8 +508,9 @@ import { CommerceController } from './presentation/http/commerce.controller.js';
     },
     {
       provide: FindProducts,
-      useFactory: (products: ProductRepository) => new FindProducts(products),
-      inject: [PRODUCT_REPOSITORY],
+      useFactory: (products: ProductRepository, prices: PriceRepository) =>
+        new FindProducts(products, prices),
+      inject: [PRODUCT_REPOSITORY, PRICE_REPOSITORY],
     },
     {
       provide: ListOrganizationAllocations,

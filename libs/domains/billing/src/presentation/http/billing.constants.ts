@@ -47,6 +47,18 @@ export const BILLING_ERROR_CODES = {
   productTaxCodeInvalid: 'PRODUCT_TAX_CODE_INVALID',
   productTaxCodeRequired: 'PRODUCT_TAX_CODE_REQUIRED',
   catalogEntryRefused: 'CATALOG_ENTRY_REFUSED',
+  analyticsRangeInvalid: 'ANALYTICS_RANGE_INVALID',
+  analyticsRangeTooLong: 'ANALYTICS_RANGE_TOO_LONG',
+  analyticsIntervalTooFine: 'ANALYTICS_INTERVAL_TOO_FINE',
+  analyticsPeriodConflict: 'ANALYTICS_PERIOD_CONFLICT',
+} as const;
+
+// The code of each analytics refusal (#543).
+export const ANALYTICS_RANGE_ERROR_CODES = {
+  RANGE_INVALID: BILLING_ERROR_CODES.analyticsRangeInvalid,
+  RANGE_TOO_LONG: BILLING_ERROR_CODES.analyticsRangeTooLong,
+  INTERVAL_TOO_FINE: BILLING_ERROR_CODES.analyticsIntervalTooFine,
+  PERIOD_CONFLICT: BILLING_ERROR_CODES.analyticsPeriodConflict,
 } as const;
 
 export const PROVIDER_EXAMPLE = 'stripe';

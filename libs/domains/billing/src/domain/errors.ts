@@ -1,4 +1,5 @@
 import type {
+  AnalyticsRangeRefusal,
   CatalogEntryRefusal,
   CheckoutLinkRefusal,
   PriceDifference,
@@ -280,6 +281,17 @@ export class SalesExportTooLargeError extends Error {
   constructor(readonly max: number) {
     super(`The export holds more than ${max} rows: narrow the dates or the filters`);
     this.name = 'SalesExportTooLargeError';
+  }
+}
+
+// The admin analytics cannot read this range (#543).
+export class AnalyticsRangeError extends Error {
+  constructor(
+    readonly reason: AnalyticsRangeRefusal,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'AnalyticsRangeError';
   }
 }
 

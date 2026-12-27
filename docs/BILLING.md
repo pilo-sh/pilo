@@ -296,15 +296,18 @@ Les analytics de l'admin (MRR, mouvements, churn, encaissements) se calculent à
 - **Limite** : le MRR vient du prix du catalogue. Avec des prix `inclusive`, il contient la part de taxe, qui dépend du pays de chaque acheteur ; l'encaissé, lui, reste hors taxe.
 - **Devises** : chaque ligne porte sa devise ISO 4217 et aucun montant n'est converti.
 - **Hors journal** : les achats et abonnements attribués par l'admin sans paiement. Les remboursements chez le prestataire n'y sont pas encore, puisque billing ne les observe pas encore (§ 5.6) ; ils y entreront avec cette observation.
-- **Lecture** : `GET /v1/admin/analytics?period=today|7d|30d|3m|12m` (domaine `billing`, `30d` par défaut) calcule les métriques de #181 à partir du journal et des checkouts.
+- **Lecture** : `GET /v1/admin/analytics?period=today|7d|30d|3m|12m`, ou `?from=&to=&interval=&productIds=` (domaine `billing`, `30d` par défaut) calcule les métriques de #181 à partir du journal et des checkouts.
   - **Périodes** : en jours UTC entiers jusqu'à maintenant (aujourd'hui, 7, 30 ou 90 jours), ou en 12 mois UTC entiers. Chaque période est comparée à la précédente de même longueur.
+  - **Plage libre** (#543) : `from` et `to`, des dates UTC `YYYY-MM-DD` incluses, au plus aujourd'hui, à la place de `period` (`period` vaut alors `null`). La plage précédente compte autant de jours. Au plus 1 827 jours. Codes `400` : `ANALYTICS_RANGE_INVALID` (une borne manque, `from` après `to`, `to` dans le futur), `ANALYTICS_RANGE_TOO_LONG`, `ANALYTICS_INTERVAL_TOO_FINE` (plus de 400 intervalles), `ANALYTICS_PERIOD_CONFLICT` (`period` avec une plage).
+  - **Intervalle** : `interval=day|week|month`, en jours UTC, semaines ISO (du lundi) ou mois civils ; le premier et le dernier intervalle peuvent être partiels. Par défaut : le jour jusqu'à 92 jours, le mois au-delà ; une période garde le sien.
+  - **Produits** : `productIds=a,b` (au plus 20) ne compte que les ventes de leurs prix, archivés compris. Une écriture compte pour le prix actuel de son abonnement, sinon pour celui du checkout qui l'a démarrée : un abonnement passé d'un produit à un autre compte entièrement pour le nouveau.
   - **MRR** : à la fin de la période et à son début. Le MRR engagé (sans les abonnements résiliés en fin de période) et l'ARPU (MRR ÷ organisations qui paient, par devise) sont donnés pour maintenant.
   - **Mouvements de MRR** : nouveau, expansion, contraction, churné et net.
   - **Abonnements** : actifs, nouveaux, résiliés et churnés, avec le taux de churn. Un essai n'y compte qu'à partir de sa première période payée.
   - **Essais** (#240) : démarrés, convertis, et taux de conversion (convertis ÷ essais conclus dans la période, convertis ou terminés sans paiement).
   - **Encaissements**.
   - **Checkouts** : démarrés, payés, conversion, et montant non encaissé des checkouts expirés.
-  - **Série** : par jour, ou par mois sur 12 mois.
+  - **Série** : par jour, ou par mois sur 12 mois, ou selon l'intervalle demandé. Le journal est lu par jour puis regroupé.
   - **Devises** : chaque montant est une liste `{ currency, amount }` sans conversion. `currencies` liste les devises de l'instance.
   - **Agrégation** en base, jamais ligne par ligne.
 

@@ -70331,14 +70331,40 @@
     },
     "/v1/admin/analytics": {
       "get": {
-        "description": "Every amount is listed per currency, never converted. MRR counts paid subscriptions only, brought to a month; the series is by UTC day, or by month over 12 months.",
+        "description": "A period up to now, or a custom range of UTC dates (from, to) read by day, ISO week or month, optionally limited to some products. Every amount is listed per currency, never converted. MRR counts paid subscriptions only, brought to a month.",
         "operationId": "AnalyticsAdminController_analytics",
         "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "First UTC day of a custom range, included; given with `to`.",
+            "schema": {
+              "example": "2026-10-01",
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "interval",
+            "required": false,
+            "in": "query",
+            "description": "Buckets of a custom range: UTC days, ISO weeks (from Monday) or calendar months; the first and last may be partial. Default: day up to 92 days, month beyond.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ]
+            }
+          },
           {
             "name": "period",
             "required": false,
             "in": "query",
-            "description": "Up to now, in whole UTC days (today, 7, 30 or 90 days) or 12 whole UTC months; default 30d.",
+            "description": "Up to now, in whole UTC days (today, 7, 30 or 90 days) or 12 whole UTC months; default 30d. Not with from and to.",
             "schema": {
               "type": "string",
               "enum": [
@@ -70348,6 +70374,28 @@
                 "3m",
                 "12m"
               ]
+            }
+          },
+          {
+            "name": "productIds",
+            "required": false,
+            "in": "query",
+            "description": "Catalog product ids separated by commas: only their sales count. A subscription counts for its current product.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[^,]+(,[^,]+)*$"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Last UTC day of a custom range, included, today at the latest.",
+            "schema": {
+              "example": "2026-12-31",
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             }
           }
         ],
@@ -70360,14 +70408,29 @@
                   "type": "object",
                   "properties": {
                     "period": {
-                      "type": "string",
-                      "enum": [
-                        "today",
-                        "7d",
-                        "30d",
-                        "3m",
-                        "12m"
-                      ]
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "today",
+                            "7d",
+                            "30d",
+                            "3m",
+                            "12m"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "null for a custom range."
+                    },
+                    "productIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "The products it is limited to; empty: every sale."
                     },
                     "from": {
                       "type": "string",
@@ -70389,6 +70452,7 @@
                       "type": "string",
                       "enum": [
                         "day",
+                        "week",
                         "month"
                       ]
                     },
@@ -71081,6 +71145,7 @@
                   },
                   "required": [
                     "period",
+                    "productIds",
                     "from",
                     "to",
                     "previousFrom",
