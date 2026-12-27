@@ -9,6 +9,7 @@ import type {
   AllocationState,
   AllocationToGrant,
   CancelTiming,
+  CancellationReason,
   ChangeTiming,
   EntitlementGrant,
   EntitlementType,
@@ -503,6 +504,9 @@ export interface ChangeSubscriptionInput {
 export interface CancelSubscriptionInput {
   subscriptionId: string;
   effective: CancelTiming;
+  // Why (#533), both optional.
+  reason?: CancellationReason;
+  comment?: string;
 }
 
 export interface SubscriptionView {

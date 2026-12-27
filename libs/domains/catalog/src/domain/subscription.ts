@@ -2,6 +2,7 @@ import { QUANTITY_MAX } from './catalog.constants.js';
 import type {
   BillingCadence,
   CancelTiming,
+  Cancellation,
   PendingChange,
   SubscriptionState,
   SubscriptionStatus,
@@ -48,6 +49,8 @@ export class Subscription {
       allocatedUntil: input.now,
       pendingChange: null,
       canceledAt: null,
+      cancellationReason: null,
+      cancellationComment: null,
       endsAt: null,
       trialEndsAt: null,
       createdAt: input.now,
@@ -91,6 +94,8 @@ export class Subscription {
       allocatedUntil: input.periodStart,
       pendingChange: null,
       canceledAt: null,
+      cancellationReason: null,
+      cancellationComment: null,
       endsAt: null,
       trialEndsAt: input.trialEndsAt ?? null,
       createdAt: input.now,
@@ -259,14 +264,19 @@ export class Subscription {
     };
   }
 
-  cancel(timing: CancelTiming, now: Date): void {
+  cancel(timing: CancelTiming, now: Date, cancellation: Cancellation | null = null): void {
     this.assertLive();
+    const why = {
+      cancellationReason: cancellation?.reason ?? null,
+      cancellationComment: cancellation?.comment?.trim() || null,
+    };
     this.state =
       timing === 'IMMEDIATE'
         ? {
             ...this.state,
             status: 'ended',
             canceledAt: now,
+            ...why,
             endsAt: now,
             pendingChange: null,
             updatedAt: now,
@@ -275,6 +285,7 @@ export class Subscription {
             ...this.state,
             status: 'canceled',
             canceledAt: now,
+            ...why,
             endsAt: this.state.currentPeriodEnd,
             pendingChange: null,
             updatedAt: now,
@@ -291,6 +302,8 @@ export class Subscription {
       ...this.state,
       status: 'active',
       canceledAt: null,
+      cancellationReason: null,
+      cancellationComment: null,
       endsAt: null,
       updatedAt: now,
     };

@@ -11470,6 +11470,11 @@ export interface operations {
                                 effectiveAt: string;
                             } | null;
                             canceledAt: string | null;
+                            /** @description Why it was canceled, when said; null otherwise or once resumed. */
+                            cancellation: {
+                                reason: ("TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHED_SERVICE" | "UNUSED" | "CUSTOMER_SERVICE" | "LOW_QUALITY" | "TOO_COMPLEX" | "OTHER") | null;
+                                comment: string | null;
+                            } | null;
                             endsAt: string | null;
                             /** @description End of the free trial it started with (its first period); null: none. */
                             trialEndsAt: string | null;
@@ -11724,6 +11729,11 @@ export interface operations {
                             effectiveAt: string;
                         } | null;
                         canceledAt: string | null;
+                        /** @description Why it was canceled, when said; null otherwise or once resumed. */
+                        cancellation: {
+                            reason: ("TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHED_SERVICE" | "UNUSED" | "CUSTOMER_SERVICE" | "LOW_QUALITY" | "TOO_COMPLEX" | "OTHER") | null;
+                            comment: string | null;
+                        } | null;
                         endsAt: string | null;
                         /** @description End of the free trial it started with (its first period); null: none. */
                         trialEndsAt: string | null;
@@ -11932,6 +11942,11 @@ export interface operations {
                             effectiveAt: string;
                         } | null;
                         canceledAt: string | null;
+                        /** @description Why it was canceled, when said; null otherwise or once resumed. */
+                        cancellation: {
+                            reason: ("TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHED_SERVICE" | "UNUSED" | "CUSTOMER_SERVICE" | "LOW_QUALITY" | "TOO_COMPLEX" | "OTHER") | null;
+                            comment: string | null;
+                        } | null;
                         endsAt: string | null;
                         /** @description End of the free trial it started with (its first period); null: none. */
                         trialEndsAt: string | null;
@@ -12047,6 +12062,13 @@ export interface operations {
                      * @enum {string}
                      */
                     effective?: "IMMEDIATE" | "END_OF_PERIOD";
+                    /**
+                     * @description Why, when known (#533).
+                     * @enum {string}
+                     */
+                    reason?: "TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHED_SERVICE" | "UNUSED" | "CUSTOMER_SERVICE" | "LOW_QUALITY" | "TOO_COMPLEX" | "OTHER";
+                    /** @description Free text about why. */
+                    comment?: string;
                 };
             };
         };
@@ -12137,6 +12159,11 @@ export interface operations {
                             effectiveAt: string;
                         } | null;
                         canceledAt: string | null;
+                        /** @description Why it was canceled, when said; null otherwise or once resumed. */
+                        cancellation: {
+                            reason: ("TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHED_SERVICE" | "UNUSED" | "CUSTOMER_SERVICE" | "LOW_QUALITY" | "TOO_COMPLEX" | "OTHER") | null;
+                            comment: string | null;
+                        } | null;
                         endsAt: string | null;
                         /** @description End of the free trial it started with (its first period); null: none. */
                         trialEndsAt: string | null;
@@ -12332,6 +12359,11 @@ export interface operations {
                             effectiveAt: string;
                         } | null;
                         canceledAt: string | null;
+                        /** @description Why it was canceled, when said; null otherwise or once resumed. */
+                        cancellation: {
+                            reason: ("TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHED_SERVICE" | "UNUSED" | "CUSTOMER_SERVICE" | "LOW_QUALITY" | "TOO_COMPLEX" | "OTHER") | null;
+                            comment: string | null;
+                        } | null;
                         endsAt: string | null;
                         /** @description End of the free trial it started with (its first period); null: none. */
                         trialEndsAt: string | null;
@@ -12819,6 +12851,11 @@ export interface operations {
                                 effectiveAt: string;
                             } | null;
                             canceledAt: string | null;
+                            /** @description Why it was canceled, when said; null otherwise or once resumed. */
+                            cancellation: {
+                                reason: ("TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHED_SERVICE" | "UNUSED" | "CUSTOMER_SERVICE" | "LOW_QUALITY" | "TOO_COMPLEX" | "OTHER") | null;
+                                comment: string | null;
+                            } | null;
                             endsAt: string | null;
                             /** @description End of the free trial it started with (its first period); null: none. */
                             trialEndsAt: string | null;

@@ -51,6 +51,8 @@ import {
   PROVIDER_TAX_STATES,
   PUBLICATION_OUTCOMES,
   TAX_HANDLINGS,
+  CANCELLATION_COMMENT_MAX_LENGTH,
+  CANCELLATION_REASONS,
 } from '../../domain/billing.constants.js';
 import {
   SUBSCRIPTION_ID_EXAMPLE,
@@ -658,6 +660,12 @@ export const cancelSubscriptionSchema = z.strictObject({
     description:
       'true: rights stay until the end of the paid period; false: ends as soon as the provider confirms. Defaults to the instance cancellation timing.',
   }),
+  reason: z.enum(CANCELLATION_REASONS).optional().meta({
+    description: 'Why (#533), passed on to the payment provider.',
+  }),
+  comment: z.string().trim().min(1).max(CANCELLATION_COMMENT_MAX_LENGTH).optional().meta({
+    description: 'Free text about why.',
+  }),
 });
 
 export const changeSubscriptionSchema = z.strictObject({
@@ -693,6 +701,16 @@ export const billingSubscriptionResponseSchema = z
     currentPeriodStart: z.iso.datetime(),
     currentPeriodEnd: z.iso.datetime().meta({ description: 'End of the last period paid.' }),
     cancelAtPeriodEnd: z.boolean(),
+    cancellation: z
+      .object({
+        reason: z.enum(CANCELLATION_REASONS).nullable(),
+        comment: z.string().nullable(),
+      })
+      .nullable()
+      .meta({
+        description:
+          'Why it is canceled, said here or in the customer portal; null otherwise or once it renews again.',
+      }),
     endReason: z.enum(SUBSCRIPTION_END_REASONS).nullable(),
     endedAt: z.iso.datetime().nullable(),
     trialEndsAt: z.iso.datetime().nullable().meta({

@@ -14,6 +14,8 @@ import {
   ALLOCATION_EXPIRATIONS,
   ALLOCATION_REASONS,
   CANCEL_TIMINGS,
+  CANCELLATION_COMMENT_MAX_LENGTH,
+  CANCELLATION_REASONS,
   CHANGE_TIMINGS,
   ENTITLEMENT_MODES,
   ENTITLEMENT_TYPES,
@@ -304,7 +306,19 @@ export const changeSubscriptionSchema = z
 
 export const cancelSubscriptionSchema = z.strictObject({
   effective: z.enum(CANCEL_TIMINGS).default('END_OF_PERIOD'),
+  reason: z.enum(CANCELLATION_REASONS).optional().meta({ description: 'Why, when known (#533).' }),
+  comment: z.string().trim().min(1).max(CANCELLATION_COMMENT_MAX_LENGTH).optional().meta({
+    description: 'Free text about why.',
+  }),
 });
+
+const cancellationResponseSchema = z
+  .object({
+    reason: z.enum(CANCELLATION_REASONS).nullable(),
+    comment: z.string().nullable(),
+  })
+  .nullable()
+  .meta({ description: 'Why it was canceled, when said; null otherwise or once resumed.' });
 
 const priceResponseSchema = z
   .object({
@@ -510,6 +524,7 @@ export const subscriptionResponseSchema = z.object({
   currentPeriod: periodSchema,
   pendingChange: subscriptionPendingChangeSchema.nullable(),
   canceledAt: z.iso.datetime().nullable(),
+  cancellation: cancellationResponseSchema,
   endsAt: z.iso.datetime().nullable(),
   trialEndsAt: z.iso.datetime().nullable().meta({
     description: 'End of the free trial it started with (its first period); null: none.',

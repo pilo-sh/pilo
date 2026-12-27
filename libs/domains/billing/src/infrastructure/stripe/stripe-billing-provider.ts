@@ -27,8 +27,9 @@ import type {
   ProviderSubscription,
   ProviderTaxCode,
   ProviderTaxStatus,
+  Cancellation,
 } from '../../domain/billing.types.js';
-import { PROVIDER_INTERVALS } from '../../domain/billing.constants.js';
+import { CANCELLATION_REASONS, PROVIDER_INTERVALS } from '../../domain/billing.constants.js';
 import {
   BillingInvalidError,
   PriceNotRepresentableError,
@@ -762,14 +763,29 @@ export class StripeBillingProvider implements BillingProvider {
   async cancelSubscription(
     externalSubscriptionId: string,
     timing: { atPeriodEnd: boolean },
+    cancellation: Cancellation | null = null,
   ): Promise<ProviderSubscription> {
+    // Why (#533), in Stripe's own feedback list, so its dashboard shows it too.
+    const details = cancellation
+      ? {
+          cancellation_details: {
+            ...(cancellation.reason && {
+              feedback:
+                cancellation.reason.toLowerCase() as Stripe.SubscriptionUpdateParams.CancellationDetails.Feedback,
+            }),
+            ...(cancellation.comment && { comment: cancellation.comment }),
+          },
+        }
+      : {};
     try {
       const subscription = timing.atPeriodEnd
         ? await this.stripe.subscriptions.update(externalSubscriptionId, {
             cancel_at_period_end: true,
+            ...details,
             expand: ['latest_invoice'],
           })
         : await this.stripe.subscriptions.cancel(externalSubscriptionId, {
+            ...details,
             expand: ['latest_invoice'],
           });
       return toProviderSubscription(subscription);
@@ -1064,6 +1080,7 @@ function toProviderSubscription(subscription: Stripe.Subscription): ProviderSubs
     currentPeriodStart: new Date((item?.current_period_start ?? subscription.start_date) * 1000),
     currentPeriodEnd: new Date((item?.current_period_end ?? subscription.start_date) * 1000),
     cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    cancellation: toCancellation(subscription.cancellation_details),
     externalPriceId: item?.price.id ?? '',
     quantity: item?.quantity ?? 1,
     currentPeriodPaid,
@@ -1086,4 +1103,14 @@ function toProviderSubscription(subscription: Stripe.Subscription): ProviderSubs
         ? new Date(subscription.trial_end * 1000)
         : null,
   };
+}
+
+// Why the customer canceled, from Stripe's feedback list and comment (#533); null when unsaid.
+function toCancellation(
+  details: Stripe.Subscription.CancellationDetails | null | undefined,
+): Cancellation | null {
+  const feedback = details?.feedback?.toUpperCase();
+  const reason = CANCELLATION_REASONS.find((candidate) => candidate === feedback) ?? null;
+  const comment = details?.comment?.trim() || null;
+  return reason || comment ? { reason, comment } : null;
 }

@@ -20,6 +20,8 @@ const subscription: BillingSubscriptionState = {
   currentPeriodStart: start,
   currentPeriodEnd: end,
   cancelAtPeriodEnd: false,
+  cancellationReason: null,
+  cancellationComment: null,
   endRequestedFor: null,
   endReason: null,
   endedAt: null,
@@ -94,7 +96,17 @@ describe('billing outbound events', () => {
     const [event] = billingSubscriptionEvents(subscription, canceled, now);
     expect(event).toMatchObject({
       type: 'subscription.canceled',
-      data: { status: 'canceled', canceledAt: now.toISOString(), endsAt: end.toISOString() },
+      data: {
+        status: 'canceled',
+        canceledAt: now.toISOString(),
+        endsAt: end.toISOString(),
+        cancellation: null,
+      },
+    });
+    // Why, when said (#533).
+    const explained = { ...canceled, cancellationReason: 'UNUSED' as const };
+    expect(billingSubscriptionEvents(subscription, explained, now)[0]?.data).toMatchObject({
+      cancellation: { reason: 'UNUSED', comment: null },
     });
     expect(billingSubscriptionEvents(canceled, canceled, now)).toEqual([]);
     // Resumed at the provider (#520), from Pilo or the customer portal.

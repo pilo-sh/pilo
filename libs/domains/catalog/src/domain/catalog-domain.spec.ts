@@ -277,6 +277,23 @@ describe('Subscription', () => {
     expect(subscription.advance(() => monthly)).toBe(false);
     expect(subscription.status).toBe('ended');
   });
+
+  it('keeps why it was canceled, and forgets it on a resume (#533)', () => {
+    const subscription = start();
+    subscription.cancel('END_OF_PERIOD', at('2026-01-20T00:00:00Z'), {
+      reason: 'MISSING_FEATURES',
+      comment: '  no export  ',
+    });
+    expect(subscription.toState()).toMatchObject({
+      cancellationReason: 'MISSING_FEATURES',
+      cancellationComment: 'no export',
+    });
+    subscription.resume(at('2026-01-21T00:00:00Z'));
+    expect(subscription.toState()).toMatchObject({
+      cancellationReason: null,
+      cancellationComment: null,
+    });
+  });
 });
 
 describe('allocations', () => {

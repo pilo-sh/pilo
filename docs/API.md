@@ -518,7 +518,7 @@ Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks
   - `purchase.completed`, `purchase.refunded`.
 - **From billing**, for subscriptions paid through a provider (`management: BILLING`). `data`: `subscriptionId` (the catalog's), `organizationId`, `priceId`, `quantity`, `management`, `status`, `currentPeriodStart`, `currentPeriodEnd`; no `productId` or `revisionId`, read the subscription from the API.
   - `subscription.past_due`: a renewal failed; the provider retries during the grace period (`status: past_due`).
-  - `subscription.canceled`: the cancellation was asked at the provider; it runs until `endsAt` (also `canceledAt`). The end itself is `subscription.ended`, from the catalog.
+  - `subscription.canceled`: the cancellation was asked at the provider; it runs until `endsAt` (also `canceledAt`). The end itself is `subscription.ended`, from the catalog. It carries `cancellation` (#533): why, when said, else null.
   - `subscription.resumed`: that cancellation was undone at the provider (through Pilo or the customer portal) before the end; it renews again.
 - **Checkouts**. `checkout.expired`: a checkout was not paid in time. `data`: `checkoutId`, `organizationId`, `accountId` (who opened it), `mode` (`payment`, `subscription`), `revisionId`, `priceId`, `quantity`, `amount` (minor units, whole quantity), `currency`, `createdAt`.
 - **Members** of an organization. `data`: `organizationId`, `membershipId`, `accountId` (the member), `roleId`, `actorAccountId` (the account whose action made the change, `null` when no member's did, e.g. an admin deleting the account). No email address and no name: read them from the API.
@@ -539,3 +539,4 @@ Pilo sends events to the HTTPS endpoints an admin registers (`/v1/admin/webhooks
 ## Deprecation
 
 Deprecated endpoints or fields must be explicitly documented and given a migration path before removal when consumers depend on them.
+- A cancellation can say why (#533): `reason` (TOO_EXPENSIVE, MISSING_FEATURES, SWITCHED_SERVICE, UNUSED, CUSTOMER_SERVICE, LOW_QUALITY, TOO_COMPLEX, OTHER) and `comment` (500 characters at most), both optional, on `POST /v1/admin/subscriptions/{id}/cancel` and `POST /v1/organizations/{organizationId}/billing/subscriptions/{subscriptionId}/cancel`. The subscription returns them as `cancellation` (null when nothing was said, and once it renews again), and so does the `subscription.canceled` event. A paid subscription passes them on to the payment provider, and reads back what the customer chose in the provider's portal.

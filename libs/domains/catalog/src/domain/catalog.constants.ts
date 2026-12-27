@@ -61,6 +61,18 @@ export const SALES_SUBSCRIPTION_STATUSES = [
 export const PURCHASE_STATUSES = ['completed', 'refunded'] as const;
 export const CHANGE_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
 export const CANCEL_TIMINGS = ['IMMEDIATE', 'END_OF_PERIOD'] as const;
+// Why a subscription is canceled (#533), the list payment providers use.
+export const CANCELLATION_REASONS = [
+  'TOO_EXPENSIVE',
+  'MISSING_FEATURES',
+  'SWITCHED_SERVICE',
+  'UNUSED',
+  'CUSTOMER_SERVICE',
+  'LOW_QUALITY',
+  'TOO_COMPLEX',
+  'OTHER',
+] as const;
+export const CANCELLATION_COMMENT_MAX_LENGTH = 500;
 export const ALLOCATION_REASONS = ['start', 'renewal', 'transition', 'purchase'] as const;
 export const QUANTITY_MAX = 10_000;
 

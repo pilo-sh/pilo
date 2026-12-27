@@ -648,6 +648,24 @@ describe('paid subscriptions (D3)', () => {
       cancelAtPeriodEnd: true,
     });
     expect(context.catalog.subscriptions.get(subscription.id)?.ended).toBe(false);
+    // Why (#533): kept with the subscription and passed on to the provider.
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      cancellationReason: null,
+    });
+    await context.cancel.execute({
+      ...cancel,
+      cancellation: { reason: 'TOO_EXPENSIVE', comment: ' cheaper elsewhere ' },
+    });
+    expect(context.world.cancellations.at(-1)).toEqual({
+      externalSubscriptionId: 'sub_cs_1',
+      atPeriodEnd: true,
+      cancellation: { reason: 'TOO_EXPENSIVE', comment: ' cheaper elsewhere ' },
+    });
+    await context.subscriptionEvent('sub_cs_1');
+    expect(context.store.subscriptions.get(subscription.id)).toMatchObject({
+      cancellationReason: 'TOO_EXPENSIVE',
+      cancellationComment: 'cheaper elsewhere',
+    });
     // The provider ends it at the period end.
     current = FIRST.end;
     context.world.subscriptions.get('sub_cs_1')!.status = 'ended';

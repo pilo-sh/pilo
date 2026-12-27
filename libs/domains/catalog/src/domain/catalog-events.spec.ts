@@ -23,6 +23,8 @@ const subscription: SubscriptionState = {
   allocatedUntil: start,
   pendingChange: null,
   canceledAt: null,
+  cancellationReason: null,
+  cancellationComment: null,
   endsAt: null,
   trialEndsAt: null,
   createdAt: start,
@@ -64,6 +66,7 @@ describe('catalog events', () => {
         currentPeriodStart: start.toISOString(),
         currentPeriodEnd: next.toISOString(),
         canceledAt: null,
+        cancellation: null,
         endsAt: null,
       },
     });
@@ -106,6 +109,11 @@ describe('catalog events', () => {
     expect(types(subscriptionEvents(subscription, canceled, now))).toEqual([
       'subscription.canceled',
     ]);
+    // Why, when said (#533).
+    const explained = { ...canceled, cancellationReason: 'TOO_EXPENSIVE' as const };
+    expect(subscriptionEvents(subscription, explained, now)[0]?.data).toMatchObject({
+      cancellation: { reason: 'TOO_EXPENSIVE', comment: null },
+    });
     const ended = { ...canceled, status: 'ended' as const };
     expect(types(subscriptionEvents(canceled, ended, now))).toEqual(['subscription.ended']);
     // Resumed before the end (#520).
