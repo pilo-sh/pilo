@@ -1,3 +1,4 @@
+import { AdminMembers } from './application/admin-members.js';
 import { Global, Module } from '@nestjs/common';
 import { DATABASE, type Database } from '@pilo/database';
 import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
@@ -490,6 +491,15 @@ import { OrganizationsDirectoryController } from './presentation/http/organizati
       useFactory: (organizations: ListOrganizations, activity: OrganizationActivityRepository) =>
         new ListOrganizationActivity(organizations, activity),
       inject: [ListOrganizations, ORGANIZATION_ACTIVITY_REPOSITORY],
+    },
+    {
+      provide: AdminMembers,
+      useFactory: (
+        organizations: OrganizationRepository,
+        memberships: MembershipRepository,
+        roles: RoleRepository,
+      ) => new AdminMembers(organizations, memberships, roles),
+      inject: [ORGANIZATION_REPOSITORY, MEMBERSHIP_REPOSITORY, ROLE_REPOSITORY],
     },
     {
       provide: ListAdminMembers,

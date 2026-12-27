@@ -320,6 +320,7 @@ GET    /v1/organization-logos/{logoId}             an uploaded logo, public
 - An address set with `PATCH` replaces an uploaded image, and an upload replaces an address. Pilo never fetches the address: it must be `https`, 2048 characters at most.
 - The admin API does the same with `PUT`/`DELETE /v1/admin/organizations/{organizationId}/logo` (`admin.organizations.write`, `204`).
 - The admin renames an organization or sets its logo address with `PATCH /v1/admin/organizations/{id}` (`admin.organizations.write`, #521): the body and rules of `PATCH /v1/organizations/{organizationId}`, answered as `GET /v1/admin/organizations/{id}`.
+- The admin manages an organization's members (#531, `admin.organizations.write`): `PATCH`/`DELETE /v1/admin/organizations/{id}/members/{membershipId}` change a role or remove a member, `POST /v1/admin/organizations/{id}/ownership-transfer` `{ membershipId, previousOwnerRoleId }` makes a member the owner and gives every other owner `previousOwnerRoleId`. The last owner always stays (`409 LAST_OWNER`); the events carry a null `actorAccountId`.
 
 **Accepting an invitation** (`users.act`, the invited person's session). Two routes, one effect: the membership, the activity entry and the `member.joined` event.
 
