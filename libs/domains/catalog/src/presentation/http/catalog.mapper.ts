@@ -26,7 +26,7 @@ import {
   PURCHASE_ID_PREFIX,
   SUBSCRIPTION_ID_PREFIX,
 } from '../../domain/catalog.constants.js';
-import type { AllocationState } from '../../domain/catalog.types.js';
+import type { AllocationState, SubscriptionState } from '../../domain/catalog.types.js';
 import {
   AccessPendingError,
   CatalogInvalidError,
@@ -297,6 +297,7 @@ export function toSubscriptionResponse(view: SubscriptionView): SubscriptionResp
           }
         : null,
     canceledAt: state.canceledAt?.toISOString() ?? null,
+    cancellation: cancellationOf(state),
     endsAt: state.endsAt?.toISOString() ?? null,
     trialEndsAt: state.trialEndsAt?.toISOString() ?? null,
   };
@@ -535,4 +536,11 @@ export function toCatalogHttpError(error: unknown): unknown {
   }
   const match = statuses.find(([type]) => error instanceof type);
   return match && error instanceof Error ? new HttpError(match[1], match[2], error.message) : error;
+}
+
+// Why it was canceled (#533); null when nothing was said.
+function cancellationOf(state: SubscriptionState) {
+  return state.cancellationReason || state.cancellationComment
+    ? { reason: state.cancellationReason, comment: state.cancellationComment }
+    : null;
 }

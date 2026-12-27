@@ -3,6 +3,7 @@ import type {
   ALLOCATION_EXPIRATIONS,
   ALLOCATION_REASONS,
   CANCEL_TIMINGS,
+  CANCELLATION_REASONS,
   CATALOG_EVENT_TYPES,
   CHANGE_TIMINGS,
   ENTITLEMENT_MODES,
@@ -35,6 +36,13 @@ export type SalesSubscriptionStatus = (typeof SALES_SUBSCRIPTION_STATUSES)[numbe
 export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
 export type ChangeTiming = (typeof CHANGE_TIMINGS)[number];
 export type CancelTiming = (typeof CANCEL_TIMINGS)[number];
+export type CancellationReason = (typeof CANCELLATION_REASONS)[number];
+
+// Why it was canceled (#533): both optional.
+export interface Cancellation {
+  reason: CancellationReason | null;
+  comment: string | null;
+}
 export type Unlimited = typeof UNLIMITED;
 
 export type EntitlementValue = boolean | number | Unlimited;
@@ -127,6 +135,9 @@ export interface SubscriptionState {
   allocatedUntil: Date;
   pendingChange: PendingChange | null;
   canceledAt: Date | null;
+  // Why, when it was said (#533); cleared on a resume.
+  cancellationReason: CancellationReason | null;
+  cancellationComment: string | null;
   endsAt: Date | null;
   // The end of the free trial a BILLING subscription started with (#240): its first period.
   trialEndsAt: Date | null;

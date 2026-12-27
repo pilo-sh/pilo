@@ -34,7 +34,10 @@ export class CancelSubscription {
       if (subscription.isBillingManaged) {
         throw new SubscriptionBillingManagedError();
       }
-      subscription.cancel(input.effective, now);
+      subscription.cancel(input.effective, now, {
+        reason: input.reason ?? null,
+        comment: input.comment ?? null,
+      });
       await commerce.saveSubscription(subscription);
       return this.engine.subscriptionView(reader, subscription);
     });

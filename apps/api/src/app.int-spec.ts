@@ -6530,8 +6530,18 @@ describe('Pilo API', () => {
       await http()
         .post(`/v1/admin/subscriptions/${ending.id}/cancel`)
         .set(admin)
-        .send({ effective: 'END_OF_PERIOD' })
+        .send({ effective: 'END_OF_PERIOD', reason: 'NOPE' })
+        .expect(400);
+      const canceled = await http()
+        .post(`/v1/admin/subscriptions/${ending.id}/cancel`)
+        .set(admin)
+        .send({ effective: 'END_OF_PERIOD', reason: 'TOO_EXPENSIVE', comment: 'Budget cut' })
         .expect(200);
+      // Why it was canceled (#533).
+      expect(canceled.body.cancellation).toEqual({
+        reason: 'TOO_EXPENSIVE',
+        comment: 'Budget cut',
+      });
       const sales = async (query: Record<string, string> = {}) =>
         (await http().get('/v1/admin/sales/subscriptions').query(query).set(admin).expect(200))
           .body;
@@ -6553,7 +6563,11 @@ describe('Pilo API', () => {
         },
         {
           type: 'subscription.canceled',
-          data: expect.objectContaining({ status: 'canceled', endsAt: expect.any(String) }),
+          data: expect.objectContaining({
+            status: 'canceled',
+            endsAt: expect.any(String),
+            cancellation: { reason: 'TOO_EXPENSIVE', comment: 'Budget cut' },
+          }),
         },
       ]);
 

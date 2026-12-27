@@ -17,6 +17,19 @@ export const PLAN_CHANGE_TIMINGS = ['IMMEDIATE', 'NEXT_PERIOD'] as const;
 // TRIALING: in its free trial, until the first period is paid (#240).
 export const BILLING_SUBSCRIPTION_STATUSES = ['TRIALING', 'ACTIVE', 'PAST_DUE', 'ENDED'] as const;
 // Why a paid subscription ended: for the audit, never a different catalog mechanism.
+// Why a paid subscription is canceled (#533), the list payment providers use.
+export const CANCELLATION_REASONS = [
+  'TOO_EXPENSIVE',
+  'MISSING_FEATURES',
+  'SWITCHED_SERVICE',
+  'UNUSED',
+  'CUSTOMER_SERVICE',
+  'LOW_QUALITY',
+  'TOO_COMPLEX',
+  'OTHER',
+] as const;
+export const CANCELLATION_COMMENT_MAX_LENGTH = 500;
+
 export const SUBSCRIPTION_END_REASONS = [
   'USER_CANCELLED',
   'PAYMENT_FAILURE',

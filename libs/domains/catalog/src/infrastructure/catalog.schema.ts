@@ -29,6 +29,7 @@ import type {
   EntitlementGrant,
   ProductVisibility,
   SubscriptionManagement,
+  CancellationReason,
   Metadata,
 } from '../domain/catalog.types.js';
 import {
@@ -305,6 +306,9 @@ export const subscriptions = pgTable(
     allocatedUntil: timestamp('allocated_until', { withTimezone: true }).notNull(),
     pendingChange: jsonb('pending_change').$type<StoredPendingChange>(),
     canceledAt: timestamp('canceled_at', { withTimezone: true }),
+    // Why it was canceled, when said (#533).
+    cancellationReason: text('cancellation_reason').$type<CancellationReason>(),
+    cancellationComment: text('cancellation_comment'),
     endsAt: timestamp('ends_at', { withTimezone: true }),
     // The end of the free trial it started with (#240).
     trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }),

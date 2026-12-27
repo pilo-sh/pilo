@@ -247,6 +247,10 @@ export function toBillingSubscriptionResponse(
     currentPeriodStart: state.currentPeriodStart.toISOString(),
     currentPeriodEnd: state.currentPeriodEnd.toISOString(),
     cancelAtPeriodEnd: state.cancelAtPeriodEnd,
+    cancellation:
+      state.cancellationReason || state.cancellationComment
+        ? { reason: state.cancellationReason, comment: state.cancellationComment }
+        : null,
     endReason: state.endReason,
     endedAt: state.endedAt?.toISOString() ?? null,
     trialEndsAt: state.trialEndsAt?.toISOString() ?? null,

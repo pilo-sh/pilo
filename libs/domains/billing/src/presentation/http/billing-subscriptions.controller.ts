@@ -160,6 +160,10 @@ export class BillingSubscriptionsController {
           organizationId,
           subscriptionId,
           atPeriodEnd: body.atPeriodEnd,
+          cancellation:
+            body.reason || body.comment
+              ? { reason: body.reason ?? null, comment: body.comment ?? null }
+              : null,
         }),
       );
     } catch (error) {

@@ -78,6 +78,11 @@ function subscriptionData(state: SubscriptionState): Record<string, unknown> {
     currentPeriodStart: state.currentPeriodStart.toISOString(),
     currentPeriodEnd: state.currentPeriodEnd.toISOString(),
     canceledAt: state.canceledAt?.toISOString() ?? null,
+    // Why (#533): null when nothing was said.
+    cancellation:
+      state.cancellationReason || state.cancellationComment
+        ? { reason: state.cancellationReason, comment: state.cancellationComment }
+        : null,
     endsAt: state.endsAt?.toISOString() ?? null,
   };
 }

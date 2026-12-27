@@ -1,6 +1,7 @@
 import type { SecretCipher } from '@pilo/encryption';
 import type { JobQueue } from '@pilo/jobs';
 import type { BillingSubscription } from '../domain/billing-subscription.js';
+import type { Cancellation } from '../domain/billing.types.js';
 import { BillingInvalidError, SubscriptionNotFoundError } from '../domain/errors.js';
 import { SYNC_SUBSCRIPTION_JOB } from './billing.constants.js';
 import type { BillingAccess } from './billing-access.js';
@@ -33,7 +34,7 @@ export class CancelBillingSubscription {
   ) {}
 
   async execute(
-    input: SubscriptionInput & { atPeriodEnd?: boolean },
+    input: SubscriptionInput & { atPeriodEnd?: boolean; cancellation?: Cancellation | null },
   ): Promise<BillingSubscription> {
     const { access, configurations, registry, cipher, settings, store, queue } = this.deps;
     await access.assertBillingManager(input.sessionToken, input.organizationId);
@@ -46,7 +47,7 @@ export class CancelBillingSubscription {
       if (found.status === 'ENDED') {
         throw new BillingInvalidError('This subscription has already ended');
       }
-      found.endRequested('USER_CANCELLED', now);
+      found.endRequested('USER_CANCELLED', now, input.cancellation ?? null);
       await sales.saveSubscription(found);
       return found;
     });
@@ -60,6 +61,7 @@ export class CancelBillingSubscription {
     await providerFor(registry, cipher, configuration).cancelSubscription(
       state.externalSubscriptionId,
       { atPeriodEnd },
+      input.cancellation ?? null,
     );
     await queue.enqueue(SYNC_SUBSCRIPTION_JOB, {
       providerConfigurationId: configuration.id,

@@ -20,6 +20,7 @@ import type {
   RevenueEntryState,
   PriceMappingState,
   ProviderCheckout,
+  Cancellation,
   ProviderSubscription,
   ScheduledActionState,
   WebhookEventKind,
@@ -623,8 +624,16 @@ export class FakeProvider implements BillingProvider {
     }
   }
 
-  async cancelSubscription(externalSubscriptionId: string, timing: { atPeriodEnd: boolean }) {
-    this.world.cancellations.push({ externalSubscriptionId, ...timing });
+  async cancelSubscription(
+    externalSubscriptionId: string,
+    timing: { atPeriodEnd: boolean },
+    cancellation: Cancellation | null = null,
+  ) {
+    this.world.cancellations.push({
+      externalSubscriptionId,
+      ...timing,
+      ...(cancellation && { cancellation }),
+    });
     const subscription = this.world.subscriptions.get(externalSubscriptionId)!;
     if (timing.atPeriodEnd) {
       subscription.cancelAtPeriodEnd = true;
@@ -724,7 +733,11 @@ export class FakeProviderWorld implements BillingProvidersRegistry {
   // sessionId → the days of free trial its subscription starts with.
   readonly trials = new Map<string, number>();
   readonly subscriptions = new Map<string, ProviderSubscription>();
-  readonly cancellations: { externalSubscriptionId: string; atPeriodEnd: boolean }[] = [];
+  readonly cancellations: {
+    externalSubscriptionId: string;
+    atPeriodEnd: boolean;
+    cancellation?: Cancellation;
+  }[] = [];
   readonly resumptions: string[] = [];
   readonly portalSessions: {
     externalCustomerId: string;

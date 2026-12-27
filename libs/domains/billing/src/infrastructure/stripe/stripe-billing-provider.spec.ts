@@ -303,6 +303,35 @@ describe('Stripe behind the BillingProvider port', () => {
     });
   });
 
+  it('passes why a subscription is canceled to Stripe, and reads it back (#533)', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    fetch.mockResolvedValueOnce(
+      json({
+        ...subscription(null),
+        cancel_at_period_end: true,
+        cancellation_details: { feedback: 'too_expensive', comment: 'cheaper elsewhere' },
+      }),
+    );
+    await expect(
+      new StripeBillingProvider(credentials).cancelSubscription(
+        'sub_1',
+        { atPeriodEnd: true },
+        { reason: 'TOO_EXPENSIVE', comment: 'cheaper elsewhere' },
+      ),
+    ).resolves.toMatchObject({
+      cancelAtPeriodEnd: true,
+      cancellation: { reason: 'TOO_EXPENSIVE', comment: 'cheaper elsewhere' },
+    });
+    const body = new URLSearchParams(String(fetch.mock.calls[0]?.[1]?.body));
+    expect(body.get('cancellation_details[feedback]')).toBe('too_expensive');
+    expect(body.get('cancellation_details[comment]')).toBe('cheaper elsewhere');
+    // Nothing said in the portal: no cancellation.
+    fetch.mockResolvedValueOnce(
+      json({ ...subscription(null), cancellation_details: { feedback: null, comment: null } }),
+    );
+    await expect(read()).resolves.toMatchObject({ cancellation: null });
+  });
+
   it('reports a period as paid only once its latest invoice is', async () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     fetch.mockResolvedValueOnce(

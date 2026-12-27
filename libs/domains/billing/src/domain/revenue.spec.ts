@@ -42,6 +42,8 @@ function subscribed(
     currentPeriodStart: period.start,
     currentPeriodEnd: period.end,
     cancelAtPeriodEnd: false,
+    cancellationReason: null,
+    cancellationComment: null,
     endRequestedFor: null,
     endReason: null,
     endedAt: null,

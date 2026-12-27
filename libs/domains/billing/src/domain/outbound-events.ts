@@ -27,6 +27,11 @@ export function billingSubscriptionEvents(
         ...subscriptionData(after),
         status: 'canceled',
         canceledAt: now.toISOString(),
+        // Why (#533): null when nothing was said.
+        cancellation:
+          after.cancellationReason || after.cancellationComment
+            ? { reason: after.cancellationReason, comment: after.cancellationComment }
+            : null,
         endsAt: after.currentPeriodEnd.toISOString(),
       },
       occurredAt: now,

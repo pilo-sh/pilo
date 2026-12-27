@@ -6,6 +6,7 @@ import type {
   CatalogPlan,
   DiscountState,
   PendingPlanChange,
+  Cancellation,
   ProviderSubscription,
   SubscriptionEffects,
   SubscriptionDiscount,
@@ -68,6 +69,8 @@ export class BillingSubscription {
       currentPeriodStart: input.provider.currentPeriodStart,
       currentPeriodEnd: input.provider.currentPeriodEnd,
       cancelAtPeriodEnd: input.provider.cancelAtPeriodEnd,
+      cancellationReason: input.provider.cancellation?.reason ?? null,
+      cancellationComment: input.provider.cancellation?.comment ?? null,
       endRequestedFor: null,
       endReason: null,
       endedAt: null,
@@ -107,6 +110,7 @@ export class BillingSubscription {
         this.state = {
           ...this.state,
           cancelAtPeriodEnd: provider.cancelAtPeriodEnd,
+          ...this.cancellationFrom(provider),
           updatedAt: now,
         };
         return effects;
@@ -143,8 +147,30 @@ export class BillingSubscription {
       this.state = { ...this.state, status: 'PAST_DUE' };
       effects.pastDue = true;
     }
-    this.state = { ...this.state, cancelAtPeriodEnd: provider.cancelAtPeriodEnd, updatedAt: now };
+    this.state = {
+      ...this.state,
+      cancelAtPeriodEnd: provider.cancelAtPeriodEnd,
+      ...this.cancellationFrom(provider),
+      updatedAt: now,
+    };
     return effects;
+  }
+
+  // Why it is canceled (#533): what the provider says (its portal asks), else what was said in
+  // Pilo; forgotten once it renews again.
+  private cancellationFrom(provider: ProviderSubscription) {
+    if (!provider.cancelAtPeriodEnd && provider.status !== 'ended') {
+      return { cancellationReason: null, cancellationComment: null };
+    }
+    return provider.cancellation
+      ? {
+          cancellationReason: provider.cancellation.reason,
+          cancellationComment: provider.cancellation.comment,
+        }
+      : {
+          cancellationReason: this.state.cancellationReason,
+          cancellationComment: this.state.cancellationComment,
+        };
   }
 
   // Pilo asked the provider for this change: the convergence applies it with the revision
@@ -188,8 +214,20 @@ export class BillingSubscription {
   }
 
   // Pilo asks the provider to end it: the end that follows is attributed to this reason.
-  endRequested(reason: SubscriptionEndReason, now: Date): void {
-    this.state = { ...this.state, endRequestedFor: reason, updatedAt: now };
+  endRequested(
+    reason: SubscriptionEndReason,
+    now: Date,
+    cancellation: Cancellation | null = null,
+  ): void {
+    this.state = {
+      ...this.state,
+      endRequestedFor: reason,
+      ...(cancellation && {
+        cancellationReason: cancellation.reason,
+        cancellationComment: cancellation.comment?.trim() || null,
+      }),
+      updatedAt: now,
+    };
   }
 
   // Pilo asks the provider to keep it after all (#520): an end Pilo asked for is forgotten, and
