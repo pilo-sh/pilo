@@ -5,6 +5,7 @@ import {
   Folder,
   KeyRound,
   KeySquare,
+  Bell,
   Lock,
   LogIn,
   Mail,
@@ -105,6 +106,7 @@ export const SETTINGS_NAV: readonly NavGroup[] = [
       { id: 'profile', route: 'account', icon: UserRound, cloudOnly: true },
       { id: 'security', route: 'accountSecurity', icon: Lock, cloudOnly: true },
       { id: 'password', route: 'accountPassword', icon: Lock },
+      { id: 'notifications', route: 'accountNotifications', icon: Bell },
     ],
   },
 ];

@@ -20,7 +20,8 @@ export const ROUTES = {
   // password reset. The platform keeps the attempt in its cookie.
   twoFactorSignIn: '/sign-in/two-factor',
   newApplication: '/new',
-  // Self-hosted mode only (INSTANCE_LEVEL_ROUTES): the first run, managing admins, one's password.
+  // Self-hosted mode only (INSTANCE_LEVEL_ROUTES): the first run, managing admins, one's password
+  // and one's sales notifications.
   setup: '/setup',
   adminNew: '/admins/new',
   admin: '/admins/:id',
@@ -28,6 +29,7 @@ export const ROUTES = {
   account: '/account',
   accountSecurity: '/account/security',
   accountPassword: '/account/password',
+  accountNotifications: '/account/notifications',
   // Cloud mode only: the open application's own settings, under `settings`, a segment no slug
   // can take (#362).
   applicationSettings: '/settings/general',

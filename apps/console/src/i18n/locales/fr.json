@@ -83,7 +83,8 @@
       "profile": "Profil",
       "security": "Sécurité",
       "adminKeys": "Clés d’administration",
-      "auditLog": "Journal d’audit"
+      "auditLog": "Journal d’audit",
+      "notifications": "Notifications"
     }
   },
   "overview": {
@@ -561,7 +562,8 @@
       "organizations": "Organisations",
       "projects": "Projets",
       "earlyAccess": "Accès anticipé",
-      "contact": "Contact"
+      "contact": "Contact",
+      "sales": "Ventes (pour vous)"
     },
     "types": {
       "email_verification_code": {
@@ -639,6 +641,30 @@
       "early_access_invitation": {
         "name": "Invitation à l’accès anticipé",
         "lead": "À une personne de la liste d’attente, quand un admin l’invite."
+      },
+      "operator_subscription_started": {
+        "name": "Nouvel abonnement",
+        "lead": "À vous, quand un client s’abonne (vos notifications)."
+      },
+      "operator_subscription_renewed": {
+        "name": "Abonnement renouvelé",
+        "lead": "À vous, quand un abonnement est payé pour une nouvelle période."
+      },
+      "operator_subscription_canceled": {
+        "name": "Abonnement résilié",
+        "lead": "À vous, quand un abonnement est résilié, avec son motif."
+      },
+      "operator_subscription_past_due": {
+        "name": "Paiement échoué",
+        "lead": "À vous, quand le paiement d’un renouvellement échoue."
+      },
+      "operator_purchase_completed": {
+        "name": "Achat payé",
+        "lead": "À vous, quand un achat ponctuel est payé."
+      },
+      "operator_purchase_refunded": {
+        "name": "Achat remboursé",
+        "lead": "À vous, quand un achat est remboursé."
       }
     },
     "customized": "Personnalisé",
@@ -2798,6 +2824,40 @@
       "older": "Événements plus anciens",
       "empty": "Aucun événement d’usage",
       "emptyHint": "Les événements que l’application envoie pour ce client apparaissent ici."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "lead": "Les e-mails de ventes que vous recevez à votre adresse. Chaque admin choisit les siens.",
+    "card": "E-mails de ventes",
+    "cardLead": "Un e-mail chaque fois que cela arrive dans votre app. Tous sont désactivés tant que vous ne les activez pas.",
+    "noSmtp": "Aucun serveur d’e-mail n’est configuré : rien ne sera envoyé tant qu’il n’y en a pas.",
+    "setUpEmails": "Configurer les e-mails",
+    "events": {
+      "subscription_started": {
+        "label": "Nouvel abonnement",
+        "lead": "Un client souscrit à une offre."
+      },
+      "subscription_renewed": {
+        "label": "Renouvellement",
+        "lead": "Un abonnement est payé pour une nouvelle période."
+      },
+      "subscription_canceled": {
+        "label": "Résiliation",
+        "lead": "Un abonnement est résilié, avec le motif quand le client en a donné un."
+      },
+      "subscription_past_due": {
+        "label": "Paiement échoué",
+        "lead": "Le paiement d’un renouvellement échoue et l’abonnement passe en retard de paiement."
+      },
+      "purchase_completed": {
+        "label": "Achat",
+        "lead": "Un achat ponctuel est payé."
+      },
+      "purchase_refunded": {
+        "label": "Remboursement",
+        "lead": "Un achat est remboursé."
+      }
     }
   }
 }
