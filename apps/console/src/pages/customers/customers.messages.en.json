@@ -125,7 +125,17 @@
         "SUBSCRIBED": "Subscribed",
         "AT_RISK": "At risk",
         "FREE": "Free"
-      }
+      },
+      "sort": {
+        "label": "Order",
+        "created": "Newest first",
+        "mrr": "Highest MRR",
+        "revenue": "Highest revenue",
+        "currency": "Currency",
+        "mrrLead": "Highest MRR in {currency}. Customers without any are left out.",
+        "revenueLead": "Highest revenue collected in {currency} since the start. Customers without any are left out."
+      },
+      "export": "Export as CSV"
     },
     "organization": {
       "logo": {

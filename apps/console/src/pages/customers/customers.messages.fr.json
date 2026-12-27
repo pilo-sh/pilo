@@ -125,7 +125,17 @@
         "SUBSCRIBED": "Abonnée",
         "AT_RISK": "À risque",
         "FREE": "Gratuite"
-      }
+      },
+      "sort": {
+        "label": "Ordre",
+        "created": "Plus récents",
+        "mrr": "MRR le plus élevé",
+        "revenue": "Revenu le plus élevé",
+        "currency": "Devise",
+        "mrrLead": "MRR le plus élevé en {currency}. Les clients qui n’en ont pas sont exclus.",
+        "revenueLead": "Revenu encaissé le plus élevé en {currency} depuis le début. Les clients qui n’en ont pas sont exclus."
+      },
+      "export": "Exporter en CSV"
     },
     "organization": {
       "logo": {

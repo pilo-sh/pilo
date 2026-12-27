@@ -8,6 +8,7 @@ import type {
   CommerceFilter,
   CommerceStatus,
   LedgerKind,
+  OrganizationSort,
   PurchaseStatus,
   SubscriptionStateKey,
 } from './customers.types';
@@ -66,6 +67,9 @@ export const MINUTE_MS = 60_000;
 export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
 export const RELATIVE_DAYS = 7;
+
+// The organizations list's orders (#532); the money ones need a currency.
+export const ORGANIZATION_SORTS: readonly OrganizationSort[] = ['created', 'mrr', 'revenue'];
 
 // The organizations list's chips, in the design's order.
 export const COMMERCE_FILTERS: readonly CommerceFilter[] = ['ALL', 'SUBSCRIBED', 'FREE', 'AT_RISK'];

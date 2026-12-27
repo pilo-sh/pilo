@@ -331,7 +331,8 @@
     "organizationConversionRequired": "Une organisation personnelle n’a pas de nom : elle porte celui de son propriétaire.",
     "earlyAccessAlreadyInvited": "Cette demande a déjà été invitée : elle ne peut plus être refusée.",
     "lastOrganizationOwner": "C’est le dernier propriétaire de l’organisation : rendez d’abord un autre membre propriétaire.",
-    "membershipNotFound": "Cette personne ne fait plus partie de l’organisation."
+    "membershipNotFound": "Cette personne ne fait plus partie de l’organisation.",
+    "organizationExportTooLarge": "Plus de 10 000 clients : recherchez ou filtrez d’abord la liste."
   },
   "auth": {
     "rule": "12 caractères au moins",

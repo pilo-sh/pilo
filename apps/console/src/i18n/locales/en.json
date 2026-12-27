@@ -331,7 +331,8 @@
     "organizationConversionRequired": "A personal organization has no name: it is titled by its owner.",
     "earlyAccessAlreadyInvited": "This request was already invited: it can no longer be declined.",
     "lastOrganizationOwner": "This is the organization’s last owner: make another member the owner first.",
-    "membershipNotFound": "This person is no longer a member of the organization."
+    "membershipNotFound": "This person is no longer a member of the organization.",
+    "organizationExportTooLarge": "More than 10,000 customers: search or filter the list first."
   },
   "auth": {
     "rule": "At least 12 characters",
