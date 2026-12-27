@@ -29,6 +29,7 @@ export const ORGANIZATIONS_ERROR_CODES = {
   personalOrganizationExists: 'PERSONAL_ORGANIZATION_EXISTS',
   organizationKindDisabled: 'ORGANIZATION_KIND_DISABLED',
   organizationHasActiveSubscriptions: 'ORGANIZATION_HAS_ACTIVE_SUBSCRIPTIONS',
+  exportTooLarge: 'ORGANIZATION_EXPORT_TOO_LARGE',
 } as const;
 
 export const ORGANIZATION_ID_EXAMPLE = 'org_01jbz3k6w0q8m2v4t6y8a0c2e4';
@@ -50,3 +51,15 @@ export const ACTIVITY_ID_EXAMPLE = 'act_01jbz3k6w0q8m2v4t6y8a0c2e4';
 export const ACTIVITY_CATEGORY_LIST_PATTERN = /^[a-z]+(,[a-z]+)*$/;
 
 export const ORGANIZATION_LOGO_ID_EXAMPLE = 'olg_0123456789abcdefghjkmnpqrstvwxyz012345';
+
+export const ORGANIZATION_CSV_COLUMNS = [
+  'id',
+  'kind',
+  'name',
+  'ownerEmail',
+  'memberCount',
+  'createdAt',
+  'commerceStatus',
+  'primaryProduct',
+  'mrr',
+] as const;

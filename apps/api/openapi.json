@@ -29948,6 +29948,17 @@
             }
           },
           {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "ISO 4217 code, for `sort=mrr` or `sort=revenue`.",
+            "schema": {
+              "example": "EUR",
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          {
             "name": "cursor",
             "required": false,
             "in": "query",
@@ -29977,6 +29988,20 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 254
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "`created` (default): newest first, paged. `mrr` (now) and `revenue` (collected since the start) need `currency`: one page of the highest amounts in that currency, organizations without any left out, no next page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created",
+                "mrr",
+                "revenue"
+              ]
             }
           }
         ],
@@ -30285,6 +30310,240 @@
           }
         ],
         "summary": "List every organization of the instance, newest first",
+        "tags": [
+          "Admin · Organizations"
+        ]
+      }
+    },
+    "/v1/admin/organizations/export": {
+      "get": {
+        "description": "The filters and sort of the list, without paging: every row, newest first (a sort by money gives its one page). 422 `ORGANIZATION_EXPORT_TOO_LARGE` beyond 10 000 rows (narrow it). Text that a spreadsheet would run as a formula is prefixed with an apostrophe. `mrr` holds each currency as `EUR 2900` (minor units).",
+        "operationId": "OrganizationsAdminController_exportOrganizations",
+        "parameters": [
+          {
+            "name": "commerce",
+            "required": false,
+            "in": "query",
+            "description": "SUBSCRIBED: a paid subscription in good standing. AT_RISK: a paid subscription past due or ending at its period end. FREE: no paid subscription.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SUBSCRIBED",
+                "AT_RISK",
+                "FREE"
+              ]
+            }
+          },
+          {
+            "name": "currency",
+            "required": false,
+            "in": "query",
+            "description": "ISO 4217 code, for `sort=mrr` or `sort=revenue`.",
+            "schema": {
+              "example": "EUR",
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "An organization id (exact), an owner’s email address (exact), or part of a name.",
+            "schema": {
+              "example": "acme",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 254
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "`created` (default): newest first, paged. `mrr` (now) and `revenue` (collected since the start) need `currency`: one page of the highest amounts in that currency, organizations without any left out, no next page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created",
+                "mrr",
+                "revenue"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials (`UNAUTHENTICATED`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Value not allowed by the instance configuration.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "description": "Stable, machine-readable error code."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Human-readable message."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Correlation ID of the request."
+                    },
+                    "details": {
+                      "type": "object",
+                      "description": "Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email)."
+                    }
+                  },
+                  "example": {
+                    "code": "INVALID_REQUEST",
+                    "message": "Invalid request: email: Invalid email address",
+                    "requestId": "req_01jabc"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "admin-token": [
+              "admin.organizations.read"
+            ]
+          }
+        ],
+        "summary": "Export the organizations the filters keep, as CSV",
         "tags": [
           "Admin · Organizations"
         ]

@@ -16,7 +16,11 @@ import type {
   OrganizationKind,
 } from '../domain/organizations.types.js';
 import type { Role } from '../domain/role.js';
-import type { COMMERCE_STATUSES, ACCOUNT_RELEASE_BLOCKERS } from './organizations.constants.js';
+import type {
+  COMMERCE_STATUSES,
+  ACCOUNT_RELEASE_BLOCKERS,
+  ORGANIZATION_LIST_SORTS,
+} from './organizations.constants.js';
 
 // Ports implemented by the infrastructure layer.
 
@@ -92,6 +96,8 @@ export interface CommerceDirectory {
   scope(status: CommerceStatus): Promise<{ organizationIds: string[]; exclude: boolean }>;
   // Collected since the start, per currency, with the number of payments.
   revenueOf(organizationId: string): Promise<LifetimeRevenue[]>;
+  // Organizations with the most MRR now or revenue collected in a currency, highest first (#532).
+  rank(by: 'mrr' | 'revenue', currency: string, limit: number): Promise<string[]>;
 }
 
 // Why an account cannot be deleted yet (#216).
@@ -131,6 +137,9 @@ export interface ListOrganizationsInput {
   // An organization id, an owner's email address, or part of a name.
   query?: string;
   commerce?: CommerceStatus;
+  // `mrr` and `revenue` need a currency, and give one page of the highest amounts (#532).
+  sort?: OrganizationListSort;
+  currency?: string;
   before?: string;
   limit?: number;
 }
@@ -497,3 +506,5 @@ export interface OrganizationUpdate {
   name?: string;
   logoUrl?: string | null;
 }
+
+export type OrganizationListSort = (typeof ORGANIZATION_LIST_SORTS)[number];

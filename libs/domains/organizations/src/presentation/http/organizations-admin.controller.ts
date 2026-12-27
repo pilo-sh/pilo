@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Inject,
   Param,
@@ -12,7 +13,14 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiOperation,
+  ApiParam,
+  ApiProduces,
+  ApiResponse,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AdminChangeOrganizationLogo } from '../../application/change-organization-logo.js';
 import { IMAGE_CONTENT_TYPES, imageBytesOf } from '@pilo/images';
@@ -23,6 +31,7 @@ import {
   ADMIN_AREAS,
   AdminScope,
   ApiQueryParams,
+  CSV_CONTENT_TYPE,
 } from '@pilo/http';
 import { CreateRole } from '../../application/create-role.js';
 import { AdminMembers } from '../../application/admin-members.js';
@@ -60,6 +69,7 @@ import {
   toAdminOrganizationListResponse,
   toOrganizationSettingsResponse,
   toOrganizationsHttpError,
+  toOrganizationsCsv,
   toPermissionCatalogResponse,
   toAdminRoleResponse,
   toRoleResponse,
@@ -72,7 +82,8 @@ import {
   activityQuerySchema,
   adminMemberQuerySchema,
   ADMIN_MEMBER_LIST_RESPONSE_OPENAPI,
-  adminOrganizationListQuerySchema,
+  adminOrganizationListQueryCheckedSchema,
+  adminOrganizationExportQuerySchema,
   CREATE_ROLE_OPENAPI,
   createRoleSchema,
   ORGANIZATION_SETTINGS_OPENAPI,
@@ -100,6 +111,7 @@ import type {
   AdminMemberListResponse,
   AdminMemberQueryParams,
   AdminOrganizationListQuery,
+  AdminOrganizationExportQuery,
   AdminOrganizationListResponse,
   CreateRoleBody,
   OrganizationSettingsBody,
@@ -146,21 +158,54 @@ export class OrganizationsAdminController {
     description:
       '`q` is an organization id, an owner’s email address (both exact), or part of a name; `commerce` keeps one commercial status. Each item has its commercial state: status, primary product and MRR per currency. Deleted organizations are left out.',
   })
-  @ApiQueryParams(adminOrganizationListQuerySchema)
+  @ApiQueryParams(adminOrganizationListQueryCheckedSchema)
   @ApiResponse({ status: 200, schema: ADMIN_ORGANIZATION_LIST_RESPONSE_OPENAPI })
   @ApiErrorResponses(400, 401)
   async organizations(
-    @Query(new ZodValidationPipe(adminOrganizationListQuerySchema))
+    @Query(new ZodValidationPipe(adminOrganizationListQueryCheckedSchema))
     query: AdminOrganizationListQuery,
   ): Promise<AdminOrganizationListResponse> {
     return toAdminOrganizationListResponse(
       await this.listOrganizations.execute({
         query: query.q,
         commerce: query.commerce,
+        sort: query.sort,
+        currency: query.currency,
         before: query.cursor,
         limit: query.limit,
       }),
     );
+  }
+
+  @Get('organizations/export')
+  @AdminScope(ADMIN_AREAS.organizations.read)
+  @Header('Content-Type', CSV_CONTENT_TYPE)
+  @Header('Content-Disposition', 'attachment; filename="organizations.csv"')
+  @ApiOperation({
+    summary: 'Export the organizations the filters keep, as CSV',
+    description:
+      'The filters and sort of the list, without paging: every row, newest first (a sort by money gives its one page). 422 `ORGANIZATION_EXPORT_TOO_LARGE` beyond 10 000 rows (narrow it). Text that a spreadsheet would run as a formula is prefixed with an apostrophe. `mrr` holds each currency as `EUR 2900` (minor units).',
+  })
+  @ApiQueryParams(adminOrganizationExportQuerySchema)
+  @ApiProduces('text/csv')
+  @ApiResponse({ status: 200, schema: { type: 'string' } })
+  @ApiErrorResponses(400, 401, 422)
+  async exportOrganizations(
+    @Query(new ZodValidationPipe(adminOrganizationExportQuerySchema))
+    query: AdminOrganizationExportQuery,
+  ): Promise<string> {
+    try {
+      return toOrganizationsCsv(
+        await this.listOrganizations.export({
+          query: query.q,
+          commerce: query.commerce,
+          sort: query.sort,
+          currency: query.currency,
+        }),
+      );
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
   }
 
   @Get('permissions')

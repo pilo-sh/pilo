@@ -752,6 +752,19 @@ describe('billing persistence', () => {
       { organizationId: 'org_b', currency: 'EUR', amount: 9900 },
     ]);
     await expect(reader.organizationMrr([])).resolves.toEqual([]);
+    // Ranked in one currency, highest first (#532).
+    await expect(
+      reader.rankOrganizations({ by: 'MRR', currency: 'EUR', limit: 10 }),
+    ).resolves.toEqual([
+      { organizationId: 'org_b', currency: 'EUR', amount: 9900 },
+      { organizationId: 'org_a', currency: 'EUR', amount: 2000 },
+    ]);
+    await expect(
+      reader.rankOrganizations({ by: 'MRR', currency: 'EUR', limit: 1 }),
+    ).resolves.toHaveLength(1);
+    await expect(
+      reader.rankOrganizations({ by: 'REVENUE', currency: 'USD', limit: 10 }),
+    ).resolves.toEqual([{ organizationId: 'org_b', currency: 'USD', amount: 1000 }]);
     // Collected since the start, with the payments counted (#215).
     await expect(reader.organizationRevenue('org_b')).resolves.toEqual([
       { currency: 'EUR', amount: 9900, payments: 1 },

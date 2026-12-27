@@ -50,7 +50,7 @@ import type {
   TaxHandling,
   InvoiceIssuer,
 } from '../domain/billing.types.js';
-import type { ANALYTICS_PERIODS } from './billing.constants.js';
+import type { ANALYTICS_PERIODS, ORGANIZATION_RANKINGS } from './billing.constants.js';
 import type { PriceMapping } from '../domain/price-mapping.js';
 import type { Discount } from '../domain/discount.js';
 import type { PromotionCode } from '../domain/promotion-code.js';
@@ -1092,6 +1092,15 @@ export interface RevenueReader {
   organizationMrr(organizationIds: string[]): Promise<OrganizationMrr[]>;
   // Collected since the start by an organization, per currency, with the payments counted.
   organizationRevenue(organizationId: string): Promise<OrganizationRevenue[]>;
+  // The organizations with the most MRR now, or the most collected since the start, in one
+  // currency, highest first (#532). Zero amounts are left out.
+  rankOrganizations(criteria: OrganizationRankCriteria): Promise<OrganizationMrr[]>;
+}
+
+export interface OrganizationRankCriteria {
+  by: OrganizationRanking;
+  currency: string;
+  limit: number;
 }
 
 export interface SubscriptionProvider {
@@ -1204,3 +1213,5 @@ export interface ImportContext {
 
 // What importing one price did, before the request names the price.
 export type Imported = Omit<PriceImport, 'externalProductId' | 'externalPriceId'>;
+
+export type OrganizationRanking = (typeof ORGANIZATION_RANKINGS)[number];

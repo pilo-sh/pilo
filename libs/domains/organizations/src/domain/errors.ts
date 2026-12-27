@@ -201,3 +201,11 @@ export class OrganizationHasActiveSubscriptionsError extends Error {
     this.name = 'OrganizationHasActiveSubscriptionsError';
   }
 }
+
+// The admin's CSV export of organizations is capped (#532): narrow it with the filters.
+export class OrganizationExportTooLargeError extends Error {
+  constructor(readonly maxRows: number) {
+    super(`The export holds more than ${maxRows} organizations: narrow it`);
+    this.name = 'OrganizationExportTooLargeError';
+  }
+}

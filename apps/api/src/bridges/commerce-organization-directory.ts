@@ -39,6 +39,15 @@ export class CommerceOrganizationDirectory implements OrganizationCommerceDirect
     return this.customers.scope(status);
   }
 
+  async rank(by: 'mrr' | 'revenue', currency: string, limit: number): Promise<string[]> {
+    const ranked = await this.mrr.rank({
+      by: by === 'mrr' ? 'MRR' : 'REVENUE',
+      currency,
+      limit,
+    });
+    return ranked.map((entry) => entry.organizationId);
+  }
+
   revenueOf(organizationId: string): Promise<OrganizationLifetimeRevenue[]> {
     return this.mrr.revenue(organizationId);
   }
