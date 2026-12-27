@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { analyticsParams } from './overview.rules';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { get } from '@/lib/api';
@@ -19,7 +20,7 @@ import {
 } from './overview.constants';
 import type {
   Analytics,
-  AnalyticsPeriod,
+  AnalyticsQuery,
   CheckState,
   InstanceHealth,
   OverviewSources,
@@ -83,11 +84,13 @@ export function useOverviewRefresh(): { refresh: () => void; refreshing: boolean
   return { refresh, refreshing };
 }
 
-// The sales figures over a period, against the previous period of the same length.
-export function useAnalytics(period: AnalyticsPeriod): UseQueryResult<Analytics> {
+// The sales figures over a period or a range of days, against the previous span of the same
+// length.
+export function useAnalytics(query: AnalyticsQuery): UseQueryResult<Analytics> {
+  const params = analyticsParams(query);
   return useQuery({
-    queryKey: [...ANALYTICS_QUERY_KEY, period],
-    queryFn: () => get<Analytics>(ANALYTICS_PATH, { period }),
+    queryKey: [...ANALYTICS_QUERY_KEY, params],
+    queryFn: () => get<Analytics>(ANALYTICS_PATH, params),
     // A new period keeps the last figures on screen until its own arrive.
     placeholderData: keepPreviousData,
   });

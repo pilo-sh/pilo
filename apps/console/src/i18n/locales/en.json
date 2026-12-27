@@ -332,7 +332,11 @@
     "earlyAccessAlreadyInvited": "This request was already invited: it can no longer be declined.",
     "lastOrganizationOwner": "This is the organization’s last owner: make another member the owner first.",
     "membershipNotFound": "This person is no longer a member of the organization.",
-    "organizationExportTooLarge": "More than 10,000 customers: search or filter the list first."
+    "organizationExportTooLarge": "More than 10,000 customers: search or filter the list first.",
+    "analyticsRangeInvalid": "Pick a start and an end day, the end no later than today.",
+    "analyticsRangeTooLong": "The range is longer than 5 years: pick a shorter one.",
+    "analyticsIntervalTooFine": "Too many points for this range: show it by week or by month.",
+    "analyticsPeriodConflict": "Pick either a period or dates, not both."
   },
   "auth": {
     "rule": "At least 12 characters",

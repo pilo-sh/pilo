@@ -79,7 +79,22 @@
       "description": "Le chiffre d’affaires, les abonnements et les checkouts s’affichent ici dès que des clients achètent.",
       "action": "Ouvrir les paiements"
     },
-    "noTrend": "Pas de tendance sur une seule journée : choisissez une période plus longue."
+    "noTrend": "Pas de tendance sur une seule journée : choisissez une période plus longue.",
+    "range": {
+      "pick": "Dates personnalisées",
+      "clear": "Revenir à la période"
+    },
+    "interval": {
+      "label": "Afficher par",
+      "auto": "Automatique",
+      "day": "Jour",
+      "week": "Semaine",
+      "month": "Mois"
+    },
+    "product": {
+      "label": "Produit",
+      "all": "Tous les produits"
+    }
   },
   "attention": {
     "pastDue": {

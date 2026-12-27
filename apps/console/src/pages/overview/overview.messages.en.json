@@ -79,7 +79,22 @@
       "description": "Revenue, subscriptions and checkouts show here once customers start buying.",
       "action": "Open payments"
     },
-    "noTrend": "No trend for a single day: choose a longer period."
+    "noTrend": "No trend for a single day: choose a longer period.",
+    "range": {
+      "pick": "Custom dates",
+      "clear": "Back to the period"
+    },
+    "interval": {
+      "label": "Show by",
+      "auto": "Automatic",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "product": {
+      "label": "Product",
+      "all": "All products"
+    }
   },
   "attention": {
     "pastDue": {

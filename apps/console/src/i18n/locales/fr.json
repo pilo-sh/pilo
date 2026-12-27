@@ -332,7 +332,11 @@
     "earlyAccessAlreadyInvited": "Cette demande a déjà été invitée : elle ne peut plus être refusée.",
     "lastOrganizationOwner": "C’est le dernier propriétaire de l’organisation : rendez d’abord un autre membre propriétaire.",
     "membershipNotFound": "Cette personne ne fait plus partie de l’organisation.",
-    "organizationExportTooLarge": "Plus de 10 000 clients : recherchez ou filtrez d’abord la liste."
+    "organizationExportTooLarge": "Plus de 10 000 clients : recherchez ou filtrez d’abord la liste.",
+    "analyticsRangeInvalid": "Choisissez un jour de début et un jour de fin, la fin au plus tard aujourd’hui.",
+    "analyticsRangeTooLong": "La plage dépasse 5 ans : choisissez-en une plus courte.",
+    "analyticsIntervalTooFine": "Trop de points pour cette plage : affichez-la par semaine ou par mois.",
+    "analyticsPeriodConflict": "Choisissez une période ou des dates, pas les deux."
   },
   "auth": {
     "rule": "12 caractères au moins",
