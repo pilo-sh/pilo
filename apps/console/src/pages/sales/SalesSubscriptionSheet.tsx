@@ -17,7 +17,12 @@ import { useI18n } from '@/i18n/i18n';
 import { formatDate } from '@/lib/format';
 import { OrganizationCell } from '@/pages/customers/OrganizationCell';
 import { SubscriptionDiscountNote } from '@/pages/customers/SubscriptionDiscountNote';
-import { periodLabel, priceLabel, productName } from '@/pages/customers/customers.helpers';
+import {
+  cancellationLabel,
+  periodLabel,
+  priceLabel,
+  productName,
+} from '@/pages/customers/customers.helpers';
 import { SALES_SUBSCRIPTION_TONES } from './sales.constants';
 import type { SalesSubscription } from './sales.types';
 
@@ -102,6 +107,10 @@ export function SalesSubscriptionSheet({
         label: t('sales.subscriptions.sheet.canceled'),
         value: date(one.canceledAt),
       });
+    }
+    const why = cancellationLabel(t, one.cancellation);
+    if (why) {
+      items.push({ id: 'why', label: t('sales.subscriptions.sheet.why'), value: why });
     }
     if (one.endsAt) {
       items.push({

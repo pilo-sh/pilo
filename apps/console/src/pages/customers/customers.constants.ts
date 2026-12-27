@@ -4,6 +4,7 @@ import type {
   AccessFilter,
   AccountAccess,
   CancelTiming,
+  CancellationReason,
   ChangeTiming,
   CommerceFilter,
   CommerceStatus,
@@ -141,6 +142,19 @@ export const LEDGER_KIND_TONES: Readonly<Record<LedgerKind, StatusTone>> = {
 // When a subscription stops (libs/domains/catalog, CANCEL_TIMINGS): at the end of the period paid
 // for (the default), or now.
 export const CANCEL_TIMINGS: readonly CancelTiming[] = ['END_OF_PERIOD', 'IMMEDIATE'];
+
+// Why a subscription stops (#533), in the API's order; the comment beside it, 500 characters at most.
+export const CANCELLATION_REASONS: readonly CancellationReason[] = [
+  'TOO_EXPENSIVE',
+  'MISSING_FEATURES',
+  'SWITCHED_SERVICE',
+  'UNUSED',
+  'CUSTOMER_SERVICE',
+  'LOW_QUALITY',
+  'TOO_COMPLEX',
+  'OTHER',
+];
+export const CANCELLATION_COMMENT_MAX_LENGTH = 500;
 export const CHANGE_TIMINGS: readonly ChangeTiming[] = ['IMMEDIATE', 'NEXT_PERIOD'];
 
 // How many of an add-on a subscription or a purchase takes (libs/domains/catalog, QUANTITY_MAX).

@@ -33,6 +33,7 @@ import { SectionTable } from './SectionTable';
 import { PURCHASE_STATUS_TONES, SUBSCRIPTION_STATE_TONES } from './customers.constants';
 import {
   cancellable,
+  cancellationLabel,
   resumable,
   entitlementValue,
   isNotFound,
@@ -150,6 +151,7 @@ function CommerceContent({
       cell: (one) => {
         const state = subscriptionState(one);
         const trialEnd = runningTrialEnd(one);
+        const why = one.endsAt ? cancellationLabel(t, one.cancellation) : null;
         return (
           <div className="flex flex-col items-start gap-0.5">
             <StatusBadge tone={SUBSCRIPTION_STATE_TONES[state]}>
@@ -158,6 +160,11 @@ function CommerceContent({
             {trialEnd && (
               <span className="text-xs whitespace-nowrap text-foreground-secondary">
                 {t('organizationCommerce.trialUntil', { date: formatDate(locale, trialEnd) })}
+              </span>
+            )}
+            {why && (
+              <span className="max-w-56 truncate text-xs text-foreground-secondary" title={why}>
+                {t('organizationCommerce.canceledBecause', { reason: why })}
               </span>
             )}
           </div>

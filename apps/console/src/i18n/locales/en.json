@@ -2185,7 +2185,10 @@
         "lead": "What it gives stops now."
       },
       "lead": "No money moves: a refund, if any, is made with your payment provider.",
-      "submit": "Cancel the subscription"
+      "submit": "Cancel the subscription",
+      "reason": "Reason (optional)",
+      "noReason": "Not said",
+      "comment": "Customer's comment (optional)"
     },
     "refund": {
       "action": "Refund",
@@ -2204,7 +2207,18 @@
       "title": "Resume {name}?",
       "lead": "The cancellation is withdrawn: the subscription renews on {date} instead of ending.",
       "submit": "Resume subscription"
-    }
+    },
+    "cancellationReasons": {
+      "TOO_EXPENSIVE": "Too expensive",
+      "MISSING_FEATURES": "Missing features",
+      "SWITCHED_SERVICE": "Switched to another service",
+      "UNUSED": "Not used enough",
+      "CUSTOMER_SERVICE": "Customer service",
+      "LOW_QUALITY": "Quality too low",
+      "TOO_COMPLEX": "Too complex",
+      "OTHER": "Other reason"
+    },
+    "canceledBecause": "Why: {reason}"
   },
   "commerceSheet": {
     "close": "Close",

@@ -172,6 +172,7 @@ export interface CustomerSubscription {
   currentPeriod: { start: string; end: string };
   pendingChange: PendingChange | null;
   canceledAt: string | null;
+  cancellation: SubscriptionCancellation | null;
   endsAt: string | null;
   // What it brings each month (BILLING and not ended), else null.
   mrr: { currency: string; amount: number } | null;
@@ -307,6 +308,31 @@ export interface CatalogMarket {
 
 export type CommerceSheetMode = 'subscribe' | 'purchase' | 'change';
 export type CancelTiming = 'END_OF_PERIOD' | 'IMMEDIATE';
+
+// Why a subscription was canceled (#533), as the API lists the reasons.
+export type CancellationReason =
+  | 'TOO_EXPENSIVE'
+  | 'MISSING_FEATURES'
+  | 'SWITCHED_SERVICE'
+  | 'UNUSED'
+  | 'CUSTOMER_SERVICE'
+  | 'LOW_QUALITY'
+  | 'TOO_COMPLEX'
+  | 'OTHER';
+
+// What a cancellation said, when it said anything; cleared once the subscription is resumed.
+export interface SubscriptionCancellation {
+  reason: CancellationReason | null;
+  comment: string | null;
+}
+
+// A cancellation asked in the console: when, and optionally why.
+export interface CancelInput {
+  id: string;
+  effective: CancelTiming;
+  reason?: CancellationReason;
+  comment?: string;
+}
 export type ChangeTiming = 'IMMEDIATE' | 'NEXT_PERIOD';
 
 export interface CommerceSaleInput {

@@ -21,6 +21,7 @@ import type {
   MoneyAmount,
   OrganizationCommerce,
   OrganizationRef,
+  SubscriptionCancellation,
   SubscriptionStateKey,
 } from './customers.types';
 
@@ -246,4 +247,19 @@ export function moneyList(locale: ConsoleLocale, amounts: readonly MoneyAmount[]
 export function runningTrialEnd(subscription: CustomerSubscription): string | null {
   const end = subscription.trialEndsAt;
   return end && new Date(end).getTime() > Date.now() ? end : null;
+}
+
+// A cancellation's reason in words, then the customer's comment; null when it said nothing (#533).
+export function cancellationLabel(
+  t: Translate,
+  cancellation: SubscriptionCancellation | null | undefined,
+): string | null {
+  if (!cancellation) return null;
+  const parts = [
+    cancellation.reason
+      ? t(`organizationCommerce.cancellationReasons.${cancellation.reason}`)
+      : undefined,
+    cancellation.comment ? `« ${cancellation.comment} »` : undefined,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
