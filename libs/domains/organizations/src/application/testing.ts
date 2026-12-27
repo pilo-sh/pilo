@@ -651,6 +651,19 @@ export class InMemoryCommerce implements CommerceDirectory {
     return this.revenue.get(organizationId) ?? [];
   }
 
+  // Ranked by the MRR they hold in that currency (revenue alike, in this fake).
+  async rank(_by: 'mrr' | 'revenue', currency: string, limit: number) {
+    return [...this.rows]
+      .map(([id, row]) => ({
+        id,
+        amount: row.mrr.find((entry) => entry.currency === currency)?.amount ?? 0,
+      }))
+      .filter((entry) => entry.amount > 0)
+      .toSorted((a, b) => b.amount - a.amount)
+      .slice(0, limit)
+      .map((entry) => entry.id);
+  }
+
   async scope(status: CommerceStatus) {
     const paying = [...this.rows].filter(([, row]) => row.status !== 'FREE');
     if (status === 'FREE') {

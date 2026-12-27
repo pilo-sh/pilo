@@ -219,3 +219,6 @@ export const IMPORTED_PRICE_REFUSALS = {
 
 // The application of an in-memory configuration no test placed in one (testing.ts).
 export const IN_MEMORY_APPLICATION_ID = 'app_in_memory';
+
+// How the admin ranks organizations by money (#532).
+export const ORGANIZATION_RANKINGS = ['MRR', 'REVENUE'] as const;

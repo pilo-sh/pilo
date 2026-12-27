@@ -10,6 +10,7 @@ import {
   MEMBER_LIST_LIMITS,
   COMMERCE_STATUSES,
   ORGANIZATION_LIST_LIMITS,
+  ORGANIZATION_LIST_SORTS,
 } from '../../application/organizations.constants.js';
 import { z } from 'zod';
 import {
@@ -152,7 +153,32 @@ export const adminOrganizationListQuerySchema = z.strictObject({
     description:
       'SUBSCRIBED: a paid subscription in good standing. AT_RISK: a paid subscription past due or ending at its period end. FREE: no paid subscription.',
   }),
+  sort: z.enum(ORGANIZATION_LIST_SORTS).optional().meta({
+    description:
+      '`created` (default): newest first, paged. `mrr` (now) and `revenue` (collected since the start) need `currency`: one page of the highest amounts in that currency, organizations without any left out, no next page.',
+  }),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .optional()
+    .meta({ description: 'ISO 4217 code, for `sort=mrr` or `sort=revenue`.', example: 'EUR' }),
 });
+
+const needsCurrency = (query: { sort?: string; currency?: string }) =>
+  query.sort === undefined || query.sort === 'created' || query.currency !== undefined;
+
+export const adminOrganizationListQueryCheckedSchema = adminOrganizationListQuerySchema.refine(
+  needsCurrency,
+  { message: '`sort=mrr` and `sort=revenue` need `currency`', path: ['currency'] },
+);
+
+// The filters of the list, without paging (#532).
+export const adminOrganizationExportQuerySchema = adminOrganizationListQuerySchema
+  .omit({ cursor: true, limit: true })
+  .refine(needsCurrency, {
+    message: '`sort=mrr` and `sort=revenue` need `currency`',
+    path: ['currency'],
+  });
 
 export const adminOrganizationResponseSchema = z.object({
   id: z.string().meta({ example: ORGANIZATION_ID_EXAMPLE }),
