@@ -25,6 +25,7 @@ import {
   ApiQueryParams,
 } from '@pilo/http';
 import { CreateRole } from '../../application/create-role.js';
+import { AdminMembers } from '../../application/admin-members.js';
 import { AdminUpdateOrganization } from '../../application/rename-organization.js';
 import { AdminDeleteOrganization } from '../../application/delete-organization.js';
 import { DeleteRole } from '../../application/delete-role.js';
@@ -44,11 +45,13 @@ import { UpdateOrganizationSettings } from '../../application/update-organizatio
 import { UpdateRole } from '../../application/update-role.js';
 import {
   ACCOUNT_ID_EXAMPLE,
+  MEMBERSHIP_ID_EXAMPLE,
   ORGANIZATION_ID_EXAMPLE,
   ROLE_ID_EXAMPLE,
 } from './organizations.constants.js';
-import { assertOrganizationId, isRoleId } from './organizations.ids.js';
+import { assertOrganizationId, isMembershipId, isRoleId } from './organizations.ids.js';
 import {
+  membershipNotFound,
   roleNotFound,
   toAccountOrganizationsResponse,
   toActivityListResponse,
@@ -84,6 +87,10 @@ import {
   LOGO_UPLOAD_OPENAPI,
   UPDATE_ORGANIZATION_OPENAPI,
   updateOrganizationBodySchema,
+  CHANGE_MEMBER_ROLE_OPENAPI,
+  changeMemberRoleSchema,
+  TRANSFER_OWNERSHIP_OPENAPI,
+  transferOwnershipSchema,
 } from './organizations.schemas.js';
 import type {
   AccountOrganizationsResponse,
@@ -103,6 +110,8 @@ import type {
   RoleResponse,
   UpdateOrganizationBody,
   UpdateRoleBody,
+  ChangeMemberRoleBody,
+  TransferOwnershipBody,
 } from './organizations.types.js';
 
 // Instance configuration of organizations (ADR-007): roles are instance data.
@@ -113,6 +122,7 @@ export class OrganizationsAdminController {
     @Inject(AdminChangeOrganizationLogo) private readonly changeLogo: AdminChangeOrganizationLogo,
     @Inject(AdminDeleteOrganization) private readonly deleteOrganization: AdminDeleteOrganization,
     @Inject(AdminUpdateOrganization) private readonly updateOrganization: AdminUpdateOrganization,
+    @Inject(AdminMembers) private readonly adminMembers: AdminMembers,
     @Inject(CreateRole) private readonly createRole: CreateRole,
     @Inject(ListAdminRoles) private readonly listRoles: ListAdminRoles,
     @Inject(UpdateRole) private readonly updateRole: UpdateRole,
@@ -418,6 +428,89 @@ export class OrganizationsAdminController {
           limit: query.limit ?? MEMBER_LIST_LIMITS.default,
         }),
       );
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Patch('organizations/:id/members/:membershipId')
+  @HttpCode(204)
+  @AdminScope(ADMIN_AREAS.organizations.write)
+  @ApiOperation({
+    summary: 'Change a member’s role',
+    description:
+      'An organization role; the last owner keeps the owner role (`LAST_OWNER`). No member acts: `member.role_changed` has a null `actorAccountId`.',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'membershipId', type: String, example: MEMBERSHIP_ID_EXAMPLE })
+  @ApiBody({ schema: CHANGE_MEMBER_ROLE_OPENAPI })
+  @ApiResponse({ status: 204, description: 'Role changed.' })
+  @ApiErrorResponses(400, 401, 404, 409)
+  async changeMemberRole(
+    @Param('id') id: string,
+    @Param('membershipId') membershipId: string,
+    @Body(new ZodValidationPipe(changeMemberRoleSchema)) body: ChangeMemberRoleBody,
+  ): Promise<void> {
+    assertOrganizationId(id);
+    if (!isMembershipId(membershipId)) {
+      throw membershipNotFound();
+    }
+    try {
+      await this.adminMembers.changeRole({ organizationId: id, membershipId, roleId: body.roleId });
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Delete('organizations/:id/members/:membershipId')
+  @HttpCode(204)
+  @AdminScope(ADMIN_AREAS.organizations.write)
+  @ApiOperation({
+    summary: 'Remove a member',
+    description:
+      'The last owner stays (`LAST_OWNER`): transfer the ownership first. `member.removed` has a null `actorAccountId`.',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiParam({ name: 'membershipId', type: String, example: MEMBERSHIP_ID_EXAMPLE })
+  @ApiResponse({ status: 204, description: 'Member removed.' })
+  @ApiErrorResponses(401, 404, 409)
+  async removeMember(
+    @Param('id') id: string,
+    @Param('membershipId') membershipId: string,
+  ): Promise<void> {
+    assertOrganizationId(id);
+    if (!isMembershipId(membershipId)) {
+      throw membershipNotFound();
+    }
+    try {
+      await this.adminMembers.remove({ organizationId: id, membershipId });
+    } catch (error) {
+      throw toOrganizationsHttpError(error);
+    }
+  }
+
+  @Post('organizations/:id/ownership-transfer')
+  @HttpCode(204)
+  @AdminScope(ADMIN_AREAS.organizations.write)
+  @ApiOperation({
+    summary: 'Transfer an organization’s ownership to one of its members',
+    description:
+      'The member becomes the owner and every other owner takes `previousOwnerRoleId`, in one change (`member.role_changed` for each, with a null `actorAccountId`).',
+  })
+  @ApiParam({ name: 'id', type: String, example: ORGANIZATION_ID_EXAMPLE })
+  @ApiBody({ schema: TRANSFER_OWNERSHIP_OPENAPI })
+  @ApiResponse({ status: 204, description: 'Ownership transferred.' })
+  @ApiErrorResponses(400, 401, 404)
+  async transferOwnership(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(transferOwnershipSchema)) body: TransferOwnershipBody,
+  ): Promise<void> {
+    assertOrganizationId(id);
+    if (!isMembershipId(body.membershipId)) {
+      throw membershipNotFound();
+    }
+    try {
+      await this.adminMembers.transferOwnership({ organizationId: id, ...body });
     } catch (error) {
       throw toOrganizationsHttpError(error);
     }

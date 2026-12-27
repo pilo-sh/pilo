@@ -6249,6 +6249,41 @@ describe('Pilo API', () => {
         .get(`/v1/admin/organizations/org_01jbz3k6w0q8m2v4t6y8a0c2e9/members`)
         .set(admin)
         .expect(404);
+      // The admin manages the members (#531): the last owner stays, ownership moves in one
+      // change, and back.
+      const adaMembership = rest.body.items[0].membershipId as string;
+      const bobMembership = adminMembers.body.items[0].membershipId as string;
+      const membersPath = `/v1/admin/organizations/${organizationId}/members`;
+      await http()
+        .patch(`${membersPath}/${adaMembership}`)
+        .set(admin)
+        .send({ roleId: 'rol_builtin_member' })
+        .expect(409);
+      await http().delete(`${membersPath}/${adaMembership}`).set(admin).expect(409);
+      const transfer = (membershipId: string, previousOwnerRoleId: string) =>
+        http()
+          .post(`/v1/admin/organizations/${organizationId}/ownership-transfer`)
+          .set(admin)
+          .send({ membershipId, previousOwnerRoleId });
+      await transfer(bobMembership, 'rol_builtin_admin').expect(204);
+      const transferred = await http().get(membersPath).set(admin).expect(200);
+      expect(
+        transferred.body.items.map((item: { accountId: string; roleId: string }) => [
+          item.accountId,
+          item.roleId,
+        ]),
+      ).toEqual([
+        [bob.accountId, 'rol_builtin_owner'],
+        [ada.accountId, 'rol_builtin_admin'],
+      ]);
+      await transfer(adaMembership, 'rol_builtin_owner').expect(400);
+      await transfer(adaMembership, 'rol_builtin_admin').expect(204);
+      await http()
+        .patch(`${membersPath}/${bobMembership}`)
+        .set(admin)
+        .send({ roleId: 'rol_builtin_member' })
+        .expect(204);
+      await http().delete(`${membersPath}/mem_01jbz3k6w0q8m2v4t6y8a0c2e9`).set(admin).expect(404);
       // The admin reads the projects that are not deleted, paged (#292).
       const adminProjects = await http()
         .get(`/v1/admin/organizations/${organizationId}/projects`)

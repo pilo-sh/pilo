@@ -300,6 +300,18 @@ export const changeMemberRoleSchema = z.strictObject({
     .meta({ description: 'An organization role.', example: ROLE_ID_EXAMPLE }),
 });
 
+// The admin hands an organization to one of its members (#531).
+export const transferOwnershipSchema = z.strictObject({
+  membershipId: z.string().min(1).meta({
+    description: 'The member who becomes the owner.',
+    example: MEMBERSHIP_ID_EXAMPLE,
+  }),
+  previousOwnerRoleId: z.string().min(1).meta({
+    description: 'The organization role every other owner takes; not the owner role.',
+    example: 'rol_builtin_admin',
+  }),
+});
+
 export const roleResponseSchema = z.object({
   id: z.string().meta({ example: ROLE_ID_EXAMPLE }),
   key: z.enum(BUILT_IN_ROLE_KEYS).nullable().meta({ description: 'Set for built-in roles.' }),
@@ -605,6 +617,7 @@ export const DIRECTORY_MEMBER_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
   directoryMemberListResponseSchema,
 );
 export const CHANGE_MEMBER_ROLE_OPENAPI = toOpenApiSchema(changeMemberRoleSchema, 'input');
+export const TRANSFER_OWNERSHIP_OPENAPI = toOpenApiSchema(transferOwnershipSchema, 'input');
 export const ROLE_RESPONSE_OPENAPI = toOpenApiSchema(roleResponseSchema);
 export const ROLE_LIST_RESPONSE_OPENAPI = toOpenApiSchema(roleListResponseSchema);
 export const ADMIN_ROLE_LIST_RESPONSE_OPENAPI = toOpenApiSchema(adminRoleListResponseSchema);

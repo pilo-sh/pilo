@@ -5,6 +5,7 @@ import {
   AccessPendingError,
   OrganizationLogoNotFoundError,
   LastOwnerError,
+  MembershipNotFoundError,
   OrganizationAlreadyTeamError,
   OrganizationConversionRequiredError,
   OrganizationKindDisabledError,
@@ -41,6 +42,7 @@ import { ListOrganizationActivity } from './list-organization-activity.js';
 import { ListOrganizations } from './list-organizations.js';
 import { OrganizationAccess } from './organization-access.js';
 import { RemoveMember } from './remove-member.js';
+import { AdminMembers } from './admin-members.js';
 import { AdminUpdateOrganization, RenameOrganization } from './rename-organization.js';
 import { OrganizationLogos } from './organization-logos.js';
 import { AdminChangeOrganizationLogo, ChangeOrganizationLogo } from './change-organization-logo.js';
@@ -96,6 +98,7 @@ function setup() {
     members: new ListMembers(access, memberships, roles, people),
     changeRole: new ChangeMemberRole(access, memberships, roles, people, clock),
     removeMember: new RemoveMember(access, memberships),
+    adminMembers: new AdminMembers(organizations, memberships, roles, clock),
     commerce,
     listAll: new ListOrganizations(organizations, people, commerce),
     detail: new GetAdminOrganization(
@@ -488,6 +491,64 @@ describe('member roles', () => {
         data: { organizationId, accountId: 'usr_bob', actorAccountId: 'usr_bob' },
       },
     ]);
+  });
+});
+
+describe('admin member management (#531)', () => {
+  it('changes a role and removes a member, keeping an owner, with no actor', async () => {
+    const context = setup();
+    const { organizationId, adaMembershipId } = await withTeam(context);
+    await context.adminMembers.changeRole({
+      organizationId,
+      membershipId: 'mem_bob',
+      roleId: BUILT_IN_ROLE_IDS.admin,
+    });
+    expect(context.memberships.rows.get('mem_bob')?.roleId).toBe(BUILT_IN_ROLE_IDS.admin);
+    expect(context.memberships.reported.at(-1)).toMatchObject({
+      type: 'member.role_changed',
+      data: { actorAccountId: null },
+    });
+    await expect(
+      context.adminMembers.changeRole({
+        organizationId,
+        membershipId: adaMembershipId,
+        roleId: BUILT_IN_ROLE_IDS.member,
+      }),
+    ).rejects.toBeInstanceOf(LastOwnerError);
+    await expect(
+      context.adminMembers.remove({ organizationId, membershipId: adaMembershipId }),
+    ).rejects.toBeInstanceOf(LastOwnerError);
+    await context.adminMembers.remove({ organizationId, membershipId: 'mem_bob' });
+    expect(context.memberships.rows.has('mem_bob')).toBe(false);
+    await expect(
+      context.adminMembers.remove({ organizationId: 'org_unknown', membershipId: 'mem_bob' }),
+    ).rejects.toBeInstanceOf(OrganizationNotFoundError);
+  });
+
+  it('transfers the ownership in one change', async () => {
+    const context = setup();
+    const { organizationId, adaMembershipId } = await withTeam(context);
+    await expect(
+      context.adminMembers.transferOwnership({
+        organizationId,
+        membershipId: 'mem_bob',
+        previousOwnerRoleId: BUILT_IN_ROLE_IDS.owner,
+      }),
+    ).rejects.toBeInstanceOf(OrganizationsInvalidError);
+    await context.adminMembers.transferOwnership({
+      organizationId,
+      membershipId: 'mem_bob',
+      previousOwnerRoleId: BUILT_IN_ROLE_IDS.admin,
+    });
+    expect(context.memberships.rows.get('mem_bob')?.roleId).toBe(BUILT_IN_ROLE_IDS.owner);
+    expect(context.memberships.rows.get(adaMembershipId)?.roleId).toBe(BUILT_IN_ROLE_IDS.admin);
+    await expect(
+      context.adminMembers.transferOwnership({
+        organizationId,
+        membershipId: 'mem_nobody',
+        previousOwnerRoleId: BUILT_IN_ROLE_IDS.admin,
+      }),
+    ).rejects.toBeInstanceOf(MembershipNotFoundError);
   });
 });
 
