@@ -168,6 +168,10 @@ export const GRANT_REASON_MAX_LENGTH = 200;
 
 // The ledger's pages (libs/domains/usage, LEDGER_PAGE_SIZE): a full page may have older entries.
 export const LEDGER_PAGE_SIZE = 100;
+// The usage events' pages (#534): a full page may have older events.
+export const USAGE_EVENTS_PAGE_SIZE = 50;
+// Without a credit period, the usage tab totals the last days.
+export const USAGE_FALLBACK_DAYS = 30;
 
 // Credits keep up to 6 decimals.
 export const CREDIT_DIGITS = 6;

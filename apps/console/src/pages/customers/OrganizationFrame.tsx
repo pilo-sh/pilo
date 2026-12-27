@@ -159,6 +159,10 @@ export function OrganizationFrame({
                 label: t('customerOrganizations.tabs.credits'),
               },
               {
+                to: routePath('customerOrganizationUsage', { organization: id }),
+                label: t('customerOrganizations.tabs.usage'),
+              },
+              {
                 to: routePath('customerOrganizationLedger', { organization: id }),
                 label: t('customerOrganizations.tabs.ledger'),
               },

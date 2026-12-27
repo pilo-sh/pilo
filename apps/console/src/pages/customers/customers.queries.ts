@@ -8,10 +8,12 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { del, download, get, patch, post, put } from '@/lib/api';
+import type { QueryParams } from '@/lib/api.types';
 import {
   CUSTOMERS_API,
   CUSTOMERS_KEYS,
   LEDGER_PAGE_SIZE,
+  USAGE_EVENTS_PAGE_SIZE,
   LIST_MAX_PAGES,
   LIST_PAGE_SIZE,
   SEARCH_DELAY_MS,
@@ -36,6 +38,9 @@ import type {
   CustomerAccount,
   CustomerOrganization,
   OrganizationListQuery,
+  OrganizationUsageEvent,
+  UsageSpan,
+  UsageTotal,
   CustomerPurchase,
   CustomerSubscription,
   LedgerEntry,
@@ -260,13 +265,14 @@ export function useProjects(id: string) {
 // One page, then the next ones through its cursor while pages remain.
 async function allPages<Item>(
   path: string,
+  params: QueryParams = {},
   cursor: string | undefined = undefined,
   pages = LIST_MAX_PAGES,
 ): Promise<Item[]> {
-  const page = await get<Page<Item>>(path, { cursor, limit: LIST_PAGE_SIZE });
+  const page = await get<Page<Item>>(path, { ...params, cursor, limit: LIST_PAGE_SIZE });
   const next = page.pageInfo.nextCursor;
   return next && pages > 1
-    ? [...page.items, ...(await allPages<Item>(path, next, pages - 1))]
+    ? [...page.items, ...(await allPages<Item>(path, params, next, pages - 1))]
     : page.items;
 }
 
@@ -524,5 +530,34 @@ export function useTransferOwnership(organizationId: string) {
     mutationFn: (input: { membershipId: string; previousOwnerRoleId: string }) =>
       post<void>(`${organizationPath(organizationId)}/ownership-transfer`, input),
     onSuccess: refresh,
+  });
+}
+
+// An organization's usage over a span, per meter (#534): quantity, credits and lines, read whole.
+export function useOrganizationUsage(id: string, span: UsageSpan | undefined) {
+  return useQuery({
+    queryKey: [...CUSTOMERS_KEYS.organization(id), 'usage', span?.from, span?.to],
+    queryFn: () =>
+      allPages<UsageTotal>(`${organizationPath(id)}/usage`, {
+        from: span?.from,
+        to: span?.to,
+        groupBy: 'meter',
+      }),
+    enabled: span !== undefined,
+  });
+}
+
+// An organization's usage events, most recent first (#534): a full page may have older ones, read
+// before its last.
+export function useOrganizationUsageEvents(id: string) {
+  return useInfiniteQuery({
+    queryKey: [...CUSTOMERS_KEYS.organization(id), 'usage-events'],
+    queryFn: ({ pageParam }) =>
+      get<{ items: OrganizationUsageEvent[] }>(`${organizationPath(id)}/usage-events`, {
+        before: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) =>
+      last.items.length === USAGE_EVENTS_PAGE_SIZE ? last.items.at(-1)?.recordedAt : undefined,
   });
 }
