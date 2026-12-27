@@ -77,7 +77,8 @@
         },
         "id": "Id",
         "openOrganization": "Ouvrir l'organisation",
-        "resumeByPortal": "Le prestataire de paiement le facture : pour le reprendre, l’organisation passe par son portail client. Envoyez-lui le lien depuis sa page, dans le menu « … »."
+        "resumeByPortal": "Le prestataire de paiement le facture : pour le reprendre, l’organisation passe par son portail client. Envoyez-lui le lien depuis sa page, dans le menu « … ».",
+        "why": "Motif"
       }
     },
     "shown": "{count} affiché | {count} affichés",

@@ -2186,7 +2186,10 @@
         "lead": "Ce qu’il donne s’arrête maintenant."
       },
       "lead": "Aucun argent ne bouge : un remboursement éventuel se fait chez votre prestataire de paiement.",
-      "submit": "Résilier l’abonnement"
+      "submit": "Résilier l’abonnement",
+      "reason": "Motif (facultatif)",
+      "noReason": "Non précisé",
+      "comment": "Commentaire du client (facultatif)"
     },
     "refund": {
       "action": "Rembourser",
@@ -2205,7 +2208,18 @@
       "title": "Reprendre {name} ?",
       "lead": "La résiliation est retirée : l’abonnement se renouvelle le {date} au lieu de prendre fin.",
       "submit": "Reprendre l’abonnement"
-    }
+    },
+    "cancellationReasons": {
+      "TOO_EXPENSIVE": "Trop cher",
+      "MISSING_FEATURES": "Fonctionnalités manquantes",
+      "SWITCHED_SERVICE": "Passé à un autre service",
+      "UNUSED": "Pas assez utilisé",
+      "CUSTOMER_SERVICE": "Service client",
+      "LOW_QUALITY": "Qualité insuffisante",
+      "TOO_COMPLEX": "Trop compliqué",
+      "OTHER": "Autre raison"
+    },
+    "canceledBecause": "Motif : {reason}"
   },
   "commerceSheet": {
     "close": "Fermer",

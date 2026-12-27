@@ -77,7 +77,8 @@
         },
         "id": "Id",
         "openOrganization": "Open the organization",
-        "resumeByPortal": "The payment provider bills it: to resume it, the organization uses its customer portal. Send it the link from its page, in the « … » menu."
+        "resumeByPortal": "The payment provider bills it: to resume it, the organization uses its customer portal. Send it the link from its page, in the « … » menu.",
+        "why": "Why"
       }
     },
     "shown": "{count} shown | {count} shown",

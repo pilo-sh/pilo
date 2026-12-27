@@ -1,4 +1,7 @@
-import type { SubscriptionDiscount } from '@/pages/customers/customers.types';
+import type {
+  SubscriptionCancellation,
+  SubscriptionDiscount,
+} from '@/pages/customers/customers.types';
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type {
   CatalogPrice,
@@ -32,6 +35,7 @@ export interface SalesSubscription {
   currentPeriod: { start: string; end: string };
   pendingChange: PendingChange | null;
   canceledAt: string | null;
+  cancellation: SubscriptionCancellation | null;
   endsAt: string | null;
   organization: SalesOrganization;
   status: SalesSubscriptionStatus;

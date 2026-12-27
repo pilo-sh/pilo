@@ -22,6 +22,7 @@ import type {
   MoneyAmount,
   OrganizationCommerce,
   OrganizationRef,
+  SubscriptionCancellation,
   SubscriptionStateKey,
   UsageSpan,
 } from './customers.types';
@@ -260,4 +261,19 @@ export function usageSpan(period: { start: string; end: string } | null, now: nu
         to: new Date(now).toISOString(),
         fallback: true,
       };
+}
+
+// A cancellation's reason in words, then the customer's comment; null when it said nothing (#533).
+export function cancellationLabel(
+  t: Translate,
+  cancellation: SubscriptionCancellation | null | undefined,
+): string | null {
+  if (!cancellation) return null;
+  const parts = [
+    cancellation.reason
+      ? t(`organizationCommerce.cancellationReasons.${cancellation.reason}`)
+      : undefined,
+    cancellation.comment ? `« ${cancellation.comment} »` : undefined,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
