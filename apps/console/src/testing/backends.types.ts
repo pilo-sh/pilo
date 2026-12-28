@@ -50,6 +50,38 @@ export interface StubApplication {
   owner: string | undefined;
   // Other developers, admins of it but not owners.
   admins: string[];
+  // The workspace it belongs to: its owner's own one unless a test says otherwise.
+  workspace: string;
+}
+
+export type StubWorkspaceRole = 'owner' | 'admin' | 'developer';
+
+export interface StubMembership {
+  developer: string;
+  role: StubWorkspaceRole;
+  joinedAt: string;
+}
+
+// An invitation waiting for its answer; `token` is the emailed link's.
+export interface StubInvitation {
+  id: string;
+  token: string;
+  email: string;
+  role: StubWorkspaceRole;
+  // The developer who sent it.
+  invitedBy: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+// A workspace: each developer has their own, `ws_<developer id>`, which they own.
+export interface StubWorkspace {
+  id: string;
+  slug: string;
+  name: string;
+  createdAt: string;
+  members: StubMembership[];
+  invitations: StubInvitation[];
 }
 
 // One of the instance's own admins: they sign in with a password, on the instance.
@@ -193,6 +225,8 @@ export interface BackendsOptions {
   platformUrl?: string | null;
   developers?: Partial<StubDeveloper>[];
   applications?: Partial<StubApplication>[];
+  // Workspaces besides each developer's own.
+  workspaces?: Partial<StubWorkspace>[];
   // The developer the platform's session belongs to, by email.
   platformSession?: string;
   // Whom the instance's session belongs to, by email: an admin of a self-hosted instance, or a
@@ -207,6 +241,7 @@ export interface Backends {
   calls: StubCall[];
   developers: StubDeveloper[];
   applications: StubApplication[];
+  workspaces: StubWorkspace[];
   // Set by a test that opens the payments pages: a provider is then connected.
   billing: StubBilling | null;
   // The application's admin keys and audit log, newest first.
@@ -230,6 +265,8 @@ export interface Backends {
   // wrong codes it took.
   twoFactorPending: StubDeveloper | null;
   twoFactorMisses: number;
+  // How many invitations were sent, for their ids and tokens.
+  invitationCount: number;
   // Makes a route (`POST /sign-in`, `GET /v1/admin/me`) fail, a number of times or always.
   fail(route: string, failure: StubFailure, times?: number): void;
   // The calls made to a route.

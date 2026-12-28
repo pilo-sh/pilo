@@ -5,7 +5,8 @@ import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { routePath } from '@/app/routes';
+import { loadConsole, routePath } from '@/app/routes';
+import { ROUTES } from '@/app/routes.constants';
 import { FormRow } from '@/components/patterns/FormRow';
 import { PageFallback } from '@/components/patterns/PageFallback';
 import { useI18n } from '@/i18n/i18n';
@@ -18,6 +19,7 @@ import { useEnterWithPlatform, usePendingTwoFactor, useTwoFactorSignIn } from '.
 import { codeFrom } from './cloud.rules';
 import type { TwoFactorEnd, TwoFactorSignInState } from './cloud.types';
 import { PlatformFailureAlert } from './PlatformFailureAlert';
+import { pendingInvitation } from './workspace/pendingInvitation';
 
 // The second step of a sign-in the account's second factor protects (docs/CONSOLE_PLATFORM.md →
 // Two-factor): after the password, a provider or a password reset, the platform keeps the attempt
@@ -54,6 +56,11 @@ export function TwoFactorSignInPage() {
   const proceed = (account: PlatformAccount) => {
     enter.mutate(account, {
       onSuccess: (entered) => {
+        // An invitation link opened before the sign-in waits for its answer.
+        if (pendingInvitation()) {
+          loadConsole(ROUTES.invitation);
+          return;
+        }
         if (!entered) void navigate(routePath('newApplication'), { replace: true });
       },
     });

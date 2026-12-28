@@ -15,6 +15,12 @@ import type {
   StubPrincipal,
 } from './backends.types';
 import { adminKeysAnswer } from './admin-keys';
+import {
+  applicationRole,
+  invitationAnswer,
+  personalWorkspace,
+  workspaceAnswer,
+} from './workspaces';
 import { billingAnswer } from './billing';
 import { organizationsAnswer } from './organizations';
 
@@ -104,7 +110,10 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
   }
   // The session is a cookie: it travels only with credentials.
   const developer = call.credentials === 'include' ? backends.platformSession : null;
-  const own = () => backends.applications.filter((one) => one.owner === developer?.id);
+  const own = () =>
+    backends.applications.filter(
+      (one) => developer && applicationRole(backends, one, developer.id),
+    );
   const oauth = /^POST \/oauth\/([^/]+)\/start$/.exec(route);
   if (oauth) {
     const provider = oauth[1] ?? '';
@@ -123,6 +132,12 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
   const deletion = /^POST \/applications\/([^/]+)\/deletion$/.exec(route);
   if (deletion) {
     return applicationDeletion(backends, developer, decodeURIComponent(deletion[1] ?? ''), body);
+  }
+  const invitation = invitationAnswer(backends, developer, route, body);
+  if (invitation) return invitation;
+  if (developer) {
+    const workspace = workspaceAnswer(backends, developer, route, body);
+    if (workspace) return workspace;
   }
   switch (route) {
     case 'POST /sign-up': {
@@ -163,6 +178,10 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       );
       if (!waiting || waiting.code !== body['code']) return refusal(422, 'invalid_code');
       waiting.verified = true;
+      // Every sign-up opens the developer's own workspace, invited or not.
+      if (!backends.workspaces.some((one) => one.id === `ws_${waiting.id}`)) {
+        backends.workspaces.push(personalWorkspace(waiting));
+      }
       backends.platformSession = waiting;
       return answer(200, { account: accountOf(waiting) });
     }
@@ -249,12 +268,13 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       return developer
         ? answer(200, {
             data: backends.applications
-              .filter((one) => roleOf(one, developer.id))
+              .filter((one) => applicationRole(backends, one, developer.id))
               .map((one) => ({
                 id: one.id,
                 slug: one.slug,
                 name: one.name,
-                role: roleOf(one, developer.id),
+                role: applicationRole(backends, one, developer.id),
+                workspaceId: one.workspace,
               })),
           })
         : refusal(401, 'unauthenticated');
@@ -262,12 +282,22 @@ function platformAnswer(backends: Backends, call: StubCall, retryAfter: number):
       if (!developer) return refusal(401, 'unauthenticated');
       const slug = text(body['slug']);
       const name = text(body['name']);
-      if (!isSlug(slug) || !name) return refusal(422, 'invalid');
+      const workspaceId = text(body['workspaceId']);
+      if (!isSlug(slug) || !name || !workspaceId) return refusal(422, 'invalid');
+      const workspace = backends.workspaces.find((one) => one.id === workspaceId);
+      const role = workspace?.members.find((one) => one.developer === developer.id)?.role;
+      if (!role) return refusal(404, 'not_found');
+      if (role === 'developer') return refusal(403, 'forbidden');
       if (backends.applications.some((one) => one.slug === slug)) {
         return refusal(409, 'slug_taken');
       }
       const created = { id: `app_${backends.applications.length + 1}`, slug, name };
-      backends.applications.push({ ...created, owner: developer.id, admins: [] });
+      backends.applications.push({
+        ...created,
+        owner: developer.id,
+        admins: [],
+        workspace: workspaceId,
+      });
       return answer(201, created);
     }
     case 'POST /console-session': {
@@ -320,12 +350,11 @@ function resetDeveloper(backends: Backends, token: unknown): StubDeveloper | und
   return backends.developers.find((one) => one.id === id);
 }
 
-// A developer's role in an application: none when they are not a member.
-function roleOf(application: StubApplication, developer: string): 'owner' | 'admin' | undefined {
-  if (application.owner === developer) return 'owner';
-  return application.admins.includes(developer) ? 'admin' : undefined;
+function instanceRole(role: string | undefined): 'owner' | 'admin' {
+  return role === 'owner' ? 'owner' : 'admin';
 }
 
+// A developer's role in an application: none when they are not a member.
 // Deleting an application (pilo-cloud#12): the checks in the platform's order, a stranger told
 // nothing more than that it does not exist.
 function applicationDeletion(
@@ -338,9 +367,10 @@ function applicationDeletion(
   const confirmation = body['confirmation'];
   if (typeof confirmation !== 'string') return refusal(422, 'invalid');
   const application = backends.applications.find((one) => one.slug === slug);
-  const role = application && roleOf(application, developer.id);
+  const role = application && applicationRole(backends, application, developer.id);
   if (!application || !role) return refusal(404, 'not_found');
-  if (role !== 'owner') return refusal(403, 'not_owner');
+  // Its workspace's owners and admins delete it; a developer is refused.
+  if (role === 'developer') return refusal(403, 'forbidden');
   if (confirmation.trim().toLowerCase() !== slug.toLowerCase()) return refusal(422, 'invalid');
   backends.applications.splice(backends.applications.indexOf(application), 1);
   return answer(204);
@@ -570,13 +600,16 @@ function instanceAnswer(backends: Backends, call: StubCall): StubAnswer {
       const developer = backends.developers.find((one) => `adm_${one.id}` === principal.id);
       const applications = backends.applications
         .filter((one) =>
-          principal.developer ? developer && roleOf(one, developer.id) : !one.owner,
+          principal.developer
+            ? developer && applicationRole(backends, one, developer.id)
+            : !one.owner,
         )
         .map((one) => ({
           id: one.id,
           slug: one.slug,
           name: one.name,
-          role: developer ? (roleOf(one, developer.id) ?? 'owner') : 'owner',
+          // How a workspace's developer maps to the instance's roles is not settled yet: admin.
+          role: developer ? instanceRole(applicationRole(backends, one, developer.id)) : 'owner',
           default: !one.owner,
         }));
       return answer(200, {
@@ -640,7 +673,14 @@ export function createBackends(options: BackendsOptions = {}): Backends {
     ),
   );
   const applications: StubApplication[] = [
-    { id: 'app_default', slug: 'default', name: 'Default', owner: undefined, admins: [] },
+    {
+      id: 'app_default',
+      slug: 'default',
+      name: 'Default',
+      owner: undefined,
+      admins: [],
+      workspace: '',
+    },
     ...(options.applications ?? []).map((application, index) =>
       Object.assign(
         {
@@ -649,8 +689,30 @@ export function createBackends(options: BackendsOptions = {}): Backends {
           name: `App ${index + 1}`,
           owner: developers[0]?.id,
           admins: [],
+          workspace: '',
         } satisfies StubApplication,
         application,
+      ),
+    ),
+  ];
+  for (const application of applications) {
+    if (!application.workspace && application.owner) {
+      application.workspace = `ws_${application.owner}`;
+    }
+  }
+  const workspaces = [
+    ...developers.map(personalWorkspace),
+    ...(options.workspaces ?? []).map((workspace, index) =>
+      Object.assign(
+        {
+          id: `ws_team_${index + 1}`,
+          slug: `team-${index + 1}`,
+          name: `Team ${index + 1}`,
+          createdAt: '2026-12-01T12:00:00.000Z',
+          members: [],
+          invitations: [],
+        },
+        workspace,
       ),
     ),
   ];
@@ -669,6 +731,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
     calls: [],
     developers,
     applications,
+    workspaces,
     billing: null,
     adminKeys: [],
     auditEvents: [],
@@ -691,6 +754,7 @@ export function createBackends(options: BackendsOptions = {}): Backends {
     oauthProviders: [],
     twoFactorPending: null,
     twoFactorMisses: 0,
+    invitationCount: 0,
     fail(route, failure, times = Infinity) {
       failures.set(route, { failure, times });
     },

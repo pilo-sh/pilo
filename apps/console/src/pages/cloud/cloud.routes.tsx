@@ -13,6 +13,7 @@ const ForgotPasswordPage = lazyPage(() => import('./ForgotPasswordPage'), 'Forgo
 const ResetPasswordPage = lazyPage(() => import('./ResetPasswordPage'), 'ResetPasswordPage');
 const OAuthCallbackPage = lazyPage(() => import('./OAuthCallbackPage'), 'OAuthCallbackPage');
 const TwoFactorSignInPage = lazyPage(() => import('./TwoFactorSignInPage'), 'TwoFactorSignInPage');
+const InvitationPage = lazyPage(() => import('./InvitationPage'), 'InvitationPage');
 const NewApplicationPage = lazyPage(() => import('./NewApplicationPage'), 'NewApplicationPage');
 const LeaveForConsole = lazyPage(() => import('./NewApplicationPage'), 'LeaveForConsole');
 
@@ -32,15 +33,17 @@ export const cloudRoutes: RouteObject[] = [
   { path: ROUTES.passwordReset, element: page(<ResetPasswordPage />) },
   { path: ROUTES.oauthCallback, element: page(<OAuthCallbackPage />) },
   { path: ROUTES.twoFactorSignIn, element: page(<TwoFactorSignInPage />) },
+  { path: ROUTES.invitation, element: page(<InvitationPage />) },
   { path: ROUTES.newApplication, element: page(<NewApplicationPage />) },
 ];
 
-// Signed in to the instance, a developer opens only "new application" and a password reset
-// outside an application. Signed in, the second factor's page is a sign-in page like the others:
+// Signed in to the instance, a developer opens only "new application", a password reset and an
+// invitation outside an application. Signed in, the second factor's page is a sign-in page like the others:
 // the console opens an application.
 export const newApplicationRoutes: RouteObject[] = [
   { path: ROUTES.newApplication, element: page(<NewApplicationPage />) },
   { path: ROUTES.passwordForgot, element: page(<ForgotPasswordPage />) },
   { path: ROUTES.passwordReset, element: page(<ResetPasswordPage />) },
+  { path: ROUTES.invitation, element: page(<InvitationPage />) },
   { path: '*', element: page(<LeaveForConsole />) },
 ];

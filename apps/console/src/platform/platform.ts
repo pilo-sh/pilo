@@ -4,8 +4,19 @@ import {
   PLATFORM_ROUTES,
   PLATFORM_STATUS_REASONS,
   PLATFORM_OAUTH_PROVIDERS,
+  PLATFORM_MEMBERS_PAGE_SIZE,
+  PLATFORM_WORKSPACE_ROLES,
 } from './platform.constants';
 import type {
+  PlatformInvitation,
+  PlatformInvitationInput,
+  PlatformInvitationPreview,
+  PlatformInviter,
+  PlatformMember,
+  PlatformMembersPage,
+  PlatformReceivedInvitation,
+  PlatformWorkspace,
+  PlatformWorkspaceRole,
   PlatformSecondFactor,
   PlatformTwoFactorSetup,
   PlatformTwoFactorSignIn,
@@ -211,9 +222,10 @@ export async function listApplications(base: string): Promise<PlatformApplicatio
   if (!Array.isArray(list)) throw unexpected();
   return list.map((one: unknown): PlatformApplication => {
     const role = isRecord(one) ? one['role'] : undefined;
-    if (typeof role !== 'string') throw unexpected();
+    const workspaceId = isRecord(one) ? one['workspaceId'] : undefined;
+    if (typeof role !== 'string' || typeof workspaceId !== 'string') throw unexpected();
     const { id, slug, name } = applicationOf(one);
-    return { id, slug, name, role };
+    return { id, slug, name, role, workspaceId };
   });
 }
 
@@ -444,4 +456,235 @@ export async function disableTwoFactor(
   input: { password: string } & PlatformSecondFactor,
 ): Promise<void> {
   await call(base, 'POST', PLATFORM_ROUTES.twoFactorDisable, input);
+}
+
+// Workspaces and their members (docs/CONSOLE_PLATFORM.md → Workspaces). A workspace holds
+// applications; its members are their developers, each with one role.
+
+function routeTo(route: string, params: Readonly<Record<string, string>>): string {
+  return route.replace(/:(\w+)/g, (match, key: string) =>
+    key in params ? encodeURIComponent(params[key] ?? '') : match,
+  );
+}
+
+function roleOf(value: unknown): PlatformWorkspaceRole {
+  const role = PLATFORM_WORKSPACE_ROLES.find((one) => one === value);
+  if (!role) throw unexpected();
+  return role;
+}
+
+function strings(data: unknown, keys: readonly string[]): Record<string, string> {
+  if (!isRecord(data)) throw unexpected();
+  const values: Record<string, string> = {};
+  for (const key of keys) {
+    const value = data[key];
+    if (typeof value !== 'string') throw unexpected();
+    values[key] = value;
+  }
+  return values;
+}
+
+function nameOf(data: Record<string, unknown>): string | null {
+  const name = data['name'];
+  return typeof name === 'string' && name.trim() !== '' ? name : null;
+}
+
+function itemsOf(data: unknown): unknown[] {
+  const items = isRecord(data) ? data['items'] : undefined;
+  if (!Array.isArray(items)) throw unexpected();
+  return items;
+}
+
+function workspaceOf(data: unknown): PlatformWorkspace {
+  const {
+    id = '',
+    slug = '',
+    name = '',
+    createdAt = '',
+  } = strings(data, ['id', 'slug', 'name', 'createdAt']);
+  return { id, slug, name, createdAt, role: roleOf(isRecord(data) ? data['role'] : undefined) };
+}
+
+function memberOf(data: unknown): PlatformMember {
+  const { id = '', email = '', joinedAt = '' } = strings(data, ['id', 'email', 'joinedAt']);
+  const record = isRecord(data) ? data : {};
+  return {
+    id,
+    name: nameOf(record),
+    email,
+    role: roleOf(record['role']),
+    joinedAt,
+    self: record['self'] === true,
+  };
+}
+
+function inviterOf(data: unknown): PlatformInviter | null {
+  if (!isRecord(data) || typeof data['email'] !== 'string') return null;
+  return { name: nameOf(data), email: data['email'] };
+}
+
+function invitationOf(data: unknown): PlatformInvitation {
+  const {
+    id = '',
+    email = '',
+    createdAt = '',
+    expiresAt = '',
+  } = strings(data, ['id', 'email', 'createdAt', 'expiresAt']);
+  const record = isRecord(data) ? data : {};
+  return {
+    id,
+    email,
+    role: roleOf(record['role']),
+    invitedBy: inviterOf(record['invitedBy']),
+    createdAt,
+    expiresAt,
+  };
+}
+
+export async function listWorkspaces(base: string): Promise<PlatformWorkspace[]> {
+  return itemsOf(await call(base, 'GET', PLATFORM_ROUTES.workspaces)).map(workspaceOf);
+}
+
+export async function renameWorkspace(
+  base: string,
+  workspace: string,
+  name: string,
+): Promise<PlatformWorkspace> {
+  const route = routeTo(PLATFORM_ROUTES.workspace, { workspace });
+  return workspaceOf(await call(base, 'PATCH', route, { name }));
+}
+
+// A page of the members, from `cursor` (the first page without one).
+export async function listMembers(
+  base: string,
+  workspace: string,
+  cursor?: string,
+): Promise<PlatformMembersPage> {
+  const query = new URLSearchParams({ limit: String(PLATFORM_MEMBERS_PAGE_SIZE) });
+  if (cursor) query.set('cursor', cursor);
+  const data = await call(
+    base,
+    'GET',
+    `${routeTo(PLATFORM_ROUTES.members, { workspace })}?${query}`,
+  );
+  const info = isRecord(data) ? data['pageInfo'] : undefined;
+  const next = isRecord(info) ? info['nextCursor'] : undefined;
+  return {
+    items: itemsOf(data).map(memberOf),
+    nextCursor: typeof next === 'string' && next !== '' ? next : null,
+  };
+}
+
+export async function changeMemberRole(
+  base: string,
+  workspace: string,
+  member: string,
+  role: PlatformWorkspaceRole,
+): Promise<PlatformMember> {
+  const route = routeTo(PLATFORM_ROUTES.member, { workspace, member });
+  return memberOf(await call(base, 'PATCH', route, { role }));
+}
+
+// Removes a member, or the developer themselves when `member` is their own: they leave.
+export async function removeMember(base: string, workspace: string, member: string): Promise<void> {
+  await call(base, 'DELETE', routeTo(PLATFORM_ROUTES.member, { workspace, member }));
+}
+
+export async function listInvitations(
+  base: string,
+  workspace: string,
+): Promise<PlatformInvitation[]> {
+  const route = routeTo(PLATFORM_ROUTES.invitations, { workspace });
+  return itemsOf(await call(base, 'GET', route)).map(invitationOf);
+}
+
+// Invites an address: the platform emails it the link.
+export async function invite(
+  base: string,
+  workspace: string,
+  input: PlatformInvitationInput,
+): Promise<PlatformInvitation> {
+  const route = routeTo(PLATFORM_ROUTES.invitations, { workspace });
+  return invitationOf(await call(base, 'POST', route, input));
+}
+
+// Emails a new link: the old one stops working, and the invitation may come back with a new id.
+export async function resendInvitation(
+  base: string,
+  workspace: string,
+  invitation: string,
+): Promise<PlatformInvitation> {
+  const route = routeTo(PLATFORM_ROUTES.invitationResend, { workspace, invitation });
+  return invitationOf(await call(base, 'POST', route));
+}
+
+export async function revokeInvitation(
+  base: string,
+  workspace: string,
+  invitation: string,
+): Promise<void> {
+  await call(base, 'DELETE', routeTo(PLATFORM_ROUTES.invitation, { workspace, invitation }));
+}
+
+// What an emailed link opens, without a session: invitation_expired once it no longer works.
+export async function inspectInvitation(
+  base: string,
+  token: string,
+): Promise<PlatformInvitationPreview> {
+  const data = await call(base, 'POST', PLATFORM_ROUTES.invitationInspect, { token });
+  const {
+    workspaceName = '',
+    email = '',
+    expiresAt = '',
+  } = strings(data, ['workspaceName', 'email', 'expiresAt']);
+  const record = isRecord(data) ? data : {};
+  return {
+    workspaceName,
+    email,
+    expiresAt,
+    role: roleOf(record['role']),
+    accountExists: record['accountExists'] === true,
+  };
+}
+
+// Accepts an emailed link for the developer signed in: answers the workspace they joined.
+export async function acceptInvitation(base: string, token: string): Promise<PlatformWorkspace> {
+  const data = await call(base, 'POST', PLATFORM_ROUTES.invitationAccept, { token });
+  return workspaceOf(isRecord(data) ? data['workspace'] : undefined);
+}
+
+export async function declineInvitation(base: string, token: string): Promise<void> {
+  await call(base, 'POST', PLATFORM_ROUTES.invitationDecline, { token });
+}
+
+// The invitations waiting for the developer's own verified address.
+export async function listReceivedInvitations(base: string): Promise<PlatformReceivedInvitation[]> {
+  return itemsOf(await call(base, 'GET', PLATFORM_ROUTES.receivedInvitations)).map((one) => {
+    const {
+      id = '',
+      workspaceName = '',
+      expiresAt = '',
+    } = strings(one, ['id', 'workspaceName', 'expiresAt']);
+    const record = isRecord(one) ? one : {};
+    return {
+      id,
+      workspaceName,
+      expiresAt,
+      role: roleOf(record['role']),
+      invitedBy: inviterOf(record['invitedBy']),
+    };
+  });
+}
+
+export async function acceptReceivedInvitation(
+  base: string,
+  invitation: string,
+): Promise<PlatformWorkspace> {
+  const route = routeTo(PLATFORM_ROUTES.receivedInvitationAccept, { invitation });
+  const data = await call(base, 'POST', route);
+  return workspaceOf(isRecord(data) ? data['workspace'] : undefined);
+}
+
+export async function declineReceivedInvitation(base: string, invitation: string): Promise<void> {
+  await call(base, 'POST', routeTo(PLATFORM_ROUTES.receivedInvitationDecline, { invitation }));
 }

@@ -42,7 +42,8 @@
       "open": "Open the application",
       "createdNotOpened": "{name} is created, but it could not be opened.",
       "signedInAs": "Signed in as {email}.",
-      "back": "Back to the console"
+      "back": "Back to the console",
+      "workspace": "Workspace"
     },
     "errors": {
       "email_taken": {
@@ -98,8 +99,8 @@
         "hint": "Set one first: « Email me a link » on the Password row of the sign-in methods, under Security."
       },
       "owns_organizations": {
-        "title": "This account still owns organizations.",
-        "hint": "Delete or transfer them first, then try again."
+        "title": "This account still owns a team workspace.",
+        "hint": "Make another member owner of each team you own, in Workspace › Team, then try again."
       },
       "active_subscriptions": {
         "title": "This account still has active subscriptions.",
@@ -156,6 +157,30 @@
       "two_factor_setup_not_started": {
         "title": "The setup expired.",
         "hint": "Close this window and start again."
+      },
+      "forbidden": {
+        "title": "Your role does not allow this.",
+        "hint": "Ask an owner or an admin of the workspace."
+      },
+      "last_owner": {
+        "title": "A workspace keeps at least one owner.",
+        "hint": "Make another member an owner first."
+      },
+      "already_member": {
+        "title": "This address is already a member.",
+        "hint": "Change their role in the list instead."
+      },
+      "invitation_pending": {
+        "title": "This address is already invited.",
+        "hint": "Send the invitation again from the list."
+      },
+      "invitation_expired": {
+        "title": "This invitation is no longer valid.",
+        "hint": "Ask whoever invited you for a new one."
+      },
+      "email_mismatch": {
+        "title": "This invitation is for another address.",
+        "hint": "Sign in with the address it was sent to."
       }
     },
     "account": {
@@ -238,7 +263,7 @@
       "danger": {
         "title": "Danger zone",
         "lead": "Deleting the application erases all its data. This cannot be undone.",
-        "ownerOnly": "Only the application’s owner can delete it.",
+        "ownerOnly": "Only an owner or an admin of its workspace can delete it.",
         "delete": "Delete application",
         "deleteShort": "Delete",
         "deleteNamed": "Delete {name}",
@@ -418,6 +443,99 @@
         "done": "I have saved my codes",
         "fileHeader": "Pilo recovery codes for {email}. Each works once."
       }
+    },
+    "workspace": {
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "developer": "Developer"
+      },
+      "roleHints": {
+        "owner": "Everything, billing and deleting the workspace included.",
+        "admin": "Manages the applications and the team, except owners.",
+        "developer": "Works in every application; does not manage the team."
+      },
+      "team": {
+        "title": "Team",
+        "lead": "The members of {name} work in all of its applications.",
+        "leadUnknown": "The members of this application’s workspace."
+      },
+      "members": {
+        "title": "Members",
+        "lead": "Who belongs to the workspace, and with what role.",
+        "you": "You",
+        "joined": "Joined {date}",
+        "roleOf": "Role of {name}",
+        "more": "Show more members"
+      },
+      "remove": {
+        "action": "Remove",
+        "title": "Remove {name}?",
+        "lead": "They lose access to the workspace’s applications at once, their open console sessions included.",
+        "confirm": "Remove"
+      },
+      "leave": {
+        "action": "Leave",
+        "title": "Leave {name}?",
+        "lead": "You lose access to its applications at once. To come back, someone must invite you again.",
+        "confirm": "Leave the workspace"
+      },
+      "invitations": {
+        "title": "Invitations",
+        "lead": "Addresses invited to join, until they answer.",
+        "none": "No invitation is waiting.",
+        "by": "Invited by {name} · ",
+        "expires": "expires {date}",
+        "resend": "Send again",
+        "revoke": "Revoke",
+        "resent": "A new link was sent to {email}; the previous one no longer works.",
+        "revoked": "The invitation for {email} is revoked."
+      },
+      "invite": {
+        "action": "Invite",
+        "title": "Invite to {name}",
+        "lead": "The address receives a link to join the workspace.",
+        "email": "Email",
+        "emailRequired": "Enter an email address.",
+        "role": "Role",
+        "submit": "Send the invitation",
+        "sent": "An invitation was sent to {email}."
+      },
+      "received": {
+        "title": "Invitations for you",
+        "lead": "Workspaces that invited your address.",
+        "join": "{name} · {role}",
+        "accept": "Join",
+        "decline": "Decline"
+      },
+      "settings": {
+        "title": "Workspace",
+        "lead": "What names the workspace of this application.",
+        "name": "Name",
+        "nameLead": "Shown to its members and in its invitations.",
+        "ownerOnly": "Only an owner can change it.",
+        "identifiers": "Identifiers",
+        "identifiersLead": "What identifies the workspace."
+      }
+    },
+    "invitation": {
+      "title": "Join a workspace",
+      "lead": "You are invited to join {name} as {role}.",
+      "leadPlain": "You are invited to join a workspace.",
+      "expires": "For {email} · valid until {date}.",
+      "signInFirst": "Sign in with {email} to answer.",
+      "signUpFirst": "Create your account with {email} to answer.",
+      "signIn": "Sign in",
+      "signUp": "Create an account",
+      "otherAccount": "You are signed in as {current}, but this invitation is for {email}.",
+      "switchAccount": "Sign in with another account",
+      "accept": "Join {name}",
+      "decline": "Decline",
+      "invalidTitle": "This invitation is no longer valid",
+      "invalidLead": "It expired, was revoked or was already used. Ask for a new one.",
+      "declinedTitle": "Invitation declined",
+      "declinedLead": "You did not join the workspace.",
+      "toConsole": "Go to the console"
     }
   }
 }

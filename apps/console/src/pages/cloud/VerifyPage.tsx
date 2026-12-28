@@ -3,7 +3,8 @@ import { Input } from '@pilo/ui/components/input';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { routePath } from '@/app/routes';
+import { loadConsole, routePath } from '@/app/routes';
+import { ROUTES } from '@/app/routes.constants';
 import { FormRow } from '@/components/patterns/FormRow';
 import { PageFallback } from '@/components/patterns/PageFallback';
 import { useI18n } from '@/i18n/i18n';
@@ -15,6 +16,7 @@ import { CODE_LENGTH, CODE_PATTERN } from './cloud.constants';
 import { useSendSignUpCode, useVerifySignUp } from './cloud.queries';
 import { codeFrom, verifyStateOf, waitOf } from './cloud.rules';
 import { PlatformFailureAlert } from './PlatformFailureAlert';
+import { pendingInvitation } from './workspace/pendingInvitation';
 
 // The code the platform emailed at sign-up. A right code opens the platform's session; the
 // developer has no application yet, so they go on to create one. A new code can be asked once the
@@ -67,6 +69,11 @@ export function VerifyPage() {
       { email: started.email, code },
       {
         onSuccess: (entered) => {
+          // An invitation link opened before the sign-in waits for its answer.
+          if (pendingInvitation()) {
+            loadConsole(ROUTES.invitation);
+            return;
+          }
           if (!entered) void navigate(routePath('newApplication'), { replace: true });
         },
         onError: (error) => {

@@ -31,7 +31,28 @@ export const PLATFORM_ROUTES = {
   identityUnlink: '/account/identities/:provider/unlink',
   // `:slug` is the application's (applicationPath).
   applicationDeletion: '/applications/:slug/deletion',
+  // Workspaces and their members (docs/CONSOLE_PLATFORM.md → Workspaces). `:workspace`, `:member`
+  // and `:invitation` are ids.
+  workspaces: '/workspaces',
+  workspace: '/workspaces/:workspace',
+  members: '/workspaces/:workspace/members',
+  member: '/workspaces/:workspace/members/:member',
+  invitations: '/workspaces/:workspace/invitations',
+  invitation: '/workspaces/:workspace/invitations/:invitation',
+  invitationResend: '/workspaces/:workspace/invitations/:invitation/resend',
+  invitationInspect: '/invitations/inspect',
+  invitationAccept: '/invitations/accept',
+  invitationDecline: '/invitations/decline',
+  receivedInvitations: '/invitations',
+  receivedInvitationAccept: '/invitations/:invitation/accept',
+  receivedInvitationDecline: '/invitations/:invitation/decline',
 } as const;
+
+// A member's role in a workspace, from the most to the least rights.
+export const PLATFORM_WORKSPACE_ROLES = ['owner', 'admin', 'developer'] as const;
+
+// How many members a page of the list holds.
+export const PLATFORM_MEMBERS_PAGE_SIZE = 50;
 
 // Every reason a call to the platform can fail for, as the console words them. The first ones are
 // the contract's error codes; `unavailable` is everything else.
@@ -63,6 +84,12 @@ export const PLATFORM_FAILURE_REASONS = [
   'two_factor_enabled',
   'two_factor_disabled',
   'two_factor_setup_not_started',
+  'forbidden',
+  'last_owner',
+  'already_member',
+  'invitation_pending',
+  'invitation_expired',
+  'email_mismatch',
   'unavailable',
 ] as const;
 
