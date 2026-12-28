@@ -16,7 +16,7 @@ describe('runtime delegation scopes (ADR-013 § 4)', () => {
     expect(runtimeGrantScope('usage.write')).toBe('admin.api-keys.grant.usage.write');
   });
 
-  it('keeps the namespaces apart: a runtime scope in an admin token delegates nothing', () => {
+  it('keeps the namespaces apart: a runtime scope among admin scopes delegates nothing', () => {
     expect(grantableRuntimeScopes(['usage.write', 'admin.api-keys.manage'])).toEqual([]);
     expect(grantableRuntimeScopes([`${RUNTIME_GRANT_SCOPE_PREFIX}everything`])).toEqual([]);
   });

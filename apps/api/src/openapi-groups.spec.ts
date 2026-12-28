@@ -8,7 +8,6 @@ import {
   OPERATOR_SECURITY_SCHEME,
 } from '@pilo/http';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { OPENAPI_GENERATION_ENV, OPENAPI_TAG_GROUPS } from './api.constants.js';
 import { createApp } from './app.js';
 import { createOpenApiDocument } from './openapi.js';
@@ -42,7 +41,7 @@ let document: OpenAPIObject;
 let operations: Operation[] = [];
 
 beforeAll(async () => {
-  const app = await createApp(loadApiConfig(OPENAPI_GENERATION_ENV), loadAdminTrustPolicy());
+  const app = await createApp(loadApiConfig(OPENAPI_GENERATION_ENV));
   document = createOpenApiDocument(app);
   await app.close();
   operations = Object.entries(document.paths).flatMap(([path, methods]) =>

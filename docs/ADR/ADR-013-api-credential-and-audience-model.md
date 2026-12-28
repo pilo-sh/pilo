@@ -2,7 +2,7 @@
 
 ## Status
 
-Amended by ADR-015: the delegation issuer, delegated admin tokens and their transition (§§ 2, 3, 5, 6, 13) are withdrawn; admins are local accounts of the instance, signed in to its console. The rest stands. Accepted (Issue #72). Refines ADR-007 (admin secret and API keys) and ADR-003 (sessions). Documentation only: it defines the target, implementation is tracked below.
+Amended by ADR-015: the delegation issuer, delegated admin tokens and their transition (§§ 2, 3, 5, 6, 13) are withdrawn; admins are local accounts of the instance, signed in to its console. The code that still accepted delegated admin tokens, and the trust policy shipped with the release, were removed in #562: the admin API accepts no JWT. The rest stands. Accepted (Issue #72). Refines ADR-007 (admin secret and API keys) and ADR-003 (sessions). Documentation only: it defines the target, implementation is tracked below.
 
 ## Context
 

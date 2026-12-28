@@ -18,7 +18,6 @@ import {
   RUNTIME_GRANT_SCOPE_PREFIX,
 } from '@pilo/http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { OPENAPI_GENERATION_ENV, UNVERSIONED_ROUTES } from './api.constants.js';
 import { createApp } from './app.js';
 
@@ -205,7 +204,6 @@ beforeAll(async () => {
   // With the API reference enabled: every route the API can serve.
   const app = await createApp(
     loadApiConfig({ ...OPENAPI_GENERATION_ENV, API_DOCS_ENABLED: 'true' }),
-    loadAdminTrustPolicy(),
   );
   await app.init();
   close = () => app.close();

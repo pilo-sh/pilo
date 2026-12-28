@@ -114,8 +114,6 @@ Better Auth owns authentication mechanisms such as:
 - OAuth;
 - MFA.
 
-Admin access tokens (ADR-013) are verified with `jose` (already a dependency of Better Auth): JWT signature, issuer, audience, type and dates, against the release's trust policy.
-
 Pilo owns business authorization:
 
 - organizations;

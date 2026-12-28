@@ -62,7 +62,7 @@ export class ApiKeysAdminController {
   @ApiOperation({
     summary: 'Create an API key for the runtime API',
     description:
-      'The `secret` is returned only in this response; only its hash is stored. Each requested scope must be delegable by the admin token: `admin.api-keys.grant.<scope>` (ADR-013), otherwise `403 INSUFFICIENT_SCOPE`. A data scope (`data.<collection>.read|write`, ADR-014) also needs an existing, non-deprecated collection of the instance, otherwise `400 INVALID_REQUEST`.',
+      'The `secret` is returned only in this response; only its hash is stored. Each requested scope must be delegable by the admin credential (the role of the signed-in admin, or the admin secret), otherwise `403 INSUFFICIENT_SCOPE`. A data scope (`data.<collection>.read|write`, ADR-014) also needs an existing, non-deprecated collection of the instance, otherwise `400 INVALID_REQUEST`.',
   })
   @ApiBody({ schema: CREATE_API_KEY_OPENAPI })
   @ApiResponse({

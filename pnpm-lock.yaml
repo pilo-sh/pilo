@@ -151,9 +151,6 @@ importers:
       '@scalar/nestjs-api-reference':
         specifier: ^1.2.26
         version: 1.2.26
-      jose:
-        specifier: ^6.2.12
-        version: 6.2.12
       kysely:
         specifier: ^0.29.6
         version: 0.29.6

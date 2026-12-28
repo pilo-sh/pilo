@@ -11,7 +11,7 @@ export interface paths {
         };
         /**
          * Read the application's security audit log, newest first
-         * @description Every admin operation on the application (success or failure, refusals for a missing scope included), with who acted: an admin in the console (`admin_session`), an admin API key and the admin who created it (`admin_key`), or the transitional admin token and admin secret. Paginated (`limit`, `cursor`); filtered by `actor`, `event`, `action` and a [`from`, `to`) range. Events recorded before this route existed name no application and are not listed.
+         * @description Every admin operation on the application (success or failure, refusals for a missing scope included), with who acted: an admin in the console (`admin_session`), an admin API key and the admin who created it (`admin_key`), or the admin secret. Paginated (`limit`, `cursor`); filtered by `actor`, `event`, `action` and a [`from`, `to`) range. Events recorded before this route existed name no application and are not listed.
          */
         get: operations["AuditLogController_list"];
         put?: never;
@@ -34,7 +34,7 @@ export interface paths {
         put?: never;
         /**
          * Create an API key for the runtime API
-         * @description The `secret` is returned only in this response; only its hash is stored. Each requested scope must be delegable by the admin token: `admin.api-keys.grant.<scope>` (ADR-013), otherwise `403 INSUFFICIENT_SCOPE`. A data scope (`data.<collection>.read|write`, ADR-014) also needs an existing, non-deprecated collection of the instance, otherwise `400 INVALID_REQUEST`.
+         * @description The `secret` is returned only in this response; only its hash is stored. Each requested scope must be delegable by the admin credential (the role of the signed-in admin, or the admin secret), otherwise `403 INSUFFICIENT_SCOPE`. A data scope (`data.<collection>.read|write`, ADR-014) also needs an existing, non-deprecated collection of the instance, otherwise `400 INVALID_REQUEST`.
          */
         post: operations["ApiKeysAdminController_create"];
         delete?: never;
@@ -2462,12 +2462,12 @@ export interface operations {
                                  */
                                 subject?: string;
                                 /**
-                                 * @description For an admin key, its visible prefix; for an admin token, the acting service.
+                                 * @description For an admin key, its visible prefix.
                                  * @example pak_k3m9x2pq
                                  */
                                 actor?: string;
                                 /**
-                                 * @description The console session's id, the admin key's id or the admin token's `jti`.
+                                 * @description The console session's id or the admin key's id.
                                  * @example adk_01jbz3k6w0q8m2v4t6y8a0c2e4
                                  */
                                 tokenId?: string;

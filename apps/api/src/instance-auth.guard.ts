@@ -46,10 +46,8 @@ import {
   type RuntimeGrants,
 } from '@pilo/http';
 import { DEFAULT_APPLICATION_ID } from '@pilo/database';
-import { adminActorOf, adminKeyActorOf, adminSessionActorOf } from './admin-actor.js';
-import { AdminTokenVerifier } from './admin-token-verifier.js';
+import { adminKeyActorOf, adminSecretActor, adminSessionActorOf } from './admin-actor.js';
 import {
-  ADMIN_PRINCIPAL_LOCAL,
   API_CONFIG,
   API_ERROR_CODES,
   BEARER_SCHEME,
@@ -103,7 +101,7 @@ function insufficientScope(): HttpError {
 }
 
 // Authenticates every request according to the route audience (ADR-013 § 1, ADR-015 § 4,
-// docs/SECURITY.md): admin routes need a console session (or an admin token) whose scopes hold the
+// docs/SECURITY.md): admin routes need a console session (or an admin key) whose scopes hold the
 // route's, runtime routes a usable API key holding it. The console's routes (admin, session,
 // sign-in) answer on the console's host only when it is set, and a request made with the session
 // cookie that changes something carries the session's CSRF token. Operator routes take the
@@ -124,7 +122,6 @@ export class InstanceAuthGuard implements CanActivate {
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(AuthenticateApiKey) private readonly authenticateApiKey: AuthenticateApiKey,
     @Inject(AuthenticateAdminKey) private readonly authenticateAdminKey: AuthenticateAdminKey,
-    @Inject(AdminTokenVerifier) private readonly adminTokens: AdminTokenVerifier,
     @Inject(AuthenticateAdminSession) private readonly adminSessions: AuthenticateAdminSession,
     @Inject(ListOwnApplications) private readonly ownApplications: ListOwnApplications,
     @Inject(AUDIT_LOG) private readonly audit: AuditLog,
@@ -170,8 +167,8 @@ export class InstanceAuthGuard implements CanActivate {
     }
     const token = bearerToken(request);
     if (audience !== 'runtime') {
-      // A bearer credential on an admin route: an admin API key (ADR-024), or, transitional
-      // (ADR-013 § 13), an admin token or the admin secret until they are removed (ADR-015 § 5).
+      // A bearer credential on an admin route: an admin API key (ADR-024) or the admin secret
+      // (ADR-013 § 13); no admin token is accepted (ADR-015 § 5, #562).
       // A route a console session alone opens reads no bearer credential.
       return audience === 'admin' && token && !isSessionOnly(context.getHandler())
         ? this.authorizeAdmin(context, token, request, response)
@@ -235,7 +232,7 @@ export class InstanceAuthGuard implements CanActivate {
 
   // The operator API (ADR-022 § 5) is an audience of its own: without an operator key its routes
   // do not exist, like an unknown path, whatever is presented; with one, that key alone opens
-  // them, never an admin session, an admin token, the admin secret or an API key. Comparing
+  // them, never an admin session, the admin secret or an API key. Comparing
   // fixed-length digests keeps the comparison constant-time whatever the input.
   private authorizeOperator(request: Request): boolean {
     if (this.operatorKeyDigest === undefined) {
@@ -310,42 +307,29 @@ export class InstanceAuthGuard implements CanActivate {
   }
 
   // Default deny (ADR-013 § 7): an admin route without a declared scope is refused to everyone.
+  // A bearer credential on the admin API is an admin API key or the admin secret; no issuer is
+  // trusted for admin tokens (#562).
   private async authorizeAdmin(
     context: ExecutionContext,
     token: string,
     request: Request,
     response: Response,
   ): Promise<boolean> {
-    const scope = this.requiredScope(context);
-    // Transitional (ADR-013 § 13): the admin secret holds every admin scope until the delegation
-    // issuer exists.
     const adminSecret = this.isAdminSecret(token);
     if (!adminSecret && token.startsWith(ADMIN_KEY_SECRET_PREFIX)) {
       return this.authorizeAdminKey(context, token, request, response);
     }
-    const principal = adminSecret ? undefined : await this.adminTokens.verify(token);
-    if (!adminSecret && !principal) {
+    if (!adminSecret) {
       throw unauthenticated();
     }
-    const missing = principal ? this.missingAdminScope(context, principal.scopes) : null;
-    if (scope === undefined || missing !== null) {
-      await this.recordAccessDenied(
-        context,
-        adminActorOf(principal),
-        missing ?? scope,
-        DEFAULT_APPLICATION_ID,
-      );
+    const scope = this.requiredScope(context);
+    if (scope === undefined) {
+      await this.recordAccessDenied(context, adminSecretActor(), scope, DEFAULT_APPLICATION_ID);
       throw insufficientScope();
     }
-    if (principal) {
-      response.locals[ADMIN_PRINCIPAL_LOCAL] = principal;
-    }
-    // What this credential may delegate to a new API key (ADR-013 § 4, ADR-014 § 5): the runtime
-    // scopes of its delegation scopes; every runtime scope for the transitional admin secret, data
-    // scopes included (the instance then grants those of its usable collections only).
-    const grants: RuntimeGrants = principal
-      ? { scopes: grantableRuntimeScopes(principal.scopes), everyDataScope: false }
-      : { scopes: [...RUNTIME_SCOPES], everyDataScope: true };
+    // The admin secret holds every admin scope, and may delegate every runtime scope to a new API
+    // key, data scopes included (the instance then grants those of its usable collections only).
+    const grants: RuntimeGrants = { scopes: [...RUNTIME_SCOPES], everyDataScope: true };
     response.locals[GRANTABLE_RUNTIME_SCOPES_LOCAL] = grants;
     return true;
   }

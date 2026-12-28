@@ -5,7 +5,6 @@ import request from 'supertest';
 import { loadApiConfig } from '@pilo/config';
 import { clearJobs, testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 
 // Ingestion throughput of usage events (docs/USAGE.md → Débit). Not a CI test and not a
@@ -78,7 +77,6 @@ describe('usage ingestion benchmark', () => {
         ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
         LOG_LEVEL: 'fatal',
       }),
-      loadAdminTrustPolicy(),
     );
     await app.listen(0, '127.0.0.1');
     baseUrl = await app.getUrl();

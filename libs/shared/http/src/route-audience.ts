@@ -81,7 +81,7 @@ function scopedController(
   };
 }
 
-// An admin controller of one area (ADR-013 § 4): its routes take admin tokens holding their scope.
+// An admin controller of one area (ADR-013 § 4): its routes take admin credentials holding their scope.
 // The API reference section of an admin route: the area of its scope.
 function adminTagOf(scope: string): string | undefined {
   const area = ADMIN_SCOPE_PATTERN.exec(scope)?.[1];
@@ -112,7 +112,7 @@ export function AdminAlsoRequires(...scopes: AdminScopeName[]): MethodDecorator 
 }
 
 // An admin route that a console session alone opens (ADR-024 § 6): the instance guard reads no
-// bearer credential there, so neither an admin API key, an admin token nor the admin secret opens
+// bearer credential there, so neither an admin API key nor the admin secret opens
 // it, whatever its scopes. For what creates, lists or revokes the credentials of the admin API
 // itself: a credential never makes or unmakes another one. The route declarations spec lists them.
 export function AdminSessionOnly(): MethodDecorator {

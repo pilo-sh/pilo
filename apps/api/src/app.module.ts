@@ -23,12 +23,10 @@ import { RateLimitModule } from '@pilo/rate-limit';
 import { WebhooksModule } from '@pilo/webhooks';
 import { AdminAuditInterceptor } from './admin-audit.interceptor.js';
 import { AuditLogController } from './audit-log.controller.js';
-import { AdminTokenVerifier } from './admin-token-verifier.js';
 import { ApiDocs } from './api-docs.js';
 import { ApiDocsController } from './api-docs.controller.js';
 import { AuthenticationFailures } from './authentication-failures.js';
-import { ADMIN_TRUST_POLICY, API_CONFIG, CONSOLE_FILES_DIRECTORY } from './api.constants.js';
-import type { AdminTrustPolicy } from './api.types.js';
+import { API_CONFIG, CONSOLE_FILES_DIRECTORY } from './api.constants.js';
 import { DomainBridgesModule } from './bridges/domain-bridges.module.js';
 import { ErrorEnvelopeFilter } from './error-envelope.filter.js';
 import { HealthController } from './health.controller.js';
@@ -41,7 +39,7 @@ import { ApplicationScopeInterceptor } from './application-scope.interceptor.js'
 // Composition root: wires infrastructure and domain modules, holds no business logic.
 @Module({})
 export class AppModule {
-  static forRoot(config: ApiConfig, adminTrustPolicy: AdminTrustPolicy): DynamicModule {
+  static forRoot(config: ApiConfig): DynamicModule {
     return {
       module: AppModule,
       imports: [
@@ -95,11 +93,6 @@ export class AppModule {
           provide: AUDIT_LOG_READER,
           useFactory: (db: Database) => new PostgresAuditLogReader(db),
           inject: [DATABASE],
-        },
-        { provide: ADMIN_TRUST_POLICY, useValue: adminTrustPolicy },
-        {
-          provide: AdminTokenVerifier,
-          useFactory: () => new AdminTokenVerifier(adminTrustPolicy, config.instanceId),
         },
         { provide: APP_GUARD, useClass: InstanceAuthGuard },
         { provide: APP_FILTER, useClass: ErrorEnvelopeFilter },

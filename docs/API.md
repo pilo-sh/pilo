@@ -202,13 +202,13 @@ API requests require authenticated service/user context as defined by the route.
 
 All credentials use `Authorization: Bearer <credential>`:
 
-- admin routes (`/v1/admin/*`) require an **admin access token** (ADR-013): a JWT (RFC 9068, `typ: at+jwt`) issued by the issuer of the release's trust policy, for this instance only (`aud` is a single value, exactly `<audience prefix><INSTANCE_ID>`; a list is refused), valid at most 10 minutes, holding the scope the route requires. Each route lists its scope in the OpenAPI contract: reading routes require the area's read scope (`admin.billing.read`), the others its write scope (`admin.billing.configure`). A missing or invalid token answers `401 UNAUTHENTICATED` without saying which check failed; a valid token without the scope answers `403 INSUFFICIENT_SCOPE`. Transitional: until the delegation issuer exists, the instance admin secret (`ADMIN_SECRET`, when configured) is still accepted with every admin scope;
+- admin routes (`/v1/admin/*`) take the console session of a signed-in admin (cookie, plus the CSRF token on writes, ADR-015 § 4) or, as a bearer credential, an admin API key (below) or the instance admin secret (`ADMIN_SECRET`, when configured, with every admin scope). No admin token (JWT) is accepted, whoever signed it (#562). Each route lists its scope in the OpenAPI contract: reading routes require the area's read scope (`admin.billing.read`), the others its write scope (`admin.billing.configure`). A missing or invalid credential answers `401 UNAUTHENTICATED` without saying which check failed; a valid one without the scope answers `403 INSUFFICIENT_SCOPE`;
 - admin routes also accept an **admin API key** (`pak_…`, ADR-024) of one application, created from a console session (`POST /v1/admin/admin-keys`, below). It acts for its own application: without `x-pilo-application` that one, and a request naming another answers `401 UNAUTHENTICATED` like an unknown key. At each request it may use its scopes that its creator's role there then allows (`403 INSUFFICIENT_SCOPE` otherwise). Whatever it holds, it never opens a route about the instance as a whole, managing admins, the admin keys, nor creating or revoking runtime API keys: `403 ADMIN_KEY_NOT_ALLOWED`. It never opens the runtime, operator or session routes (`401`);
 - runtime routes require an API key (`sk_…`) created through `POST /v1/admin/api-keys` with the **scopes** it holds and an optional `expiresAt`. Each runtime route lists its scope in the OpenAPI contract; a key without it answers `403 INSUFFICIENT_SCOPE`. The key is returned once; only its hash is stored. Revoked and expired keys answer `401`. A key holds only the scopes it lists: never "every scope", and never a scope added to the catalog after it was created;
 - reporting usage (`POST /v1/usage-events`), reserving credits (`/v1/organizations/{organizationId}/credit-reservations`) and reading an organization's credits without a session (`GET /v1/organizations/{organizationId}/credit-balance`) also require the key to be linked to a usage source: the source comes from the key (`docs/USAGE.md` → Sources d'usage);
 - operator routes (`/v1/operator/*`, ADR-022 § 5) require the instance's operator key (`OPERATOR_API_KEY`). On an instance without one they do not exist: `404 NOT_FOUND`, like an unknown path. A missing or wrong key answers `401 UNAUTHENTICATED`. They require no scope and are listed in `docs/DEPLOY.md` → Operator API;
 - some admin routes are about the instance as a whole, not about one application: its first run, its admins' passwords, managing its admins, its own settings. On an operated instance (one with an operator key, ADR-022 § 8) they do not exist: `404 NOT_ON_OPERATED_INSTANCE`, whatever is presented. The OpenAPI contract documents that answer on each of them, and `docs/DEPLOY.md` → Operated instance lists them;
-- an API key never grants admin access, an admin API key grants nothing but the admin API of its application, and neither an admin token nor the admin secret grants runtime access; the operator key grants neither, and none of the other credentials opens the operator API;
+- an API key never grants admin access, an admin API key grants nothing but the admin API of its application, and neither a console session nor the admin secret grants runtime access; the operator key grants neither, and none of the other credentials opens the operator API;
 - only `/health/*` is public.
 
 Routes acting as a signed-in person (`/v1/me`, `/v1/auth/session`, `/v1/auth/sign-out`…) also require the person's session token in `X-Session-Token`: the API key authenticates the caller (the customer's backend), the session token the person. Session tokens are issued by `POST /v1/auth/sign-in` and `POST /v1/auth/sign-up/verify`; the caller keeps them (for Pilo, in the BFF's httpOnly cookie) and never shows them to Pilo's logs.
@@ -224,8 +224,6 @@ Public routes of the customer's application (early access, contact…) act for a
 Every rate-limited route of sign-in and of the account requires it (#395), and answers `400 CLIENT_IP_REQUIRED` without a valid address: `POST /v1/auth/email-check`, `/sign-up`, `/sign-up/code`, `/sign-up/verify`, `/sign-in`, `/password-reset`, `/password-reset/inspect`, `/password-reset/complete`, `/oauth/{provider}/start`, `/oauth/{provider}/callback`, `/two-factor`, `PUT /v1/me/password`, `POST /v1/me/email-change`, `/email-change/code`, `/email-change/verify`, `POST /v1/me/deletion`, `POST /v1/me/two-factor/setup`, `/two-factor/enable`, `/two-factor/recovery-codes`, `/two-factor/disable`; so do the public forms (`POST /v1/early-access-requests`, `PATCH /v1/early-access-requests/{earlyAccessRequestId}`, `POST /v1/contact-messages`).
 
 Authorization remains in application/domain logic, not only in HTTP guards.
-
-The issuer's side of this contract (how the issuer of the release's admin trust policy proves a person's rights before minting a token, key publication, gaps) is `docs/STS_CONTRACT.md`.
 
 Admin scopes by area (ADR-013 § 4):
 
@@ -277,9 +275,9 @@ usage.read / write          credits, usage reports, reservations / usage events,
 
 Reading routes (GET) require the area's read scope, the others its write scope.
 
-Creating a key delegates runtime authority: the admin token needs `admin.api-keys.manage` **and**, for each requested scope, `admin.api-keys.grant.<scope>` (e.g. `admin.api-keys.grant.usage.write`); otherwise `403 INSUFFICIENT_SCOPE` and nothing is created. A runtime scope carried directly in an admin token delegates nothing, and read never implies write.
+Creating a key delegates runtime authority: the admin credential needs `admin.api-keys.manage` **and**, for each requested scope, `admin.api-keys.grant.<scope>` (e.g. `admin.api-keys.grant.usage.write`); otherwise `403 INSUFFICIENT_SCOPE` and nothing is created. A runtime scope among admin scopes delegates nothing, and read never implies write. A console session delegates what its admin's role allows; the admin secret delegates every runtime scope.
 
-Application data scopes (ADR-014 § 5) are a dynamic namespace, one pair per collection: `data.<collection>.read` / `data.<collection>.write`, delegated with `admin.api-keys.grant.data.<collection>.read|write`. A key receives one only if the collection exists and is not deprecated, otherwise `400 INVALID_REQUEST` and nothing is created; the admin token's issuer never vouches for a collection. A key never gains the scope of a collection defined after it. The records routes that require these scopes come with the last slice of D12 (#103).
+Application data scopes (ADR-014 § 5) are a dynamic namespace, one pair per collection: `data.<collection>.read` / `data.<collection>.write`, delegated with `admin.api-keys.grant.data.<collection>.read|write`. A key receives one only if the collection exists and is not deprecated, otherwise `400 INVALID_REQUEST` and nothing is created: the instance decides which collections exist. A key never gains the scope of a collection defined after it. The records routes that require these scopes come with the last slice of D12 (#103).
 
 **Reading organizations without a person** (`organizations.read`, #389). Every `users.act` route acts for a signed-in person and needs their `X-Session-Token`. A backend that works alone, for example to resynchronize after missed events (below), reads with its key only:
 
@@ -446,8 +444,7 @@ POST /v1/auth/two-factor                { pendingToken, code } or { pendingToken
 
 A backend that serves people (a BFF) typically holds `auth.flows`, `users.act` and the areas its application uses; a worker that only reports usage holds `usage.write`.
 
-Target (ADR-013, before the first paying customer):
-- `ADMIN_SECRET` is removed once the delegation issuer exists: admin tokens only;
+Target (ADR-013):
 - this documentation is public by design: security never relies on unknown routes.
 
 ## Request correlation

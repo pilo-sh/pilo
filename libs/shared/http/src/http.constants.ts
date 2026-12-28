@@ -102,7 +102,7 @@ export const ROUTE_ADDITIONAL_SCOPES_METADATA = 'platform:route-additional-scope
 // exist on an operated instance.
 export const ROUTE_INSTANCE_LEVEL_METADATA = 'platform:route-instance-level';
 // An admin route a console session alone opens (ADR-024 § 6): no bearer credential is read there,
-// neither an admin key, an admin token nor the admin secret.
+// neither an admin key nor the admin secret.
 export const ROUTE_SESSION_ONLY_METADATA = 'platform:route-session-only';
 // What such a route answers there, to everyone.
 export const NOT_ON_OPERATED_INSTANCE_CODE = 'NOT_ON_OPERATED_INSTANCE';
@@ -167,7 +167,7 @@ export const ADMIN_KEY_SCOPES = [
   ...new Set(Object.values(ADMIN_AREAS).flatMap((area) => [area.read, area.write])),
 ].filter((scope) => !ADMIN_KEY_REFUSED_SCOPES.includes(scope));
 
-// Response of an admin route to a valid admin token without the route's scope.
+// Response of an admin route to a valid admin credential without the route's scope.
 export const ADMIN_FORBIDDEN_DESCRIPTION =
   'The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).';
 // What an admin API key is answered on a route no key opens, whatever its scopes (ADR-024 § 5).
@@ -208,9 +208,10 @@ export const DATA_SCOPE_TEMPLATES = {
   write: 'data.{collection}.write',
 } as const;
 
-// Delegation authority (ADR-013 § 4): an admin token may give a runtime scope to a new API key only
-// if it carries the matching delegation scope, `admin.api-keys.grant.<runtime scope>`. These scopes
-// protect no route: they are capabilities of the token, derived from the runtime catalog.
+// Delegation authority (ADR-013 § 4): an admin credential may give a runtime scope to a new API key
+// only if its scopes carry the matching delegation scope, `admin.api-keys.grant.<runtime scope>`.
+// These scopes protect no route: they are capabilities of the credential, derived from the runtime
+// catalog.
 export const RUNTIME_GRANT_SCOPE_PREFIX = 'admin.api-keys.grant.';
 
 // Where the instance guard leaves the runtime scopes the admin credential may delegate (Express

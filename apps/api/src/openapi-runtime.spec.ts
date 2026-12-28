@@ -3,7 +3,6 @@ import type { OpenAPIObject } from '@nestjs/swagger';
 import { loadApiConfig } from '@pilo/config';
 import { CLIENT_IP_HEADER, ERROR_CODES_EXTENSION, IDEMPOTENCY_KEY_HEADER } from '@pilo/http';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { OPENAPI_GENERATION_ENV, REQUEST_ID_HEADER } from './api.constants.js';
 import type { ContractOperation, JsonSchema } from './api.types.js';
 import { createApp } from './app.js';
@@ -46,7 +45,7 @@ const isList = ({ method, operation }: Listed) =>
   );
 
 beforeAll(async () => {
-  const app = await createApp(loadApiConfig(OPENAPI_GENERATION_ENV), loadAdminTrustPolicy());
+  const app = await createApp(loadApiConfig(OPENAPI_GENERATION_ENV));
   document = createOpenApiDocument(app);
   await app.close();
   const operations = operationsOf(document);

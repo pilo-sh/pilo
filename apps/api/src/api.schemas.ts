@@ -11,10 +11,6 @@ import {
   AUDIT_LOG_ACTOR_PATTERN,
   AUDIT_LOG_EVENT_PATTERN,
   AUDIT_LOG_EXAMPLE_ACTOR,
-  ADMIN_PRINCIPAL_SHAPES,
-  ADMIN_TOKEN_ALGORITHMS,
-  ADMIN_TOKEN_MAX_CLAIM_LENGTH,
-  ADMIN_TOKEN_MAX_SCOPE_LENGTH,
 } from './api.constants.js';
 
 // What the console needs to know before anyone signs in (#379): its mode. The platform's address
@@ -28,39 +24,6 @@ export const consoleSettingsResponseSchema = z.strictObject({
 });
 
 export const CONSOLE_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(consoleSettingsResponseSchema);
-
-// The release's admin trust policy (ADR-013 § 3, apps/api/admin-trust-policy.json).
-export const adminTrustPolicySchema = z.strictObject({
-  issuer: z.url({ protocol: /^https$/ }),
-  jwksUri: z.url({ protocol: /^https$/ }),
-  algorithms: z.array(z.enum(ADMIN_TOKEN_ALGORITHMS)).min(1),
-  // The instance's audience is this prefix followed by its INSTANCE_ID.
-  audiencePrefix: z.string().min(1),
-  principalShapes: z.array(z.enum(ADMIN_PRINCIPAL_SHAPES)).min(1),
-});
-
-const claim = z.string().min(1).max(ADMIN_TOKEN_MAX_CLAIM_LENGTH);
-
-// Claims Pilo reads once the token's signature, issuer, audience, type and dates are
-// verified (RFC 9068, RFC 8693 `act`).
-export const adminTokenClaimsSchema = z.object({
-  iss: z.string(),
-  // One token, one instance: a single audience, never a list (ADR-013 § 5).
-  aud: z.string(),
-  sub: claim,
-  client_id: claim,
-  jti: claim,
-  iat: z.number().int(),
-  exp: z.number().int(),
-  scope: z.string().min(1).max(ADMIN_TOKEN_MAX_SCOPE_LENGTH),
-  // Version 1 profile: one acting service, no nested actor chain.
-  act: z.strictObject({ sub: claim }).optional(),
-});
-
-// A JSON Web Key Set as published by the issuer; jose validates each key when it is used.
-export const jwksSchema = z.object({
-  keys: z.array(z.looseObject({ kty: z.string() })),
-});
 
 // The application's security audit log (ADR-024 § 8): its events, newest first, page by page.
 export const auditLogQuerySchema = z
@@ -97,11 +60,11 @@ const auditActorSchema = z
       example: 'adm_01jabcdefghjkmnpqrstvwxyz0',
     }),
     actor: z.string().optional().meta({
-      description: 'For an admin key, its visible prefix; for an admin token, the acting service.',
+      description: 'For an admin key, its visible prefix.',
       example: 'pak_k3m9x2pq',
     }),
     tokenId: z.string().optional().meta({
-      description: "The console session's id, the admin key's id or the admin token's `jti`.",
+      description: "The console session's id or the admin key's id.",
       example: 'adk_01jbz3k6w0q8m2v4t6y8a0c2e4',
     }),
     issuer: z.string().optional(),
