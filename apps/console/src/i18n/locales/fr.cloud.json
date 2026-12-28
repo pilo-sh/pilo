@@ -25,7 +25,7 @@
     }
   },
   "admins": {
-    "lead": "Les personnes qui ont accès à cette application, et leur rôle."
+    "lead": "Les personnes qui ont accès à cette application, et leur rôle. L’accès se gère dans l’équipe de l’espace de travail."
   },
   "apiKeys": {
     "lead": "Les clés avec lesquelles votre backend appelle l'API de cette application. Chaque clé ne fait que ce que ses scopes permettent.",

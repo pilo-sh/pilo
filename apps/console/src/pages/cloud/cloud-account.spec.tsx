@@ -197,7 +197,7 @@ describe('the developer account page', () => {
       'Delete or transfer these applications first.',
     );
     for (const [code, words] of [
-      ['owns_organizations', 'This account still owns organizations.'],
+      ['owns_organizations', 'This account still owns a team workspace.'],
       ['active_subscriptions', 'This account still has active subscriptions.'],
     ] as const) {
       backends.fail('POST /account/deletion', { status: 409, body: { code, message: '' } }, 1);

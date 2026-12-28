@@ -99,6 +99,14 @@ export const SETTINGS_NAV: readonly NavGroup[] = [
       { id: 'auditLog', route: 'auditLog', icon: ScrollText, ability: 'write' },
     ],
   },
+  // Cloud mode: the workspace the application belongs to, its team (Polar's members).
+  {
+    id: 'workspace',
+    items: [
+      { id: 'team', route: 'workspaceTeam', icon: Users, cloudOnly: true },
+      { id: 'workspaceGeneral', route: 'workspaceSettings', icon: Building2, cloudOnly: true },
+    ],
+  },
   // The person's own account: the platform's in cloud mode, a self-hosted admin's password.
   {
     id: 'account',

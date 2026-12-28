@@ -25,7 +25,7 @@
     }
   },
   "admins": {
-    "lead": "The people who have access to this application, and their role in it."
+    "lead": "The people who have access to this application, and their role in it. Access is managed in the workspace’s team."
   },
   "apiKeys": {
     "lead": "Keys your backend uses to call this application's API. Each key does only what its scopes allow.",

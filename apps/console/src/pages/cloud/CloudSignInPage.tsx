@@ -4,7 +4,8 @@ import { PasswordInput } from '@pilo/ui/components/password-input';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { routePath } from '@/app/routes';
+import { loadConsole, routePath } from '@/app/routes';
+import { ROUTES } from '@/app/routes.constants';
 import { FormRow } from '@/components/patterns/FormRow';
 import { PageFallback } from '@/components/patterns/PageFallback';
 import { useI18n } from '@/i18n/i18n';
@@ -17,6 +18,7 @@ import { oauthStateOf, twoFactorStateOf, waitOf } from './cloud.rules';
 import { OAuthFailureAlert } from './OAuthFailureAlert';
 import { OAuthButtons } from './OAuthButtons';
 import { PlatformFailureAlert } from './PlatformFailureAlert';
+import { pendingInvitation } from './workspace/pendingInvitation';
 import { TwoFactorEndAlert } from './TwoFactorEndAlert';
 
 // Cloud mode's sign-in (ADR-022 § 3): the developer's platform account, by email and password.
@@ -54,6 +56,11 @@ export function CloudSignInPage() {
       { email, password },
       {
         onSuccess: (entered) => {
+          // An invitation link opened before the sign-in waits for its answer.
+          if (pendingInvitation()) {
+            loadConsole(ROUTES.invitation);
+            return;
+          }
           if (!entered) void navigate(routePath('newApplication'), { replace: true });
         },
         onError: (failure) => {

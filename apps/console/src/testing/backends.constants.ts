@@ -31,6 +31,10 @@ export const APPLICATION_READS: Readonly<Record<string, unknown>> = {
 export const TWO_FACTOR_EXPIRES_AT = '2026-12-10T12:05:00.000Z';
 export const TWO_FACTOR_MAX_MISSES = 5;
 
+// The stub's clock for what it dates, and how long an invitation link works.
+export const STUB_NOW = '2026-12-10T12:00:00.000Z';
+export const STUB_INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 // The stub's payments (testing/billing.ts): its connection, the tax codes it knows, its clock.
 export const STUB_BILLING_CONFIGURATION = 'bpc_stub';
 export const STUB_BILLING_NOW = '2026-12-10T12:00:00.000Z';

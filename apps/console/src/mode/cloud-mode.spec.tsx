@@ -105,7 +105,7 @@ describe('the console in cloud mode shows nothing of the instance', () => {
     await openConsole('/acme/admins', backends);
     expect(
       await screen.findByText(
-        'The people who have access to this application, and their role in it.',
+        'The people who have access to this application, and their role in it. Access is managed in the workspace’s team.',
       ),
     ).toBeTruthy();
     const table = await screen.findByRole('table');
@@ -113,8 +113,10 @@ describe('the console in cloud mode shows nothing of the instance', () => {
     expect(within(table).getAllByText('Owner').length).toBeGreaterThan(0);
     // An owner, and still no admin to add, manage or remove: the platform decides who has access.
     expect(screen.queryByRole('link', { name: /Add an admin/ })).toBeNull();
-    expect(screen.queryByRole('link', { name: /Manage/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Manage$/ })).toBeNull();
     expect(within(table).queryAllByRole('link')).toEqual([]);
+    // Who has access is the workspace's team: the page leads there.
+    expect(screen.getByRole('link', { name: 'Manage the team' })).toBeTruthy();
     expect(instanceLevelCalls(backends)).toEqual([]);
   });
 

@@ -86,9 +86,15 @@ describe('the platform client', () => {
     expect(await currentAccount(BASE)).toEqual(account);
     expect(await listApplications(BASE)).toEqual([]);
     expect(await failure(openConsoleSession(BASE))).toEqual({ reason: 'no_application' });
-    const created = await createApplication(BASE, { slug: 'acme', name: 'Acme' });
+    const created = await createApplication(BASE, {
+      slug: 'acme',
+      name: 'Acme',
+      workspaceId: 'ws_dev_1',
+    });
     expect(created).toEqual({ id: 'app_2', slug: 'acme', name: 'Acme' });
-    expect(await listApplications(BASE)).toEqual([{ ...created, role: 'owner' }]);
+    expect(await listApplications(BASE)).toEqual([
+      { ...created, role: 'owner', workspaceId: 'ws_dev_1' },
+    ]);
     const token = await openConsoleSession(BASE);
     expect(backends.tokens.get(token)).toBe('dev_1');
     await signOut(BASE);
@@ -111,15 +117,27 @@ describe('the platform client', () => {
       ),
     ).toEqual({ reason: 'blocked' });
     expect(await failure(listApplications(BASE))).toEqual({ reason: 'unauthenticated' });
-    expect(await failure(createApplication(BASE, { slug: 'acme', name: 'Acme' }))).toEqual({
+    expect(
+      await failure(
+        createApplication(BASE, { slug: 'acme', name: 'Acme', workspaceId: 'ws_dev_1' }),
+      ),
+    ).toEqual({
       reason: 'unauthenticated',
     });
     expect(await failure(openConsoleSession(BASE))).toEqual({ reason: 'unauthenticated' });
     await signIn(BASE, developer);
-    expect(await failure(createApplication(BASE, { slug: 'default', name: 'Acme' }))).toEqual({
+    expect(
+      await failure(
+        createApplication(BASE, { slug: 'default', name: 'Acme', workspaceId: 'ws_dev_1' }),
+      ),
+    ).toEqual({
       reason: 'slug_taken',
     });
-    expect(await failure(createApplication(BASE, { slug: 'new', name: 'Acme' }))).toEqual({
+    expect(
+      await failure(
+        createApplication(BASE, { slug: 'new', name: 'Acme', workspaceId: 'ws_dev_1' }),
+      ),
+    ).toEqual({
       reason: 'invalid',
     });
   });
@@ -148,7 +166,7 @@ describe('the platform client', () => {
       'network',
       { status: 500, body: { code: 'internal', message: 'Oops' } },
       { status: 503 },
-      { status: 403, body: { code: 'forbidden', message: 'Origin refused' } },
+      { status: 403, body: { code: 'origin_refused', message: 'Origin refused' } },
       { status: 400, body: { code: 'something_new', message: '?' } },
       { status: 400, body: 'not an object' },
       // A success that is not what the contract says.

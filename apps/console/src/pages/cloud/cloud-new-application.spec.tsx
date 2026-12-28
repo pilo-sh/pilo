@@ -32,6 +32,7 @@ describe('the cloud new-application page', () => {
     expect(backends.callsTo('POST /applications')[0]?.body).toEqual({
       name: 'Café de l’Été',
       slug: 'cafe-de-l-ete',
+      workspaceId: 'ws_dev_1',
     });
     const order = backends.calls.map((call) => `${call.method} ${call.url}`);
     expect(order.slice(-3)).toEqual([
@@ -64,6 +65,7 @@ describe('the cloud new-application page', () => {
     expect(backends.callsTo('POST /applications')[0]?.body).toEqual({
       name: 'Acme Europe',
       slug: 'acme-eu',
+      workspaceId: 'ws_dev_1',
     });
   });
 
