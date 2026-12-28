@@ -1,0 +1,33 @@
+name: Docs
+
+# The public documentation (apps/docs, published by Mintlify): its links resolve, and its API
+# reference is the API's current contract (scripts/docs-openapi.mjs).
+on:
+  pull_request:
+    paths:
+      - 'apps/docs/**'
+      - 'apps/api/openapi.json'
+      - 'scripts/docs-openapi.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+      - name: The API reference matches the contract
+        run: node scripts/docs-openapi.mjs --check
+      - name: Every link resolves
+        working-directory: apps/docs
+        run: npx --yes mint@4.3.206 broken-links

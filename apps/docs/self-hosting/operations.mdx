@@ -1,0 +1,91 @@
+---
+title: 'Operations'
+description: 'Health checks, shutdown, logs, telemetry and network exposure of a running Pilo instance.'
+---
+
+## Health checks
+
+The API serves two unauthenticated endpoints:
+
+| Endpoint            | Answers `200 {"status":"ok"}` when                           | Use it for                                         |
+| ------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| `GET /health/live`  | the process is running                                       | liveness probes: restart the process when it fails |
+| `GET /health/ready` | PostgreSQL is reachable and the process is not shutting down | readiness probes and load balancer checks          |
+
+`/health/ready` answers `503` while the database is unreachable or the process is stopping.
+
+The worker serves the same two paths **only when you set `PORT`** on it, and nothing else on that port. It starts serving once its job consumers are running, and exits if they fail to start. Without `PORT`, the worker serves no HTTP at all: check that its process keeps running instead.
+
+```bash Terminal
+curl -fsS http://localhost:3000/health/ready
+```
+
+## After a deployment
+
+Confirm, rather than trusting that a container started:
+
+1. the migration job exited with code `0`;
+2. the API answers `/health/ready`;
+3. the worker is running (and ready, with `PORT`);
+4. one authenticated request succeeds, for example a call with an API key.
+
+## Graceful shutdown
+
+The API and the worker handle `SIGTERM` and `SIGINT`, and exit with code `0`:
+
+- **API**: reports unready, stops accepting requests, finishes the active ones, closes its database pool, then exits.
+- **Worker**: stops consuming, finishes or safely releases the active jobs, stops the job queue, closes its pool, then exits.
+
+Give the processes a grace period of several seconds before your platform kills them, and remove an API replica from the load balancer as soon as `/health/ready` turns `503`.
+
+## Logs
+
+Processes write to standard output. With `NODE_ENV=production`, the image's default, each line is a JSON object; the migration job always writes JSON lines.
+
+- **Levels**: `LOG_LEVEL` chooses the most verbose level written: `fatal`, `error`, `warn`, `log` (default), `debug` or `verbose`.
+- **Correlation**: every API response carries an `x-request-id` header. Your backend may send its own (`^[A-Za-z0-9._-]{1,128}$`); otherwise Pilo generates one (`req_…`). Logs keep it, with non-secret identifiers and error codes.
+- **No secrets**: every line is redacted before it is written. Passwords, tokens, cookies, API keys, credentials, checkout and portal URLs never appear, and errors are reduced to their name and technical codes, never SQL, parameters or a provider's answer.
+- **One exception, by design**: while the instance has no admin, the API logs the first-run setup link with its one-time token, at `warn` level. It stops working as soon as the owner account exists.
+
+Collect and retain the logs with your platform's tooling.
+
+## Observability
+
+Pilo's code is instrumented with the OpenTelemetry API. The image does not include an OpenTelemetry SDK or exporter today, so it exports no traces or metrics by itself; the `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT` variables are reserved for that. Use the health endpoints and the logs to monitor an instance.
+
+## Network exposure
+
+| Process           | Inbound                                                               | Outbound                                                                                         |
+| ----------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **API**           | HTTPS from your proxy: the runtime API, the admin API and the console | PostgreSQL; Stripe's API; the OAuth providers and SMTP server (test email) your admins configure |
+| **Worker**        | None, except its health port when `PORT` is set                       | PostgreSQL; Stripe's API; the webhook endpoints and SMTP server your admins configure            |
+| **Migration job** | None                                                                  | PostgreSQL                                                                                       |
+| **PostgreSQL**    | From the three processes only                                         | None                                                                                             |
+
+Keep the worker, the migration job and the database off the internet. Network location alone is never trusted: every API call is authenticated.
+
+### Outbound connections from admin settings
+
+Some destinations are set by admins at runtime, so their egress cannot be reduced to a fixed list of hosts. On a self-hosted instance, you run the network, so Pilo applies these rules:
+
+- **Webhook endpoints** must use HTTPS and resolve to public addresses. Private, loopback, link-local (including the cloud metadata address), unique-local, multicast and reserved addresses are refused, as are `localhost`, `*.localhost`, `*.local`, `*.internal` and single-label names. The check runs when the endpoint is saved and again at each delivery: the worker resolves the name, connects only to the address it checked, and refuses a name that now resolves to a private address. Redirects are never followed, and an attempt gives up after 10 seconds.
+- **Allowing private addresses**: for local testing, an admin can turn on private addresses for webhooks in the instance's webhook settings (`PUT /v1/admin/webhooks/settings`, `allowPrivateAddresses`). Plain HTTP is then accepted too. It is off by default; leave it off in production.
+- **SMTP server and OAuth providers** are not restricted on a self-hosted instance, so a local mail relay or identity provider (a container name, any port) keeps working.
+
+As a second guard, apply a network policy that blocks your private ranges from the API and the worker, except PostgreSQL and the services you deliberately allow.
+
+## Runtime hardening
+
+The image supports, and is tested under:
+
+- a read-only root filesystem (no process writes to disk, no `tmpfs` needed);
+- every Linux capability dropped;
+- no privilege escalation (`no-new-privileges`);
+- CPU, memory and PID limits that you size for your load.
+
+```yaml docker-compose.yml (excerpt)
+api:
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+```

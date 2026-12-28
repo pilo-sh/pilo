@@ -303,6 +303,8 @@ pnpm sdks:generate   # needs Go installed, for gofmt (https://go.dev/dl)
 cd sdks/go && go vet ./... && go test ./...
 ```
 
+The public documentation's API reference (`apps/docs/api-reference/openapi.json`) is the same contract without the operator API: refresh it with `pnpm docs:openapi` (the Docs workflow fails when it is out of date).
+
 CI regenerates both and fails on any difference. The TypeScript SDK is checked by the usual commands (`pnpm typecheck`, `pnpm test:unit`, `pnpm build`). See `docs/SDK.md` → Generation.
 
 ## Dependency rule

@@ -1,0 +1,78 @@
+---
+title: 'Database'
+description: 'PostgreSQL roles, row level security, connection budget and backups for a Pilo instance.'
+---
+
+PostgreSQL is Pilo's only dependency. It holds the instance's data and its background jobs. Use standard PostgreSQL: Pilo needs no provider-specific feature and no extension. Releases are tested against PostgreSQL 17.
+
+## Two roles
+
+| Role                 | Used by                | Privileges                                                                                                |
+| -------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Migration role**   | The migration job      | Creates and alters tables, and creates the job queue's schema (`pgboss`). Typically the database's owner. |
+| **Application role** | The API and the worker | Reads and writes rows. **Neither superuser nor `BYPASSRLS`.**                                             |
+
+### Why the application role matters
+
+Tables that hold an organization's data have PostgreSQL **row level security** enabled and forced. Each request runs with the organization and account it was authorized for, and the database itself refuses to show or change any other organization's rows. This is a second boundary behind the application's own checks.
+
+A superuser or a role with `BYPASSRLS` skips these policies entirely. Connecting the API or the worker with such a role silently removes that protection, so never do it, even in development.
+
+### Creating the roles
+
+Create the database and the application role once, as an administrator:
+
+```sql
+create database pilo;
+create role pilo_app login password '…' nosuperuser nobypassrls;
+```
+
+Run the migration job with the migration role. Then, after **every** migration job, grant the application role access to the tables and sequences it may have created:
+
+```sql
+grant usage on schema public, pgboss to pilo_app;
+grant select, insert, update, delete on all tables in schema public, pgboss to pilo_app;
+grant usage on all sequences in schema public, pgboss to pilo_app;
+```
+
+These are the grants the image's acceptance tests run with. The [Quickstart](/get-started/quickstart) does the same with a one-shot Compose service.
+
+<Note>
+  The application role may also own the tables: row level security is forced on tenant tables, so it
+  applies to their owner too. What matters is that the role is neither superuser nor `BYPASSRLS`.
+</Note>
+
+## Connection security
+
+- Keep the database on a private network; never expose it to the internet.
+- Use TLS between Pilo and PostgreSQL where your provider supports it.
+- Give each environment its own credentials.
+
+## Connection budget
+
+Each process holds its own pools. Keep the total under your server's `max_connections`:
+
+```text
+  api replicas    × (DATABASE_POOL_MAX + 1)
++ worker replicas × (DATABASE_POOL_MAX + JOBS_POOL_MAX)
++ the migration job (a few connections, while it runs)
+```
+
+The `+ 1` is the API's own connection for the security audit log, kept apart so that a saturated pool never blocks auditing. The API also uses `JOBS_POOL_MAX` connections to enqueue jobs; count them when the margin is tight.
+
+With the defaults (`DATABASE_POOL_MAX=10`, `JOBS_POOL_MAX=2`), two API replicas and one worker use about `2 × 11 + 1 × 12 = 34` connections, plus the API's job pools. Leave room for your own tools and for a rolling deployment, when old and new replicas run side by side.
+
+## Instance identity
+
+The first migration job records `INSTANCE_ID` in the database. From then on, the migration job (before it applies anything), the API and the worker refuse to start when their `INSTANCE_ID` differs. A configuration mistake therefore stops the deployment instead of changing the instance's identity. Choose the identifier before the first deployment and keep it.
+
+## Backups
+
+Backing up and restoring the database is your responsibility, with the tools your PostgreSQL provider offers:
+
+- take regular backups (for example continuous archiving with point-in-time recovery, or scheduled `pg_dump`), and test restoring them;
+- back up `ENCRYPTION_KEY` separately and securely: a restored database is useless for configured secrets without it;
+- a restored backup keeps the instance's `INSTANCE_ID`: run the restored instance with the same value;
+- the job queue lives in the same database, so a restore brings back the jobs pending at the time of the backup.
+
+Migrations are backward compatible, so you can restore a backup and run the release that was running when it was taken, or a newer one ([Upgrades](/self-hosting/upgrades)).

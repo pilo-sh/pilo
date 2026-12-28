@@ -1,0 +1,132 @@
+---
+title: 'Billing'
+description: 'Take payments through your own Stripe account: checkout, subscriptions, plan changes, cancellations, discounts, trials, tax and revenue analytics.'
+---
+
+Billing connects the [catalog](/features/catalog) to your own payment provider account. Stripe is the provider Pilo supports. Payments go straight from your customers to your Stripe account: Pilo orchestrates them and is never a financial intermediary.
+
+Three rules hold everywhere:
+
+- **The provider never creates entitlements directly.** Pilo changes the catalog (subscriptions, purchases, allocations) only after it has confirmed a payment state with the provider.
+- **Nothing is granted from the browser.** A checkout response or a return URL grants nothing. Only a confirmed payment, processed by the worker, does.
+- **The catalog stays the source of truth.** The browser sends a catalog price id and a quantity; Pilo resolves the product, revision and amount. It never accepts an amount or a provider price from the client.
+
+Without a provider connected, billing routes answer `BILLING_NOT_CONFIGURED`, and admins can still assign subscriptions and purchases by hand.
+
+## Connecting Stripe
+
+An admin connects Stripe in the console (**Settings › Payments**) or with `PUT /v1/admin/billing/provider`, giving an API secret and the instance's public base URL. Pilo checks the key and its permissions, creates the webhook endpoint in your Stripe account and keeps its signing secret. Secrets are encrypted with `ENCRYPTION_KEY` and never returned.
+
+<Tip>
+  Use a Stripe **restricted key** with only the permissions Pilo needs. If one is missing, Pilo
+  names it in `details.permissions` (`PROVIDER_CREDENTIALS_INSUFFICIENT`). See the [Stripe
+  guide](/guides/stripe) for the list and for local testing with `stripe listen`.
+</Tip>
+
+Stripe events arrive at `POST /v1/billing/webhooks/stripe/{key}`, authenticated by Stripe's signature. Pilo stores each event once, acknowledges it, and processes it in the worker, reading the current state from Stripe each time. Events can therefore arrive twice or out of order safely. A failed event can be retried from the console once its cause is fixed.
+
+Disconnecting stops new payments; the configuration keeps serving existing subscriptions (renewals, cancellations, portal, webhooks). Switching to another Stripe account keeps the history.
+
+Billing settings (`PUT /v1/admin/billing/settings`) hold your policies: the checkout return URL templates (`successUrlTemplate`, `cancelUrlTemplate`), the portal return URL, `gracePeriodDays`, `refundPolicy` and `cancellationTiming`.
+
+## Prices at the provider
+
+A catalog price can be paid only once it is mapped to a Stripe price (`PRICE_NOT_PAYABLE` otherwise). Two ways:
+
+- **Publish**: Pilo creates the product and price in Stripe itself (`POST /v1/admin/billing/prices/publish` for the whole catalog or one product). Publishing is idempotent. The worker then keeps Stripe in sync with the catalog's name, description and availability, but only for objects Pilo created.
+- **Link manually**: map a catalog price to an existing Stripe price (`PUT /v1/admin/billing/prices/{catalogPriceId}`). Pilo checks that type, currency, amount and interval match exactly, and refuses any difference.
+
+### Importing what Stripe already sells
+
+If you sold with Stripe before Pilo, `GET /v1/admin/billing/provider-catalog` lists your Stripe products and prices, and `POST /v1/admin/billing/provider-catalog/import` creates matching catalog entries, already mapped. A price is importable only if a catalog price can say exactly the same thing: metered, tiered, customer-chosen or multi-currency prices are refused with a reason. Imported products are created **inactive** and with no entitlements: complete them in the catalog, then activate them. Pilo never modifies imported objects in Stripe.
+
+## Checkout
+
+A member with `billing.manage` starts a checkout for a catalog price. A one-time price opens a payment; a recurring price opens a subscription.
+
+```ts
+const checkout = await pilo.billing.createCheckout(
+  organizationId,
+  { priceId, quantity: 1, promotionCode: 'LAUNCH20' },
+  { sessionToken },
+);
+// Redirect the browser to checkout.url.
+```
+
+The return URLs come from billing settings (with `{checkoutId}` replaced), never from the client. Your return page can poll `GET /v1/organizations/{organizationId}/checkouts/{checkoutId}` until its status is `PAID`. A checkout that is never paid expires and sends `checkout.expired`.
+
+- **One-time purchase** (a credit pack, a lifetime plan): once paid, Pilo records a catalog purchase of the revision that was sold, and its allocations.
+- **Subscription**: once paid, Pilo creates a subscription managed by billing. Its period advances only when Stripe confirms the next payment: no credits for a period that was not paid.
+
+## Failed payments
+
+When a renewal fails, the subscription becomes `past_due` and keeps its entitlements while Stripe retries. If the payment does not recover within `gracePeriodDays` after the paid period, Pilo ends the subscription, and the catalog's group rules decide the fallback (for example the group's free default product). A `subscription.past_due` event is sent when the renewal fails.
+
+## Cancellation
+
+```ts
+await pilo.billing.cancelSubscription(
+  organizationId,
+  subscriptionId,
+  { reason: 'TOO_EXPENSIVE', comment: 'Back next quarter' },
+  { sessionToken },
+);
+```
+
+Pilo asks Stripe first, at the end of the paid period by default (`cancellationTiming`), and answers `202`. Entitlements stay until Stripe confirms the end. The optional `reason` (`TOO_EXPENSIVE`, `MISSING_FEATURES`, `SWITCHED_SERVICE`, `UNUSED`, `CUSTOMER_SERVICE`, `LOW_QUALITY`, `TOO_COMPLEX`, `OTHER`) and `comment` are passed to Stripe and returned on the subscription and in the `subscription.canceled` event. A cancellation at period end can be undone before the end with `…/resume`.
+
+## Plan, price and quantity changes
+
+`POST /v1/organizations/{organizationId}/billing/subscriptions/{subscriptionId}/change` with a `priceId`, `quantity` and optional `effective`. The catalog's rules apply: another product of the same `SINGLE` group, or another price or quantity of the same product. Stripe is asked first:
+
+- `IMMEDIATE`: Stripe invoices the proration now, and the change applies only if that invoice is paid. The catalog grants the allocation difference.
+- `NEXT_PERIOD`: the change is scheduled for the end of the paid period.
+
+Financial proration belongs to Stripe; credit differences belong to the catalog. A past-due or ending subscription cannot change (`CHANGE_NOT_ALLOWED`).
+
+## Refunds
+
+Refund from Stripe's dashboard. Pilo observes every confirmed refund. A **full** refund of a one-time purchase removes its entitlements when `refundPolicy` is `FULL_REFUND_REFUNDS_PURCHASE`; with `RECORD_ONLY`, or for a partial refund, the purchase stays. Purchases an admin assigned without payment are refunded from the console.
+
+## Customer portal
+
+`POST /v1/organizations/{organizationId}/billing/portal` returns a short-lived Stripe portal URL where the customer manages payment methods, invoices, billing details and cancellation. Plan changes are not offered there, so the catalog's rules always apply. Everything done in the portal comes back through Stripe events. Admins can also copy a portal link for an organization from the console.
+
+## Discounts and promotion codes
+
+A **discount** has a value (`percentOff` or `amountOff` with a currency), a duration (`ONCE`, `REPEATING` for some months, or `FOREVER`), and optionally eligible products, a usage limit and an expiry. A **promotion code** is the text a buyer types; it points to a discount and has its own limit and expiry. Codes are case-insensitive and unique.
+
+Pilo validates the code before opening a Stripe session (`422 PROMOTION_CODE_INVALID` with `details.reason`). Limits count paid checkouts and reserve a place for pending ones. Discounts and codes are archived, never deleted.
+
+## Checkout links
+
+A checkout link is a token for one catalog price, with a default quantity and optionally a promotion code, its own return URLs and an expiry. It is the only way to sell a `PRIVATE` product. Set `checkoutLinkUrlTemplate` (for example `https://app.example.com/buy/{token}`) in billing settings. Your app reads the link with `GET /v1/checkout-links/{token}` (`billing.read`) to show the offer and totals, then starts a checkout with `{ checkoutLink: token }` instead of `priceId`.
+
+## Free trials
+
+A recurring price with `trialDays` gives a free trial, once per organization and product. The buyer enters a card at checkout, nothing is charged, and the subscription starts on its trial period with its entitlements. At the end of the trial, Stripe charges the first period; a failure follows the usual failed-payment path. Send `skipTrial: true` at checkout if your application grants trials its own way. A `ONCE` discount cannot combine with a trial.
+
+## Tax
+
+Tax handling is a setting of the Stripe configuration (`PUT /v1/admin/billing/tax`), applied to new checkouts only:
+
+| `taxHandling`        | Seller | What Stripe does                                                                                 |
+| -------------------- | ------ | ------------------------------------------------------------------------------------------------ |
+| `none` (default)     | You    | Nothing extra.                                                                                   |
+| `provider_tax`       | You    | Computes tax from the buyer's address and collects business tax ids. Requires Stripe Tax set up. |
+| `merchant_of_record` | Stripe | Stripe Managed Payments sells, handling tax and invoices. Products need an eligible tax code.    |
+
+With tax handling, `priceTaxBehavior` says whether catalog prices exclude or include tax. Product tax codes are set per application and per product. Tax is never counted as revenue.
+
+## Revenue and analytics
+
+Every confirmed financial transition writes one line to an append-only revenue journal. The console's **Overview** reads it through `GET /v1/admin/analytics`, for a preset period (`today`, `7d`, `30d`, `3m`, `12m`) or a custom `from`/`to` range, compared with the previous period:
+
+- MRR and its movements (new, expansion, contraction, churned), committed MRR and ARPU;
+- active, new, canceled and churned subscriptions, churn rate;
+- trials started and converted;
+- collected revenue (net of tax), checkouts started, paid and expired.
+
+Amounts are kept per currency, never converted. The **Sales** lists (subscriptions, purchases, checkouts) filter by date and export to CSV.
+
+See the [API reference](/api-reference/introduction) for every route and error code.

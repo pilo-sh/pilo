@@ -1,0 +1,72 @@
+---
+title: 'Early access and contact'
+description: 'Collect early access requests with referral codes, review them in the console, and receive contact messages from your landing page.'
+---
+
+Two optional features for your landing page: an **early access** list that admins review, and a **contact form** whose messages land in the console and in your team's inbox. Both are public forms: your backend relays them with an API key holding the `forms.submit` scope, and forwards the visitor's IP address in `X-Client-IP` for rate limiting.
+
+## Early access
+
+### Requesting access
+
+`POST /v1/early-access-requests` records a request from a visitor, without an account:
+
+```bash Terminal
+curl -X POST http://localhost:3000/v1/early-access-requests \
+  -H "Authorization: Bearer $PILO_API_KEY" \
+  -H "X-Client-IP: 203.0.113.7" \
+  -H "Content-Type: application/json" \
+  -d '{ "email": "ada@example.com", "profile": "STARTUP", "locale": "en", "referredByCode": "k3m9q2xa" }'
+```
+
+```ts
+const request = await pilo.earlyAccess.request(
+  { email: 'ada@example.com', profile: 'STARTUP', locale: 'en' },
+  { clientIp: ip },
+);
+request.referralUrl; // the visitor's personal referral link, to show and share
+```
+
+- **One request per address.** Asking again returns the same request and the same referral code (`200` instead of `201`).
+- **Profile**: optional, but it must be a code of the instance's profile whitelist (for example `FREELANCE`, `STARTUP`). Admins manage the whitelist in the console or with `/v1/admin/early-access/profiles`.
+- **Referral**: each request gets a personal `referralCode`. Send the code of the link the visitor came from as `referredByCode`. With a `referralUrlTemplate` set in early access settings (an absolute URL containing `{code}`, for example `https://example.com/r/{code}`), the answer also carries the full `referralUrl`; without it, only the code.
+- **More details**: `PATCH /v1/early-access-requests/{earlyAccessRequestId}` adds an `idea` and a `blocker`, for example from a follow-up question on your landing page.
+
+### Reviewing requests
+
+Admins review requests in the console (**Growth › Early access**), filtered by status and profile. Each request is `pending`, `invited` or `declined`.
+
+| Action      | Effect                                                                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Invite**  | The request becomes `invited`, the account with this address gets access (now, or when it signs up), and the address receives the `early_access_invitation` email with your `signUpUrl`. Inviting again resends the email. |
+| **Decline** | The request becomes `declined`. Nothing is sent and the public form says nothing about it. It can still be invited later. An invited request cannot be declined.                                                           |
+| **Delete**  | Erases the request and its personal data (address, idea, blocker). The address may ask again. Access already granted stays on the account.                                                                                 |
+
+Inviting requires `signUpUrl` in the early access settings (`PUT /v1/admin/early-access/settings`): the page of your application where an invited person creates their account.
+
+### Gating sign-ups with a waitlist
+
+Early access is optional. By default an instance is open: the identity setting `signUpAccess` is `GRANTED` and every account gets in, with or without a request.
+
+To gate your product, set `signUpAccess` to `WAITLIST` (**Settings › Sign-in**). New accounts can then sign up and sign in, but reach no organization (`ACCESS_PENDING`) until an admin invites their request or grants their account access from **Users**. Optionally, accepting an organization invitation also grants access (`invitationsGrantAccess` in organization settings).
+
+The account returned by sign-in and by `GET /v1/auth/session` carries `earlyAccess`: `invited`, `pending`, `declined`, or `null` without a request. Use it to show the right screen to a waiting person.
+
+## Contact messages
+
+`POST /v1/contact-messages` sends a message from your landing page to your team:
+
+```ts
+await pilo.contact.send(
+  { name: 'Ada', email: 'ada@example.com', topic: 'PRESS', message: 'Hello!' },
+  { clientIp: ip },
+);
+```
+
+- `topic` must be a code of the instance's topic whitelist (for example `PROJECT`, `PRESS`), managed in the console or with `/v1/admin/contact/topics`. `name` is optional.
+- Messages are listed in the console (**Growth › Contact**), newest first.
+- **Team notifications**: each new message is emailed (`contact_message_received`) to the `notificationRecipients` of the contact settings, up to 10 addresses. There are none by default.
+
+Removing a profile or a topic from its whitelist prevents its future use, without changing existing requests or messages.
+
+See the [API reference](/api-reference/introduction) for every route.

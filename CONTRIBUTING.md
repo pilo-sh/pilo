@@ -30,7 +30,7 @@ Requirements, installation, local database and the processes to run are in [`doc
    Integration tests (`pnpm test:integration`) need Docker and also run in CI.
 
 5. A schema change comes with a versioned migration that stays backward compatible (`pnpm db:generate --name <name>`).
-6. An HTTP contract change regenerates the OpenAPI file and the SDKs (`pnpm nx openapi api`, `pnpm sdks:generate`).
+6. An HTTP contract change regenerates the OpenAPI file and the SDKs (`pnpm nx openapi api`, `pnpm sdks:generate`) and the documentation's API reference (`pnpm docs:openapi`).
 7. Add or update tests for what you change.
 
 The full workflow and conventions are in [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md), [`docs/TESTING.md`](docs/TESTING.md) and [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).

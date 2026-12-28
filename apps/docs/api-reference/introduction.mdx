@@ -1,0 +1,145 @@
+---
+title: 'API reference'
+description: 'Base URL, authentication, errors, pagination and the other conventions every Pilo endpoint follows.'
+---
+
+Every Pilo instance serves one HTTP API, described by an OpenAPI 3.1 contract. The endpoint pages of this reference are generated from it.
+
+## Base URL
+
+There is no shared Pilo endpoint: the base URL is **your instance's**, on the host you chose for it, for example `https://api.example.com` (or `http://localhost:3000` locally). Pilo depends on no fixed hostname.
+
+When `API_DOCS_ENABLED` is on (the default outside production), the instance also serves its contract at `/openapi.json` and an interactive reference at `/docs`.
+
+## Audiences
+
+```text
+/v1/*          runtime API: your application's backend, with an API key
+/v1/admin/*    admin API: configuration of the instance (the console, or an admin API key)
+/health/*      public health checks, unversioned
+```
+
+The runtime API is what your backend integrates with, and what the [TypeScript](/sdks/typescript) and [Go](/sdks/go) SDKs cover. The admin API serves the [console](/features/console). When the instance sets `CONSOLE_HOST`, the admin API answers on that host only.
+
+A few routes are public by design: health checks, the payment provider's webhooks (`/v1/billing/webhooks/{provider}/{configurationKey}`, authenticated by the provider's signature), and uploaded avatars and organization logos.
+
+## Authentication
+
+Every credential travels as `Authorization: Bearer <credential>`. A credential never crosses audiences: an API key never opens the admin API, and admin credentials never open the runtime API.
+
+### Runtime API
+
+| Header                       | When                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `Authorization: Bearer sk_…` | Always: an API key created in the console (**Settings › API keys**)                   |
+| `X-Session-Token`            | Routes that act for a signed-in person (`/v1/me`, organizations, checkouts…)          |
+| `X-Client-IP`                | Rate-limited sign-in and account routes, and public forms: the visitor's IP address   |
+| `X-Client-User-Agent`        | Optional, on calls that open a session: shows the device in the person's session list |
+
+Each key holds a list of **scopes**, and each route lists the scope it requires: reading routes the area's read scope, the others its write scope.
+
+```text
+auth.flows                  sign-up, sign-in, sign-out, password reset, OAuth
+forms.submit                early access requests, contact messages
+users.act                   session, profile, own account, organizations, members, roles, invitations
+organizations.read          organizations, members and invitations, without a person
+projects.read / write       projects, their members, invitations and access requests
+catalog.read                the public catalog
+billing.read / manage       entitlements, subscriptions, purchases / checkouts, portal, plan changes
+usage.read / write          credits, usage reports / usage events, reservations
+```
+
+Reporting usage, reserving credits and reading `credit-balance` also require the key to be linked to a usage source. Revoked and expired keys answer `401`. See [Backend integration](/guides/backend-integration).
+
+### Admin API
+
+- **Admin API key** (`pak_…`): created by an owner or admin in **Settings › Admin keys**. It may use only those of its scopes its creator's role still holds. It never manages admins or admin keys, nor creates or revokes runtime API keys (`403 ADMIN_KEY_NOT_ALLOWED`).
+- **Console session**: the cookie set at console sign-in. Every unsafe request also sends the session's CSRF token in `x-csrf-token`.
+
+Admin scopes are grouped by area, each with a read scope and a write scope (`admin.catalog.read` / `admin.catalog.write`, `admin.billing.read` / `admin.billing.configure`, `admin.webhooks.read` / `admin.webhooks.manage`…). Each admin route lists the scopes it requires.
+
+A missing or invalid credential answers `401 UNAUTHENTICATED` without saying which check failed; a valid one without the scope answers `403 INSUFFICIENT_SCOPE`.
+
+## Versioning
+
+Every business route is versioned under `/v1`. Within a major version, changes are **additive only**: new endpoints, new optional fields, new error codes. Breaking changes require a new major version and a documented deprecation period. Ignore fields you do not know, and accept error codes you do not know.
+
+## JSON and IDs
+
+Requests and responses use JSON with an explicit `content-type: application/json`, except image uploads, which send the image itself. Dates are ISO 8601 strings; amounts are integers in minor units (`2900` is 29.00).
+
+IDs are a readable prefix followed by 26 lowercase Crockford base32 characters, sortable by creation time: `usr_` account, `ses_` session, `org_` organization, `mem_` membership, `rol_` role, `inv_` invitation, `prj_` project, `off_` product, `prc_` price, `sub_` subscription, `pur_` purchase, `mkt_` market, `chk_` checkout, `crs_` credit reservation, `key_` API key, `req_` request. Treat them as opaque strings.
+
+## Errors
+
+Every error uses one envelope:
+
+```json
+{
+  "code": "INVALID_CREDENTIALS",
+  "message": "Invalid email or password",
+  "requestId": "req_…",
+  "details": { "remainingAttempts": 3 }
+}
+```
+
+- `code` is stable and machine-readable: decide on it and on the HTTP status.
+- `message` is for people and may change.
+- `requestId` correlates the error with Pilo's logs.
+- `details` is optional machine-readable context: `fields` (`[{ "path", "message" }]`) on `INVALID_REQUEST`, `retryAfter` on `429`, `remainingAttempts` before a lockout…
+
+Each runtime operation declares, per status, the codes it may answer; the endpoint pages list them. Shared by every runtime route: `UNAUTHENTICATED` (401), `INSUFFICIENT_SCOPE` (403), `SESSION_REQUIRED` (401), `CLIENT_IP_REQUIRED` (400), `INVALID_REQUEST` (400) and `RATE_LIMITED` (429). A few codes belong to no operation: `NOT_FOUND` (unknown route), `METHOD_NOT_ALLOWED`, `UNSUPPORTED_MEDIA_TYPE`, `PAYLOAD_TOO_LARGE` and `INTERNAL_ERROR`. Internal stack traces are never returned.
+
+## HTTP status codes
+
+| Status | Meaning                                                                 |
+| ------ | ----------------------------------------------------------------------- |
+| `200`  | Successful read or update, or a replayed create                         |
+| `201`  | Created                                                                 |
+| `202`  | Accepted, not yet effective (subscription changes and cancellations)    |
+| `204`  | Success without a body                                                  |
+| `400`  | Invalid request                                                         |
+| `401`  | Unauthenticated                                                         |
+| `402`  | Not enough credits for a reservation (`INSUFFICIENT_CREDITS`)           |
+| `403`  | Not allowed                                                             |
+| `404`  | Not found                                                               |
+| `409`  | Conflict with the current state                                         |
+| `422`  | Semantically invalid input                                              |
+| `429`  | Rate limited                                                            |
+| `502`  | A provider configured for the instance failed (payment provider, SMTP…) |
+| `5xx`  | Internal failure                                                        |
+
+Pilo never encodes a failure as `200`.
+
+## Pagination
+
+Every runtime list is paginated with a cursor:
+
+```text
+?limit=    items per page, 1 to 100 (default 100)
+?cursor=   pageInfo.nextCursor of the previous page; absent for the first page
+```
+
+```json
+{ "items": [], "pageInfo": { "nextCursor": "…" } }
+```
+
+`nextCursor` is `null` on the last page, and only `null` means the list is over: a page may hold fewer than `limit` items. The order is stable. A cursor is opaque, belongs to its list, and stays usable when the list changes. An out-of-range `limit` or an invalid cursor answers `400 INVALID_REQUEST`. Admin lists use the same parameters; their defaults are in each endpoint's page.
+
+## Idempotency
+
+Creates that may be retried accept an idempotency key in the `Idempotency-Key` header, or in the body field that carries it: `id` for `POST /v1/usage-events`, `idempotencyKey` for credit reservations. One of the two is required; if both are sent they must be equal. The same key and content answer the first result again, with `200` instead of `201`. The same key with different content answers `409`.
+
+Early-access requests and organization access requests replay on the same email address or person, with the same `201` / `200` distinction.
+
+## Request correlation
+
+Send `x-request-id` (1 to 128 letters, digits, `.`, `_` or `-`) to use your own id; otherwise Pilo generates one (`req_…`). Every response carries it in the `x-request-id` header, on success and on error, and errors repeat it as `requestId`.
+
+## Rate limits
+
+Sign-in, account and public form routes are rate-limited per visitor address (from `X-Client-IP`) and, for password and code checks, per account. A refusal answers `429` with `RATE_LIMITED` or `TOO_MANY_ATTEMPTS`, `details.retryAfter` in seconds, and a `Retry-After` header. Wait that long before retrying.
+
+## Deprecation
+
+A deprecated endpoint or field is marked in the contract and documented with a migration path before it is removed. For example, the `source` field of `POST /v1/usage-events` is deprecated: the source now comes from the API key, and the field is checked only when sent.

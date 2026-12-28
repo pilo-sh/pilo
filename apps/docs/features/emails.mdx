@@ -1,0 +1,99 @@
+---
+title: 'Emails'
+description: 'Transactional emails through your own SMTP server, editable templates per type and language, and sales emails for admins.'
+---
+
+Pilo sends the emails its features need (verification codes, password resets, invitations, security notices) through **your SMTP server**. You configure the server, edit the templates, and choose which sales events reach your admins' inboxes.
+
+Emails are queued and delivered by the worker. Recipients, links and codes are encrypted in the queue and opened by the worker only.
+
+## SMTP settings
+
+An admin sets the SMTP server in the console (**Settings › Emails**) or with `PUT /v1/admin/email/settings`:
+
+| Field                          | Meaning                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `smtpHost`, `smtpPort`         | Your SMTP server.                                                                     |
+| `smtpSecure`                   | `true`: TLS from the start (port 465). `false`: STARTTLS if the server offers it.     |
+| `smtpUsername`, `smtpPassword` | Credentials. The password is write-only, encrypted at rest and never returned.        |
+| `fromAddress`, `fromName`      | The sender. `fromName` is also the issuer shown in authenticator apps for two-factor. |
+| `defaultLocale`                | The language used when an email has none.                                             |
+
+A self-hosted instance accepts any server, including a local relay such as Mailpit on port `1025`.
+
+Until settings exist, queued emails wait and are retried, so configure SMTP before you open sign-ups.
+
+### Test email
+
+`POST /v1/admin/email/test` with a `to` address sends a test email right away with the current settings. It is synchronous: on failure it answers `502 EMAIL_DELIVERY_FAILED` with the SMTP error code in `details.reason` (`EAUTH`, `ECONNECTION`…), never the server's message.
+
+```bash Terminal
+curl -X POST http://localhost:3000/v1/admin/email/test \
+  -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "to": "you@example.com" }'
+```
+
+## Email types
+
+| Area                     | Types                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Accounts                 | `email_verification_code`, `password_reset`, `password_changed`, `email_change_code`, `email_changed`, `sign_in_method_linked`, `sign_in_method_unlinked`, `two_factor_enabled`, `two_factor_disabled` |
+| Organizations            | `organization_invitation`, `access_request_received`, `access_request_accepted`, `access_request_refused`                                                                                              |
+| Projects                 | `project_invitation`, `project_access_request_received`, `project_access_request_accepted`, `project_access_request_refused`                                                                           |
+| Early access and contact | `early_access_invitation`, `contact_message_received`                                                                                                                                                  |
+| Admins' sales emails     | `operator_subscription_started`, `operator_subscription_renewed`, `operator_subscription_canceled`, `operator_subscription_past_due`, `operator_purchase_completed`, `operator_purchase_refunded`      |
+
+Links in these emails point to **your front**, built from the URL templates you set (password reset, invitations, access requests, early access sign-up). Pilo never hosts these pages.
+
+## Templates
+
+Every type ships with built-in templates in English (`en`) and French (`fr`). An admin can override the subject, text and HTML body of any type in any locale (`en`, `fr`, `de`, `pt-BR`…):
+
+```bash Terminal
+curl -X PUT http://localhost:3000/v1/admin/email/templates/password_reset/en \
+  -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "subject": "Reset your password",
+    "text": "Hi {{firstName}}, choose a new password here: {{resetUrl}} (valid {{expiresInMinutes}} minutes).",
+    "html": "<p>Hi {{firstName}},</p><p><a href=\"{{resetUrl}}\">Choose a new password</a></p>"
+  }'
+```
+
+- Placeholders use `{{variable}}`, and only the variables of the type are allowed. For example, `password_reset` offers `firstName`, `resetUrl` and `expiresInMinutes`; `organization_invitation` offers `inviterName`, `organizationName`, `roleName`, `invitationUrl` and `expiresInDays`. The console lists each type's variables.
+- `GET /v1/admin/email/templates` lists the effective templates, built-in and overridden.
+- `DELETE /v1/admin/email/templates/{type}/{locale}` removes an override: the built-in template applies again.
+
+**Language resolution**: Pilo uses the recipient's locale (for example the account's), then the instance's `defaultLocale`, then English. In each locale it takes your override first, then the built-in template.
+
+## Admins' sales emails
+
+Each admin chooses which sales events they get an email about, for each application they administer. Every type is off until the admin turns it on.
+
+| Event                   | Email                                                   |
+| ----------------------- | ------------------------------------------------------- |
+| `subscription.started`  | A new subscription.                                     |
+| `subscription.renewed`  | A subscription renewed.                                 |
+| `subscription.canceled` | A cancellation, with its reason and comment when given. |
+| `subscription.past_due` | A failed renewal.                                       |
+| `purchase.completed`    | A one-time purchase.                                    |
+| `purchase.refunded`     | A refund.                                               |
+
+Admins set their choice in the console (**Settings › Notifications**), or with `GET` and `PUT /v1/admin/me/notifications`, which need a console session:
+
+```json
+{ "events": { "subscription.started": true, "purchase.completed": true } }
+```
+
+A `PUT` changes only the types it gives. Emails go to the address of the admin's console account. The worker reads the sales events about every 30 seconds; turning a type on never sends emails about past events.
+
+The `operator_*` templates can be edited like the others. Their variables are `organizationName`, `productName`, `amount`, `eventType` and `occurredAt`, plus `cancellationReason` and `cancellationComment` for a cancellation. A value the event does not provide renders as `-`.
+
+<Note>
+  Sales emails are a convenience for people. Your application's backend should learn about sales
+  through [webhooks](/features/webhooks). Sales emails are not sent, and not kept for later, while
+  the application has no SMTP settings.
+</Note>
+
+See the [API reference](/api-reference/introduction) for every route.

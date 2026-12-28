@@ -22,7 +22,8 @@
     "db:migrate": "nx run migrate:migrate",
     "sdks:generate": "nx run sdk:generate",
     "prepare": "lefthook install",
-    "commitlint": "commitlint"
+    "commitlint": "commitlint",
+    "docs:openapi": "node scripts/docs-openapi.mjs"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.2.3",

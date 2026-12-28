@@ -9,6 +9,7 @@
     "libs/shared/database/migrations/meta/**",
     "docs/**",
     "apps/api/openapi.json",
+    "apps/docs/api-reference/openapi.json",
     "**/.output/**",
     "sdks/typescript/src/generated/**",
     "sdks/mcp/src/generated/**",

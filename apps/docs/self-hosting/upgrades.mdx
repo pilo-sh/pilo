@@ -1,0 +1,69 @@
+---
+title: 'Upgrades'
+description: 'Move a Pilo instance to a new release, and roll back safely.'
+---
+
+Every Pilo instance is upgraded in place: the same database moves forward from release to release. Pilo never upgrades itself; you decide when an instance changes version.
+
+## Before you upgrade
+
+1. Read the [release notes](https://github.com/pilo-sh/pilo/releases) of every version between yours and the target.
+2. Take note of the target's image digest from its `release.json`, and [verify its signature](/self-hosting/overview#release-metadata-and-signature).
+3. Make sure you have a recent, restorable database backup.
+
+## Upgrade
+
+<Steps>
+  <Step title="Run the new release's migration job">
+    Run the **new** image with the migration command, once, with the migration role:
+
+    ```bash Terminal
+    docker run --rm \
+      -e DATABASE_URL="postgres://pilo_migrate:<password>@<db host>:5432/pilo" \
+      -e INSTANCE_ID="ins_myapp_prod" \
+      ghcr.io/pilo-sh/pilo@sha256:<new digest> \
+      node tools/migrate/dist/migrate.js
+    ```
+
+    It verifies the instance's identity, applies the new migrations, then upgrades the job queue's schema. It exits with code `0` on success.
+
+    The release that is running keeps working while and after it runs: migrations are backward compatible.
+
+  </Step>
+  <Step title="Grant the application role">
+    If your migration role is not the application role, grant the application role access to any table the new migrations created ([Database](/self-hosting/database#creating-the-roles)).
+  </Step>
+  <Step title="Roll the API and the worker">
+    Replace the API and worker processes with the new digest, with a rolling update if your platform supports one. Old and new replicas can run side by side on the migrated schema.
+  </Step>
+  <Step title="Check the instance">
+    Wait for `GET /health/ready` on the new replicas, check that the worker keeps running, and make one authenticated request.
+  </Step>
+</Steps>
+
+<Warning>
+  If the migration job fails, do not roll the API and the worker. The previous release keeps
+  running. Read the job's logs, fix the cause, and run it again.
+</Warning>
+
+With Docker Compose, as in the [Quickstart](/get-started/quickstart), change `PILO_VERSION` in `.env` and run `docker compose up -d`: Compose runs the migration and grant steps before it recreates the API and the worker.
+
+## Backward-compatible migrations
+
+Pilo's migrations follow one rule: **the previous release keeps working on the new schema.** A change that removes or renames something is split across releases (add the new shape, move the code to it, remove the old shape in a later release), never done in one step. This is what makes rolling updates and rollbacks safe.
+
+Migrations never run from the API or the worker, only from the migration job, so several replicas starting at once never race on the schema.
+
+## Roll back
+
+To roll back, redeploy the previous release's image (its digest) for the API and the worker. **Do not** roll back the database: the previous release runs on the migrated schema, by design.
+
+- A rollback only targets releases from your instance's own history: never deploy a release older than the first one that instance ran.
+
+## Skipping versions
+
+The migration job applies every migration your database does not have yet, in order, so you can move across several versions at once. Read every release note in between first.
+
+## Instance identity across upgrades
+
+Keep `INSTANCE_ID` unchanged. A migration job, API or worker started with another value refuses to run, before anything is applied, so a mistake in the new deployment's configuration never alters the instance.

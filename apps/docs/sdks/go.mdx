@@ -1,0 +1,158 @@
+---
+title: 'Go SDK'
+description: "Call Pilo's runtime API from a Go backend with typed services, errors and webhook verification."
+---
+
+The Go SDK is the module `github.com/pilo-sh/pilo-go`, package `pilo`, generated from the OpenAPI contract. It needs Go 1.22+ and imports the standard library only. It is published under the MIT licence.
+
+<Warning>The client holds a secret API key (`sk_…`): use it on your servers only.</Warning>
+
+It covers every runtime operation (`/v1/*`) and nothing else: not the admin API, not health checks, not the payment provider's webhooks.
+
+## Install
+
+```bash
+go get github.com/pilo-sh/pilo-go@latest
+```
+
+Module versions follow Pilo's releases (tag `vX.Y.Z`). Within a major version the API only adds, so an older SDK keeps working against a newer instance. While Pilo is `0.x`, names may still change between minor versions.
+
+## Configure
+
+```go
+import pilo "github.com/pilo-sh/pilo-go"
+
+client, err := pilo.NewClient("https://api.example.com", os.Getenv("PILO_API_KEY"),
+	pilo.WithHTTPClient(&http.Client{Timeout: 10 * time.Second}))
+if err != nil {
+	return err
+}
+```
+
+Every method takes a `context.Context` first (cancellation and deadlines), then path identifiers, the body, the query, and trailing request options:
+
+| Option                                    | Sent as               | Use                                                                   |
+| ----------------------------------------- | --------------------- | --------------------------------------------------------------------- |
+| `pilo.WithSessionToken(token)`            | `x-session-token`     | The signed-in person the call acts for                                |
+| `pilo.WithClientIP(ip)`                   | `x-client-ip`         | The visitor's IP address, for rate-limited sign-in and account routes |
+| `pilo.WithClientUserAgent(ua)`            | `x-client-user-agent` | The visitor's user agent, on calls that open a session                |
+| `pilo.WithRequestID(id)`                  | `x-request-id`        | Your correlation id                                                   |
+| `pilo.WithLimit(n)`, `pilo.WithCursor(c)` | `?limit=&cursor=`     | One page of a list                                                    |
+| `pilo.WithIdempotencyKey(key)`            | `Idempotency-Key`     | The idempotency key of a create                                       |
+| `pilo.WithResponseInfo(&info)`            |                       | Fills `info.Status`, `info.RequestID` and `info.Created()`            |
+
+Each method's documentation says which option it requires. A call that requires `WithClientIP` returns an error before sending anything when it is missing.
+
+Services mirror the API's resources, with the same names as the TypeScript SDK: `client.Auth`, `client.Account`, `client.Organizations`, `client.Invitations`, `client.Directory`, `client.Projects`, `client.ProjectInvitations`, `client.Catalog`, `client.Commerce`, `client.Billing`, `client.Usage`, `client.EarlyAccess`, `client.Contact`. For example `organizations.listMembers` is `client.Organizations.ListMembers`.
+
+## Main flows
+
+```go
+// Sign in: keep the token in your own httpOnly cookie
+signedIn, err := client.Auth.SignIn(ctx,
+	pilo.AuthSignInParams{Email: email, Password: password}, pilo.WithClientIP(ip))
+as := pilo.WithSessionToken(signedIn.Session.Token)
+
+// Organizations and members
+team, err := client.Organizations.Create(ctx,
+	pilo.OrganizationsCreateParams{Kind: pilo.Ptr("TEAM"), Name: pilo.Ptr("Acme")}, as)
+members, err := client.Organizations.ListMembers(ctx, team.ID, as)
+
+// Pricing page and checkout
+products, err := client.Catalog.ListProducts(ctx,
+	pilo.CatalogListProductsQuery{Locale: "en-US", Market: "FR"})
+checkout, err := client.Billing.CreateCheckout(ctx, team.ID,
+	pilo.BillingCreateCheckoutParams{PriceID: pilo.Ptr(priceID)}, as)
+
+// Without a person (organizations.read)
+organization, err := client.Directory.GetOrganization(ctx, organizationID)
+```
+
+Guides: [Backend integration](/guides/backend-integration), [Pricing page](/guides/pricing-page), [Metered usage](/guides/metered-usage).
+
+## Optional and nullable fields
+
+An optional request field is a pointer: set it with `pilo.Ptr(v)`, leave it `nil` to omit it. Where the API tells "absent" from "null" (a `PATCH` that removes a value), the field is a `*pilo.Nullable[T]`:
+
+```go
+client.Account.Update(ctx, pilo.AccountUpdateParams{
+	FirstName: pilo.Ptr("Ada"),     // changed
+	AvatarURL: pilo.Null[string](), // removed; pilo.Value("https://…") sets it; nil leaves it
+}, as)
+```
+
+In an answer, a pointer is a value that may be null or absent. Dates are `time.Time`, sent in UTC.
+
+## Errors
+
+A refusal of the API is a `*pilo.Error`; a request that got no answer is a `*pilo.TransportError`.
+
+```go
+_, err := client.Auth.SignIn(ctx, params, pilo.WithClientIP(ip))
+
+var apiErr *pilo.Error
+var transportErr *pilo.TransportError
+switch {
+case errors.As(err, &apiErr):
+	// apiErr.Status, apiErr.Code, apiErr.Message, apiErr.RequestID, apiErr.Details,
+	// apiErr.RetryAfter (a time.Duration, zero unless Pilo says to wait)
+	switch apiErr.Code {
+	case pilo.CodeInvalidCredentials:
+		// apiErr.Details["remainingAttempts"]
+	case pilo.CodeTooManyAttempts, pilo.CodeRateLimited:
+		// wait apiErr.RetryAfter
+	}
+case errors.As(err, &transportErr):
+	// no answer; errors.Is(err, context.DeadlineExceeded) works through it
+}
+
+if pilo.IsCode(err, pilo.CodeInsufficientCredits) { /* … */ }
+```
+
+Every documented code is a constant (`pilo.CodeInvalidCredentials`…), and each method's documentation lists the codes its operation answers. `Code` stays a string, so codes a newer Pilo adds do not break an older SDK. An answer that is not Pilo's envelope has the code `UNKNOWN_ERROR`. Error messages name the route, never its values.
+
+## Pagination
+
+Every list answer has `PageInfo` and a `NextCursor()` method (`nil` on the last page).
+
+```go
+first, err := client.Organizations.ListMembers(ctx, organizationID, as, pilo.WithLimit(50))
+if next := first.NextCursor(); next != nil {
+	second, err := client.Organizations.ListMembers(ctx, organizationID, as,
+		pilo.WithLimit(50), pilo.WithCursor(*next))
+}
+
+// Every page, until the last one or an error
+var members []pilo.Member
+err = pilo.ForEachPage(func(page ...pilo.RequestOption) (*pilo.DirectoryListMembersResponse, error) {
+	return client.Directory.ListMembers(ctx, organizationID, page...)
+}, func(page *pilo.DirectoryListMembersResponse) error {
+	members = append(members, page.Items...)
+	return nil
+})
+```
+
+## Retries and idempotency
+
+The SDK never retries on its own. Retry reads, and creates that carry an idempotency key: usage events and credit reservations replay the first result when sent again with the same key and content.
+
+```go
+var info pilo.ResponseInfo
+event, err := client.Usage.ReportEvent(ctx, params,
+	pilo.WithIdempotencyKey("task_123:llm"), pilo.WithResponseInfo(&info))
+// info.Created() is false when the event was already recorded
+```
+
+## Verify a webhook
+
+```go
+body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+event, err := pilo.VerifyWebhook(os.Getenv("PILO_WEBHOOK_SECRET"), r.Header, body)
+if err != nil { // errors.Is(err, pilo.ErrWebhookVerification)
+	http.Error(w, "", http.StatusBadRequest)
+	return
+}
+// event.ID (deduplicate on it), event.Type, event.Timestamp, event.Data (json.RawMessage)
+```
+
+Pass the body exactly as received. The signed time may be at most 5 minutes from now (`pilo.WithWebhookTolerance`). See [Receive webhooks](/guides/receiving-webhooks).

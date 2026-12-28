@@ -1,0 +1,160 @@
+---
+title: 'Backend integration'
+description: "Call Pilo's runtime API from your own backend with an API key, and act for signed-in people with their session token."
+---
+
+Your application never talks to Pilo from the browser. Your backend holds a secret API key, calls the runtime API (`/v1/*`), and passes the session token of the person it acts for. Pilo has no publishable key, so nothing in this guide belongs in code shipped to a browser.
+
+```text
+Browser ──▶ your backend (holds sk_… and the person's session token) ──▶ Pilo runtime API
+```
+
+## Create an API key
+
+<Steps>
+  <Step title="Open the console">
+    Sign in to the console of your instance and go to **Settings › API keys**.
+  </Step>
+  <Step title="Choose the scopes">
+    Grant the key only what your backend needs. A backend that serves people typically holds
+    `auth.flows` and `users.act`, plus the areas your application uses. A worker that only reports
+    usage holds `usage.write`.
+  </Step>
+  <Step title="Copy the secret">
+    The secret (`sk_…`) is shown once; Pilo stores only its hash. Put it in your backend's
+    environment, for example `PILO_API_KEY`.
+  </Step>
+</Steps>
+
+| Scope                              | What it opens                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ |
+| `auth.flows`                       | Email check, sign-up, sign-in and its second step, sign-out, password reset, OAuth         |
+| `forms.submit`                     | Early access requests, contact messages                                                    |
+| `users.act`                        | Session, profile, own account, organizations, members, roles, invitations, access requests |
+| `organizations.read`               | Organizations, members and pending invitations, read without a signed-in person            |
+| `projects.read` / `projects.write` | Projects, their members, invitations and access requests                                   |
+| `catalog.read`                     | The public catalog                                                                         |
+| `billing.read` / `billing.manage`  | Entitlements, subscriptions, purchases / checkouts, portal, plan changes, cancellation     |
+| `usage.read` / `usage.write`       | Credits, usage reports, reservations / usage events, reservations                          |
+
+Reading routes need the area's read scope, the others its write scope. A key without the scope a route needs answers `403 INSUFFICIENT_SCOPE`. A key holds only the scopes it lists, never one added later. You can also give it an expiry.
+
+<Note>
+  The console calls `POST /v1/admin/api-keys` for you. That route needs a console session: an admin
+  API key cannot create or revoke runtime API keys.
+</Note>
+
+## Call the runtime API
+
+Every runtime request carries the key as a bearer token. Routes that act for a signed-in person also carry their session token in `X-Session-Token`.
+
+<CodeGroup>
+
+```bash curl
+curl -s http://localhost:3000/v1/organizations \
+  -H "Authorization: Bearer $PILO_API_KEY" \
+  -H "X-Session-Token: $SESSION_TOKEN"
+```
+
+```ts TypeScript
+import { createPilo } from '@pilo-sh/sdk';
+
+const pilo = createPilo({
+  baseUrl: 'http://localhost:3000',
+  apiKey: process.env.PILO_API_KEY!,
+});
+
+const { items } = await pilo.organizations.list({ sessionToken });
+```
+
+```go Go
+import pilo "github.com/pilo-sh/pilo-go"
+
+client, err := pilo.NewClient("http://localhost:3000", os.Getenv("PILO_API_KEY"))
+if err != nil {
+	return err
+}
+organizations, err := client.Organizations.List(ctx, pilo.WithSessionToken(sessionToken))
+```
+
+</CodeGroup>
+
+## The session token flow
+
+Your frontend signs the person in **through your backend**. Pilo returns a session token; your backend keeps it in its own httpOnly cookie and sends it back to Pilo on each request it makes for that person. Pilo sets no cookie of its own.
+
+<Steps>
+  <Step title="Sign in">
+    Your frontend posts the email and password to your backend, which calls `POST /v1/auth/sign-in`
+    with the visitor's IP address in `X-Client-IP`. Pilo uses it for rate limiting and trusts it
+    because the request carries a valid key.
+  </Step>
+  <Step title="Keep the token">
+    Store `session.token` in an httpOnly cookie until `session.expiresAt`. Never log it.
+  </Step>
+  <Step title="Act for the person">
+    On each request, read the cookie and pass the token in `X-Session-Token`. `GET /v1/auth/session`
+    tells you who the token belongs to.
+  </Step>
+  <Step title="Sign out">
+    Call `POST /v1/auth/sign-out` with the token, then clear your cookie.
+  </Step>
+</Steps>
+
+<CodeGroup>
+
+```bash curl
+curl -s -X POST http://localhost:3000/v1/auth/sign-in \
+  -H "Authorization: Bearer $PILO_API_KEY" -H "X-Client-IP: 203.0.113.7" \
+  -H 'content-type: application/json' \
+  -d '{"email":"ada@example.com","password":"…"}'
+```
+
+```ts TypeScript
+const { session } = await pilo.auth.signIn({ email, password }, { clientIp: ip });
+
+const current = await pilo.auth.getSession({ sessionToken: session.token });
+console.log(current.account.email, current.session.expiresAt);
+
+await pilo.auth.signOut({ sessionToken: session.token });
+```
+
+```go Go
+signedIn, err := client.Auth.SignIn(ctx,
+	pilo.AuthSignInParams{Email: email, Password: password}, pilo.WithClientIP(ip))
+
+as := pilo.WithSessionToken(signedIn.Session.Token)
+current, err := client.Auth.GetSession(ctx, as)
+err = client.Auth.SignOut(ctx, as)
+```
+
+</CodeGroup>
+
+The sign-up verification, password reset and OAuth callback return a session token the same way. When a person has two-factor authentication on, a sign-in answers `403 TWO_FACTOR_REQUIRED` with a pending token to complete with `POST /v1/auth/two-factor`. See [Accounts](/features/accounts).
+
+<Warning>
+  Every rate-limited route of sign-in and of the account requires `X-Client-IP` and answers `400
+  CLIENT_IP_REQUIRED` without it. Forward the visitor's address, not your server's.
+</Warning>
+
+A background job has no signed-in person. With `organizations.read` it reads organizations, members and invitations from `/v1/directory/*`, without a session token.
+
+## Errors and retries
+
+Every refusal uses the same envelope. Decide on the HTTP status and the `code`; the `message` is for people.
+
+```json
+{
+  "code": "INVALID_CREDENTIALS",
+  "message": "Invalid email or password",
+  "requestId": "req_…",
+  "details": { "remainingAttempts": 3 }
+}
+```
+
+- `429 RATE_LIMITED` and `TOO_MANY_ATTEMPTS` carry `details.retryAfter` (seconds) and a `Retry-After` header.
+- Every answer carries `x-request-id`. Send your own to correlate logs; quote it when you report a problem.
+- Neither SDK retries on its own. Retry reads and the commands that carry an idempotency key (usage events, credit reservations). When nothing answered, nothing tells you whether Pilo received the request.
+- Accept error codes you do not know: new codes can appear within a major version.
+
+See the [API reference](/api-reference/introduction) for every convention, and the [TypeScript](/sdks/typescript) and [Go](/sdks/go) SDK pages for typed errors.

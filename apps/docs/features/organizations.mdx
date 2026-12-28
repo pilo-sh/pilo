@@ -1,0 +1,125 @@
+---
+title: 'Organizations and projects'
+description: 'Organizations as tenants, members, roles and permissions, invitations, access requests, logos and projects.'
+---
+
+An **organization** is the tenant of your application: subscriptions, purchases, credits, usage and projects all belong to one. A person reaches an organization's resources only through a **membership**, which gives them a role there. Your front may call it a "workspace" or a "team"; in the API it is always an organization.
+
+Routes that act for a person need the `users.act` scope and the person's `X-Session-Token`. Project routes need `projects.read` or `projects.write`.
+
+## Personal and team organizations
+
+An organization has a `kind`:
+
+- `TEAM`: named, with any number of members.
+- `PERSONAL`: one person's own space, with no name (`name: null`; your front shows its own label). An account has at most one.
+
+Inviting members, sharing a project or renaming requires a `TEAM` (`409 ORGANIZATION_CONVERSION_REQUIRED`). `POST /v1/organizations/{organizationId}/convert-to-team` with a `name` converts a personal organization in place: it keeps its id and everything attached to it.
+
+Organization settings (`PUT /v1/admin/organizations/settings`) shape the model for your product:
+
+| Setting                       | Default       | Meaning                                                                           |
+| ----------------------------- | ------------- | --------------------------------------------------------------------------------- |
+| `teamOrganizationsEnabled`    | `true`        | People may create teams and convert their personal organization.                  |
+| `personalOrganizationEnabled` | `false`       | A person may have a personal organization.                                        |
+| `ensurePersonalOrganization`  | `false`       | Each person with access always has a personal organization, created when missing. |
+| `autoCreateOrganization`      | `false`       | Create a team for a person at their first visit when they belong to none.         |
+| `defaultOrganizationName`     | `{firstName}` | Name of automatically created teams.                                              |
+
+For example: a B2C product uses personal organizations only, a B2B product teams only, and a GitHub-like product both.
+
+```ts
+const as = { sessionToken };
+const { items: organizations } = await pilo.organizations.list(as);
+const team = await pilo.organizations.create({ kind: 'TEAM', name: 'Acme' }, as);
+```
+
+Deleting an organization (`organization.delete`) is logical: it disappears for every member and sends `organization.deleted`. It is refused while a paid subscription is running (`409 ORGANIZATION_HAS_ACTIVE_SUBSCRIPTIONS`).
+
+## Roles and permissions
+
+Roles are instance data, managed by an admin in the console or through `/v1/admin/roles`. A role has a name, a scope (`organization` or `project`) and a list of permissions. Every instance starts with these built-in roles:
+
+| Role   | Scope        | Permissions                                                                                                                |
+| ------ | ------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Owner  | organization | Every permission, always. Cannot be changed.                                                                               |
+| Admin  | organization | `organization.update`, `members.invite`, `members.manage`, `projects.create`, `projects.view_all`, all project permissions |
+| Member | organization | `projects.create`, `project.view`, `project.edit`                                                                          |
+| Editor | project      | `project.view`, `project.edit`, `project.share`                                                                            |
+| Viewer | project      | `project.view`                                                                                                             |
+
+Pilo enforces its own permissions: `organization.update`, `organization.delete`, `members.invite`, `members.manage`, `billing.manage`, `projects.create`, `projects.view_all`, and on projects `project.view`, `project.edit`, `project.delete`, `project.share`. An organization role may hold project permissions; they apply to every project the member can see.
+
+Roles can also hold **custom permissions** of the form `prefix:name` (for example `studio:apps.publish`). Pilo stores and returns them; your backend enforces them. The owner holds every custom permission too.
+
+<Tip>
+  `organization.permissions` lists what the signed-in person may do in that organization. Decide on
+  permissions, never on a role's name.
+</Tip>
+
+An organization always keeps at least one owner, and only owners give or remove the owner role. Any member may leave, except the last owner. Built-in roles cannot be deleted, nor roles still assigned.
+
+## Invitations
+
+A member with `members.invite` invites an email address with a role. Pilo emails a link to your front, built from `invitationUrlTemplate` (organization settings, with `{token}`). Until that template is set, invitations are refused (`INVITATIONS_NOT_CONFIGURED`).
+
+```ts
+await pilo.organizations.invite(organizationId, { email: 'grace@example.com', roleId }, as);
+
+// On your invitation page, before sign-in:
+const pending = await pilo.invitations.inspect({ token });
+// Signed in as the invited person:
+await pilo.invitations.accept({ token }, as);
+```
+
+- An invitation is valid 7 days. Inviting the same address again sends a new link with the new role.
+- Only the account whose email matches the invitation can accept or decline it.
+- `GET /v1/invitations` lists the invitations waiting for the signed-in person. They can accept one by id (`POST /v1/invitations/{invitationId}/accept`) if their email address is verified.
+- When `invitationsGrantAccess` is on, accepting an invitation also gives access to a waitlisted person.
+
+## Access requests
+
+A person with access who is not a member can ask to join (`POST /v1/organizations/{organizationId}/access-requests`). Members with `members.invite` are emailed, then accept with a role or refuse; the requester is emailed either way and can cancel their request. One pending request per person and organization. The review link uses `accessRequestUrlTemplate` (with `{organizationId}` and/or `{requestId}`); without it, access requests are refused.
+
+## Logos
+
+An organization has at most one logo: an image uploaded through Pilo, or the `https` address of an image you host (set with `PATCH`). One replaces the other. Uploads must be PNG, JPEG or WebP, 256 KB at most (never SVG); Pilo strips their metadata. An uploaded logo's `logoUrl` is a public API path (`/v1/organization-logos/…`) that changes at each upload: resolve it against the API's base URL and use it directly in an `<img>`.
+
+```bash Terminal
+curl -X PUT http://localhost:3000/v1/organizations/org_…/logo \
+  -H "Authorization: Bearer $PILO_API_KEY" \
+  -H "X-Session-Token: $SESSION_TOKEN" \
+  -H "Content-Type: image/png" \
+  --data-binary @logo.png
+```
+
+## Reading without a person
+
+A background job has no signed-in person. A key with the `organizations.read` scope reads organizations, their members (with roles and effective permissions), their pending invitations and an account's organizations through `/v1/directory/…`, without a session. Use it to resynchronize after missed [webhooks](/features/webhooks). These routes return members' email addresses: keep the key on a server.
+
+## Projects
+
+A **project** belongs to one organization. It can carry a free `externalReference` and your own `metadata` (16 KB at most) to link it to an object of your product. Pilo never calls the referenced system.
+
+- **Visibility**: `organization` (every member sees it) or `restricted` (its project members, and organization roles with `projects.view_all`). The default comes from project settings (`defaultVisibility`).
+- **Members**: the creator becomes a project member with the `editor` role. People holding `project.share` add organization members with a project role.
+- **Guests**: inviting someone from outside the organization goes through a project invitation by email (`project.share`). A guest sees only the projects shared with them (`GET /v1/projects/shared`).
+- **Access requests**: a person who cannot see a project can ask to; people with `project.share` accept with a project role or refuse.
+- **Pins** are personal (`PUT /v1/projects/{projectId}/pin`).
+- **Deletion** is logical (`project.delete`).
+
+Project invitations and access requests use their own link templates in project settings (`PUT /v1/admin/projects/settings`).
+
+```ts
+const project = await pilo.projects.create(
+  organizationId,
+  { name: 'Landing page', visibility: 'restricted', externalReference: 'app_42' },
+  as,
+);
+```
+
+## What admins can do
+
+In the console, admins list and export every organization, rename one or change its logo, manage its members (change a role, remove a member, transfer ownership), read its activity, projects, usage and commerce, and delete it.
+
+See the [API reference](/api-reference/introduction) for every route and error code.

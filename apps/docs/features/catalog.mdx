@@ -1,0 +1,134 @@
+---
+title: 'Catalog'
+description: 'Products, revisions, groups, prices and markets, entitlements and allocations: what your customers can buy and what they get.'
+---
+
+The catalog describes what an organization can buy and what it gets. It is instance data that an admin manages in the console (**Products**, and **Settings › Catalog**) or through the admin API (`/v1/admin/catalog/*`). A new instance starts with an empty catalog.
+
+Pilo keeps four ideas independent, and a product may use only some of them:
+
+| Concept          | Question it answers                                                         |
+| ---------------- | --------------------------------------------------------------------------- |
+| **Price**        | How much does it cost, and where?                                           |
+| **Entitlements** | What is the organization allowed to use?                                    |
+| **Allocations**  | What does it receive (credits, included usage)?                             |
+| **Usage**        | What does it consume? See [Usage and credits](/features/usage-and-credits). |
+
+Subscriptions and purchases exist with or without payment: an admin can assign them directly, and [billing](/features/billing) creates them when a customer pays.
+
+## Products and revisions
+
+A product is anything you sell: a plan (`FREE`, `PRO`), a bundle, a module, an add-on ("5 extra seats"), a credit pack or a one-off service. It has a `key`, an internal `name`, a descriptive `kind` (`plan`, `add_on` or `service`), an optional group and a `visibility`.
+
+What a product **gives** (entitlements and allocations) lives in an immutable **revision**:
+
+- Changing entitlements or allocations publishes a new revision (`POST /v1/admin/catalog/products/{key}/revisions`), which becomes current for **new** subscriptions and purchases.
+- Existing customers keep their revision. A catalog change never alters what customers already have.
+- Moving existing customers to a newer revision is an explicit **migration**, effective immediately or at the next period. `…/migrate/preview` shows who would move and what would change, without writing anything.
+- `GET /v1/admin/catalog/products/{key}/customers` shows who holds a product, by revision and by price.
+
+A product that was ever sold cannot be deleted, only deactivated.
+
+```bash Terminal
+curl -X POST http://localhost:3000/v1/admin/catalog/products \
+  -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "key": "PRO", "kind": "plan", "name": "Pro", "groupKey": "main",
+    "entitlements": [
+      { "key": "projects.max", "type": "limit", "mode": "SET", "value": 20 },
+      { "key": "custom_domain", "type": "boolean", "value": true }
+    ],
+    "allocations": [
+      { "unit": "credits", "amount": 10000, "cadence": "month", "expiration": "end_of_period" }
+    ]
+  }'
+```
+
+### Visibility
+
+`PUBLIC` products (the default) are listed in the runtime catalog. `PRIVATE` products (a negotiated deal, a specific customer) are left out of the list but stay readable by key. They can only be sold through a [checkout link](/features/billing#checkout-links) or assigned by an admin.
+
+### Metadata
+
+Products and prices accept free key-value `metadata` (an icon key, a CMS id). Pilo never reads it and returns it as is.
+
+## Product groups
+
+A group decides how products combine:
+
+- **`SINGLE`**: an organization has at most one active product of the group, from a subscription or a purchase. Use it for your main plans. Subscribing to a second one is refused (`GROUP_ALREADY_ACTIVE`): change the existing one instead.
+- **`MULTIPLE`**: several products of the group can be active at once (modules like "Analytics" and "Premium support").
+- A product **without a group** combines freely.
+
+A `SINGLE` group can name a **default product** at a recurring price, given to organizations that have nothing active in the group (for example a free plan). No main plan is required: a product can sell only modules.
+
+## Descriptions and translations
+
+Each revision can be described per locale (`PUT …/revisions/{number}/translations/{locale}`): `name`, `shortDescription`, `description` and `highlights`. Translations stay editable: fixing a text needs no new revision.
+
+Pilo is not a CMS: no images, colors or layout. Your front decides the presentation. When a locale is missing, Pilo falls back deterministically: the requested locale, then its language, then the instance's default locale, then the product's internal name. Catalog settings set `defaultLocale` and `supportedLocales`.
+
+## Prices and markets
+
+A **market** groups countries under one fixed currency (for example `US` in USD). A **price** belongs to a product, to a market or to none (the default price), and is either `recurring` (`month` or `year`, with an `intervalCount`) or `one_time`. Amounts are integers in minor units (`2900` = 29.00).
+
+- One product has as many prices as you need (monthly, yearly, per market) without being duplicated.
+- Prices are immutable: to change an amount, add a new price and deactivate the old one. A subscription keeps the price it was taken at.
+- Market prices are commercial decisions, never currency conversions. Locale, market and currency are independent: the locale never affects the price.
+- A recurring price may carry `trialDays` (1 to 365) for a [free trial](/features/billing#free-trials), offered once per organization and product.
+
+For each cadence, Pilo resolves the market's active price, else the default price **if its currency matches the market's**, else the cadence is unavailable on that market. A product with no resolvable cadence is unavailable there.
+
+## Entitlements
+
+An entitlement is a free key defined by you (`members.max`, `custom_domain`) of type `boolean` or `limit`. A grant either sets a value (`SET`) or adds to a limit (`INCREMENT`, for example an add-on with `members.max INCREMENT 5`). Limits accept `"unlimited"`.
+
+Pilo computes an organization's effective entitlements from its active products, each counted `quantity` times: a boolean is true if any product sets it; a limit is the most generous `SET` plus every `INCREMENT`.
+
+```ts
+const { entitlements, primaryProduct } = await pilo.commerce.getEntitlements(organizationId, {
+  sessionToken,
+});
+// entitlements: { "members.max": 10, "custom_domain": true }
+```
+
+Pilo returns entitlements; your backend enforces them on your own resources. `primaryProduct` is the active product of the instance's primary group (`primaryGroupKey` in catalog settings).
+
+## Allocations
+
+An allocation is what a product grants on a cadence (`once`, `week`, `month`, `year`), independent of its billing cadence: a yearly price can grant credits every month.
+
+- `credits`: consumable credits added to the organization's balance, with an expiration (`end_of_period`, `never` or after a number of days).
+- `meter:<key>`: an included quantity of a meter ("100,000 API calls per month"), computed against usage with no balance.
+
+See [Usage and credits](/features/usage-and-credits) for how they are consumed.
+
+## Subscriptions and one-time purchases
+
+An organization holds **subscriptions** and **purchases**, not "one subscription". They may run at different cadences.
+
+- A **subscription** takes a recurring price. Its period follows the price's interval, its status is `active`, `canceled` or `ended`, and `quantity` multiplies its increments and allocations.
+- A **purchase** takes a one-time price. It grants its entitlements without end and its `once` allocations, creates no subscription, and occupies a `SINGLE` group like a subscription. A refund removes its entitlements; the purchase stays in history.
+
+Admins assign subscriptions and record purchases from an organization's page in the console. Subscriptions paid through billing are managed by billing: an admin cannot change or cancel them directly (`409 SUBSCRIPTION_BILLING_MANAGED`).
+
+### Plan changes
+
+A product changes only to another product of the same `SINGLE` group; price and quantity can always change. A change is either:
+
+- `IMMEDIATE`: the current allocation period is kept and the organization receives the **difference** between the new allocation and what it already received for the period, if positive. Changing plans never creates extra credits.
+- `NEXT_PERIOD`: the change is scheduled for the end of the period. A new change replaces the scheduled one.
+
+Catalog settings choose the defaults (`upgradeTiming`: `IMMEDIATE`, `downgradeTiming`: `NEXT_PERIOD`).
+
+## The catalog for a pricing page
+
+The runtime catalog (`catalog.read` scope, no session) returns active, public products available on a market, with the current revision, the description resolved for the locale, entitlements, allocations and prices resolved per cadence.
+
+```bash Terminal
+curl "http://localhost:3000/v1/catalog/products?locale=en-US&market=US" \
+  -H "Authorization: Bearer $PILO_API_KEY"
+```
+
+Pilo does not detect the visitor's country: your backend passes the market. See the [pricing page guide](/guides/pricing-page) for a full example, and the [API reference](/api-reference/introduction) for every field.

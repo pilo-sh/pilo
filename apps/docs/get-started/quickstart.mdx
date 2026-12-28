@@ -1,0 +1,216 @@
+---
+title: 'Quickstart'
+description: 'Run a Pilo instance with Docker Compose in a few minutes.'
+---
+
+This guide runs a complete Pilo instance on your machine from the published image: PostgreSQL, the migration job, the API (with the console) and the worker. You need Docker with Docker Compose and `openssl`.
+
+<Steps>
+  <Step title="Create the project folder">
+    ```bash Terminal
+    mkdir pilo && cd pilo && mkdir initdb
+    ```
+  </Step>
+
+  <Step title="Generate the secrets">
+    Pilo refuses to start with a missing or malformed secret. Generate them into a `.env` file next to the Compose file:
+
+    ```bash Terminal
+    cat > .env <<EOF
+    PILO_VERSION=0.13.4
+    INSTANCE_ID=ins_local
+    POSTGRES_PASSWORD=$(openssl rand -hex 24)
+    APP_DB_PASSWORD=$(openssl rand -hex 24)
+    AUTH_SECRET=$(openssl rand -base64 48)
+    ENCRYPTION_KEY=$(openssl rand -base64 32)
+    EOF
+    ```
+
+    - `AUTH_SECRET` signs authentication data: at least 32 characters.
+    - `ENCRYPTION_KEY` encrypts the secrets admins enter (SMTP password, Stripe keys, webhook secrets): exactly 32 random bytes, base64-encoded. Keep it: without it, those secrets cannot be read again.
+    - `INSTANCE_ID` names the instance. The first migration records it and every process refuses to start with another one afterwards.
+
+    Pick the version from the [releases](https://github.com/pilo-sh/pilo/releases).
+
+  </Step>
+
+  <Step title="Create the application database role">
+    The API and the worker must connect with a role that is neither superuser nor `BYPASSRLS`, otherwise PostgreSQL's row level security does not apply. This script creates it the first time PostgreSQL initializes its data:
+
+    ```bash initdb/10-app-role.sh
+    #!/bin/sh
+    set -e
+    psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<EOSQL
+      create role pilo_app login password '$APP_DB_PASSWORD' nosuperuser nobypassrls;
+    EOSQL
+    ```
+
+  </Step>
+
+  <Step title="Write the Compose file">
+    The migration job runs with the database's owner, then a one-shot step grants the application role access to the tables it created. The API and the worker start once both succeeded.
+
+    ```yaml docker-compose.yml
+    x-pilo: &pilo
+      image: ghcr.io/pilo-sh/pilo:${PILO_VERSION}
+      restart: unless-stopped
+      environment: &pilo-env
+        DATABASE_URL: postgres://pilo_app:${APP_DB_PASSWORD}@postgres:5432/pilo
+        INSTANCE_ID: ${INSTANCE_ID}
+        AUTH_SECRET: ${AUTH_SECRET}
+        ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        environment:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+          POSTGRES_DB: pilo
+          APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+        volumes:
+          - postgres-data:/var/lib/postgresql/data
+          - ./initdb:/docker-entrypoint-initdb.d:ro
+        healthcheck:
+          test: ['CMD-SHELL', 'pg_isready -U postgres -d pilo']
+          interval: 2s
+          retries: 30
+
+      migrate:
+        <<: *pilo
+        restart: 'no'
+        command: ['node', 'tools/migrate/dist/migrate.js']
+        environment:
+          DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/pilo
+          INSTANCE_ID: ${INSTANCE_ID}
+        depends_on:
+          postgres: { condition: service_healthy }
+
+      grants:
+        image: postgres:17-alpine
+        restart: 'no'
+        environment:
+          PGPASSWORD: ${POSTGRES_PASSWORD}
+        command:
+          - psql
+          - -h
+          - postgres
+          - -U
+          - postgres
+          - -d
+          - pilo
+          - -v
+          - ON_ERROR_STOP=1
+          - -c
+          - >-
+            grant usage on schema public, pgboss to pilo_app;
+            grant select, insert, update, delete on all tables in schema public, pgboss to pilo_app;
+            grant usage on all sequences in schema public, pgboss to pilo_app;
+        depends_on:
+          migrate: { condition: service_completed_successfully }
+
+      api:
+        <<: *pilo
+        ports:
+          - '3000:3000'
+        depends_on:
+          grants: { condition: service_completed_successfully }
+
+      worker:
+        <<: *pilo
+        command: ['node', 'apps/worker/dist/main.js']
+        environment:
+          <<: *pilo-env
+          PORT: 3000
+        depends_on:
+          grants: { condition: service_completed_successfully }
+
+      # Optional: catches every email the instance sends. Inbox at http://localhost:8025
+      mailpit:
+        image: axllent/mailpit:v1.27
+        ports:
+          - '8025:8025'
+
+    volumes:
+      postgres-data:
+    ```
+
+    <Note>
+      The grants step runs again at every `docker compose up`, so tables added by a newer release are granted too after its migration.
+    </Note>
+
+  </Step>
+
+  <Step title="Start the instance">
+    ```bash Terminal
+    docker compose up -d
+    docker compose logs -f api
+    ```
+
+    While the instance has no admin, the API writes a one-time setup link to its logs:
+
+    ```text
+    No admin yet. Create the owner account at /console/setup#<token> (on the console's host)
+    ```
+
+  </Step>
+
+  <Step title="Create the owner">
+    Open `http://localhost:3000/console/setup#<token>` with the token from the logs, and create the owner account (email, name, password of 12 characters or more). The token stops working once the owner exists. You are signed in to the console.
+
+    <Tip>
+      If reading logs is awkward on your platform, set `SETUP_TOKEN` (32 to 256 characters) on the API and open `/console/setup#<SETUP_TOKEN>` instead. See [Configuration](/self-hosting/configuration).
+    </Tip>
+
+  </Step>
+
+<Step title="Create an API key">
+  In the console, open **API keys** and create a key for your backend. Pick only the scopes it
+  needs: for this test, **The public catalog** (`catalog.read`) is enough. The key (`sk_…`) is shown
+  once: copy it.
+</Step>
+
+  <Step title="Make your first call">
+    ```bash Terminal
+    curl http://localhost:3000/v1/catalog/products \
+      -H "Authorization: Bearer sk_..."
+    ```
+
+    ```json Response
+    { "items": [], "pageInfo": { "nextCursor": null } }
+    ```
+
+    The catalog is empty until you add products in the console.
+
+  </Step>
+</Steps>
+
+## Send emails to Mailpit
+
+Pilo sends emails through the SMTP server an admin configures. In the console's email settings, use host `mailpit`, port `1025`, no TLS and no username, then open `http://localhost:8025` to read what the instance sends.
+
+## Check the processes
+
+```bash Terminal
+curl http://localhost:3000/health/ready
+docker compose ps
+```
+
+The `migrate` and `grants` services exit with code 0; `api` and `worker` keep running.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="How it works" icon="diagram-project" href="/get-started/how-it-works">
+    Processes, APIs and what Pilo connects to.
+  </Card>
+  <Card title="Backend integration" icon="plug" href="/guides/backend-integration">
+    Call Pilo from your application's backend.
+  </Card>
+  <Card title="Stripe" icon="credit-card" href="/guides/stripe">
+    Connect a Stripe account and sell your plans.
+  </Card>
+  <Card title="Self-hosting" icon="server" href="/self-hosting/overview">
+    Run the instance in production.
+  </Card>
+</CardGroup>

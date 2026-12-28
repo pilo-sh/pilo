@@ -1,0 +1,185 @@
+---
+title: 'TypeScript SDK'
+description: "Call Pilo's runtime API from a Node.js or edge backend with typed operations, errors and webhook verification."
+---
+
+`@pilo-sh/sdk` is the TypeScript SDK of the runtime API, generated from the OpenAPI contract. It is ESM, has no dependencies (`fetch` and Web Crypto only) and runs on Node 20+ and edge runtimes. It is published under the MIT licence.
+
+<Warning>
+  This is a **server-side** SDK: it holds a secret API key (`sk_…`). Never ship it to a browser.
+</Warning>
+
+It covers every runtime operation (`/v1/*`) and nothing else: not the admin API, not health checks, not the payment provider's webhooks.
+
+## Install
+
+```bash
+npm install @pilo-sh/sdk
+```
+
+SDK versions follow Pilo's: the SDK of release `X.Y.Z` is generated from that release's contract. Within a major version the API only adds, so an older SDK keeps working against a newer instance. While Pilo is `0.x`, names may still change between minor versions.
+
+## Configure
+
+Create an API key in the console with the scopes your backend needs (see [Backend integration](/guides/backend-integration)).
+
+```ts
+import { createPilo } from '@pilo-sh/sdk';
+
+const pilo = createPilo({
+  baseUrl: 'https://api.example.com',
+  apiKey: process.env.PILO_API_KEY!,
+  // fetch: an instrumented fetch, or one for a runtime without a global fetch
+});
+```
+
+Each call takes its options as its last argument:
+
+| Option            | Sent as               | Use                                                                   |
+| ----------------- | --------------------- | --------------------------------------------------------------------- |
+| `sessionToken`    | `x-session-token`     | The signed-in person the call acts for                                |
+| `clientIp`        | `x-client-ip`         | The visitor's IP address, for rate-limited sign-in and account routes |
+| `clientUserAgent` | `x-client-user-agent` | The visitor's user agent, on calls that open a session                |
+| `requestId`       | `x-request-id`        | Your correlation id                                                   |
+| `limit`, `cursor` | `?limit=&cursor=`     | One page of a list                                                    |
+| `idempotencyKey`  | `Idempotency-Key`     | The idempotency key of a create                                       |
+| `signal`          |                       | An `AbortSignal` to cancel the call                                   |
+
+The contract's requirements are types: a call that acts for a person does not compile without `sessionToken`, nor a visitor's call without `clientIp`.
+
+Methods are grouped by resource and named after the contract's `operationId` (`organizations.listMembers` is `pilo.organizations.listMembers`). Arguments come in order: path identifiers, body, query, then options.
+
+```text
+auth                 checkEmail signUp resendSignUpCode verifySignUp signIn completeTwoFactor signOut getSession
+                     requestPasswordReset inspectPasswordReset completePasswordReset
+                     listOAuthProviders startOAuth completeOAuth
+account              get update uploadAvatar removeAvatar changePassword startEmailChange …
+                     listSessions revokeSession revokeOtherSessions listSignInMethods …
+organizations        list create get update delete listMembers changeMemberRole removeMember listRoles
+                     invite listInvitations revokeInvitation requestAccess listAccessRequests …
+invitations          list inspect accept acceptById decline
+directory            getOrganization listMembers listInvitations listAccountOrganizations
+projects             list create listShared get update delete pin unpin listMembers …
+projectInvitations   list inspect accept decline
+catalog              listProducts getProduct
+commerce             getEntitlements listSubscriptions listPurchases listAllocations
+billing              createCheckout getCheckout listSubscriptions changeSubscription
+                     cancelSubscription resumeSubscription openPortal getCheckoutLink
+usage                reportEvent getCredits getCreditBalance getUsage reserveCredits
+                     getReservation settleReservation releaseReservation
+earlyAccess          request describe
+contact              send
+```
+
+## Main flows
+
+```ts
+// Sign in: keep session.token in your own httpOnly cookie
+const { session } = await pilo.auth.signIn({ email, password }, { clientIp: ip });
+const as = { sessionToken: session.token };
+
+// Organizations and members
+const team = await pilo.organizations.create({ kind: 'TEAM', name: 'Acme' }, as);
+const { items: members } = await pilo.organizations.listMembers(team.id, as);
+
+// Pricing page and checkout
+const { items: products } = await pilo.catalog.listProducts({ locale: 'en-US', market: 'FR' });
+const checkout = await pilo.billing.createCheckout(team.id, { priceId }, as);
+
+// Entitlements of the organization
+const { entitlements } = await pilo.commerce.getEntitlements(team.id, as);
+
+// Without a person (organizations.read)
+const organization = await pilo.directory.getOrganization(organizationId);
+```
+
+Guides: [Backend integration](/guides/backend-integration), [Pricing page](/guides/pricing-page), [Metered usage](/guides/metered-usage).
+
+## Errors
+
+Every refusal of the API is a `PiloError` carrying Pilo's error envelope. A request that got no answer is a `PiloConnectionError`.
+
+```ts
+import { isPiloError, PiloConnectionError, PiloError } from '@pilo-sh/sdk';
+
+try {
+  await pilo.auth.signIn({ email, password }, { clientIp: ip });
+} catch (error) {
+  if (error instanceof PiloError) {
+    error.status; // 401
+    error.code; // 'INVALID_CREDENTIALS'
+    error.message; // 'Invalid email or password'
+    error.requestId; // 'req_…'
+    error.details; // { remainingAttempts: 3 }
+    error.retryAfter; // seconds to wait, on a 429
+  } else if (error instanceof PiloConnectionError) {
+    // DNS, connection, TLS: error.cause holds the reason
+  } else {
+    throw error;
+  }
+}
+
+if (isPiloError(error, 'TWO_FACTOR_REQUIRED')) {
+  error.details; // { pendingToken, expiresAt }
+}
+```
+
+`PiloErrorCode` is the union of every documented code, and `ErrorCodeOf<'auth.signIn'>` the codes one operation declares. `code` stays a string, so an older SDK meets codes a newer Pilo adds without breaking. An answer that is not Pilo's envelope (a proxy's error page) is a `PiloError` with code `UNKNOWN_ERROR`. Error messages name the route, never its values: no key, token or password reaches a message.
+
+## Pagination
+
+Every list answers at most 100 items and `pageInfo.nextCursor` (`null` on the last page).
+
+```ts
+import { paginate } from '@pilo-sh/sdk';
+
+const first = await pilo.organizations.listMembers(organizationId, { sessionToken, limit: 50 });
+if (first.pageInfo.nextCursor !== null) {
+  await pilo.organizations.listMembers(organizationId, {
+    sessionToken,
+    limit: 50,
+    cursor: first.pageInfo.nextCursor,
+  });
+}
+
+// Every item, one request per page
+for await (const member of paginate((page) =>
+  pilo.directory.listMembers(organizationId, { ...page }),
+)) {
+  // member.id, member.role…
+}
+```
+
+A cursor is opaque: pass it back unchanged to the same list. Only `nextCursor: null` means the list is over.
+
+## Retries and idempotency
+
+The SDK never retries on its own: one method is one request. Retry reads, and creates that carry an idempotency key. Usage events and credit reservations replay the first result when sent again with the same key and content; `withResponse()` tells a create (`201`) from a replay (`200`):
+
+```ts
+const {
+  data: event,
+  created,
+  requestId,
+} = await pilo.usage
+  .reportEvent({ organizationId, occurredAt, items }, { idempotencyKey: 'task_123:llm' })
+  .withResponse();
+// created is false when the event was already recorded
+```
+
+Any call can use `.withResponse()` to read `{ data, status, requestId }`; awaiting the call directly resolves to the body.
+
+## Verify a webhook
+
+```ts
+import { verifyWebhook } from '@pilo-sh/sdk';
+
+const event = await verifyWebhook({
+  secret: process.env.PILO_WEBHOOK_SECRET!,
+  headers: request.headers,
+  body: await request.text(), // the body exactly as received
+});
+// event.id (deduplicate on it), event.type, event.timestamp, event.data
+```
+
+It throws `PiloWebhookVerificationError` when the request must not be trusted: answer `400`. The signed time may be at most 5 minutes from now (`toleranceSeconds`). See [Receive webhooks](/guides/receiving-webhooks).

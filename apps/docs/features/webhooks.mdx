@@ -1,0 +1,116 @@
+---
+title: 'Webhooks'
+description: 'Signed outbound events that tell your backend about subscriptions, purchases, members, organizations and sessions.'
+---
+
+Pilo tells your application's backend what changed by sending **signed events** to HTTPS endpoints an admin registers. This is the only way Pilo talks to your systems: it never reads from them and never waits on them.
+
+Events are written to an outbox in the same transaction as the change they describe, then delivered by the worker. A change that is rolled back sends nothing; a committed change always has its event.
+
+## Event types
+
+| Type                    | Sent when                                                                                                                                          |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `subscription.started`  | A subscription was created (paid, assigned by an admin, or a default product).                                                                     |
+| `subscription.renewed`  | A subscription entered a new period.                                                                                                               |
+| `subscription.changed`  | Its product, revision, price or quantity changed; `data.previous` holds the former values.                                                         |
+| `subscription.past_due` | A paid renewal failed; the provider retries during the grace period.                                                                               |
+| `subscription.canceled` | A cancellation was asked; it runs until `endsAt`. Carries `cancellation` (reason and comment) when given.                                          |
+| `subscription.resumed`  | A cancellation at period end was undone before the end.                                                                                            |
+| `subscription.ended`    | A subscription ended (at once, at the end of a canceled period, or replaced by another plan).                                                      |
+| `purchase.completed`    | A one-time purchase was recorded.                                                                                                                  |
+| `purchase.refunded`     | A purchase was refunded.                                                                                                                           |
+| `checkout.expired`      | A checkout was not paid in time.                                                                                                                   |
+| `member.joined`         | An account became a member; `data.via` is `creation`, `invitation` or `access_request`.                                                            |
+| `member.role_changed`   | A member's role changed; `data.previousRoleId` holds the former role.                                                                              |
+| `member.removed`        | A member was removed or left. Revoke what your backend gave them for this organization.                                                            |
+| `organization.deleted`  | An organization was deleted. Treat it as the end of every member's access.                                                                         |
+| `session.revoked`       | Sessions of an account ended; `data.reason` says why (`sign_out`, `revoked`, `credentials_changed`, `password_reset`, `admin`, `account_deleted`). |
+
+`GET /v1/admin/webhooks/event-types` returns the same list.
+
+## Payload
+
+Each delivery is a `POST` with a JSON body:
+
+```json
+{
+  "type": "member.removed",
+  "timestamp": "2026-12-09T10:00:00.000Z",
+  "data": {
+    "organizationId": "org_…",
+    "membershipId": "mem_…",
+    "accountId": "usr_…",
+    "roleId": "rol_builtin_member",
+    "actorAccountId": "usr_…"
+  }
+}
+```
+
+`data` carries ids and the few fields needed to route the event, never personal data beyond ids (no email addresses, no names) and never a secret. `timestamp` is when Pilo recorded the change; the dates of the change itself are in `data`. Read anything else from the API.
+
+## Registering an endpoint
+
+An admin registers endpoints in the console (**Settings › Webhooks**) or with the admin API:
+
+```bash Terminal
+curl -X POST http://localhost:3000/v1/admin/webhooks/endpoints \
+  -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://api.example.com/pilo/webhooks",
+    "description": "Production backend",
+    "eventTypes": ["subscription.started", "subscription.ended", "member.removed"]
+  }'
+```
+
+The answer holds the endpoint's signing secret (`whsec_…`), **shown only once**. Store it with your backend's secrets. `POST /v1/admin/webhooks/endpoints/{id}/rotate-secret` replaces it at once.
+
+<Note>
+  There is no wildcard: an endpoint receives only the types ticked for it. A type added in a later
+  release reaches no existing endpoint until an admin ticks it.
+</Note>
+
+Endpoints can be edited, turned off and back on, or deleted.
+
+## Verifying signatures
+
+Pilo signs every request with the [Standard Webhooks](https://www.standardwebhooks.com/) scheme: `webhook-id` (the event's id), `webhook-timestamp` and `webhook-signature` headers. Verify them with the raw body, before parsing, using any Standard Webhooks library or the SDKs:
+
+```ts
+import { verifyWebhook } from '@pilo-sh/sdk';
+
+const event = await verifyWebhook({
+  secret: process.env.PILO_WEBHOOK_SECRET!,
+  headers: request.headers,
+  body: await request.text(),
+});
+```
+
+See [Receiving webhooks](/guides/receiving-webhooks) for a complete handler.
+
+## Delivery and retries
+
+- **At least once, unordered.** Deduplicate on `webhook-id`, and read the current state from the API rather than relying on the order of events.
+- **Success** is any `2xx` answer within 10 seconds. Redirects are not followed: a `3xx` is a failed attempt.
+- **Retries**: failed attempts are retried for about three days. An endpoint that keeps failing for five days in a row is disabled.
+- **Resynchronizing**: if your backend missed events, read the current state with a key holding `organizations.read` (see [Organizations](/features/organizations#reading-without-a-person)).
+
+### Delivery history
+
+The console shows each endpoint's deliveries, newest first, with the body sent and every attempt (time, HTTP status or error class, duration). Response bodies are never read or kept. Events, deliveries and attempts are kept 30 days.
+
+An admin can resend one delivery, or every failed delivery of an endpoint over a period (`POST /v1/admin/webhooks/endpoints/{id}/resend-failed` with `from` and `to`). A resend keeps the event id and restarts the retry schedule.
+
+## Address policy
+
+Endpoint URLs must use HTTPS and carry no credentials. Private, loopback, link-local (including cloud metadata), unique-local, multicast and reserved addresses are refused, as are `localhost`, `*.local`, `*.internal` and single-label names (`422 WEBHOOK_URL_REFUSED`). At each delivery the worker resolves the name again and refuses an address that has become private (DNS rebinding).
+
+For local testing, an admin can turn on `allowPrivateAddresses` (`PUT /v1/admin/webhooks/settings`, off by default). Private addresses and plain HTTP are then accepted.
+
+<Warning>
+  Turn `allowPrivateAddresses` off again in production: it lets endpoints reach your private
+  network.
+</Warning>
+
+See the [API reference](/api-reference/introduction) for the full `data` of each event type.
