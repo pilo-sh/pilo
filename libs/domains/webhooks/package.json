@@ -26,7 +26,7 @@
     "@pilo/redaction": "workspace:^",
     "drizzle-orm": "^0.45.3",
     "reflect-metadata": "^0.2.2",
-    "zod": "^4.6.5"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@pilo/testing": "workspace:^"
