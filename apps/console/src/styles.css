@@ -1,4 +1,4 @@
-/* The console's style sheet: Tailwind, shadcnstack's console theme (neutral, Geist, black and
+/* The console's style sheet: Tailwind, @pilo/ui's console theme (neutral, Geist, black and
    white, compact) and the components' classes. Fonts are bundled at build time: no font request
    leaves the instance at runtime. */
 @import 'tailwindcss';
@@ -129,7 +129,7 @@
 
 @layer base {
   /* The scrollbar's room is kept on every page: a page no longer moves sideways by its width when
-     the next one is long enough to scroll. The track is transparent (shadcnstack's base), so a
+     the next one is long enough to scroll. The track is transparent (@pilo/ui's base), so a
      short page shows nothing there. `scrollbar-gutter` alone is ignored with a styled scrollbar. */
   html {
     overflow-y: scroll;
@@ -147,7 +147,7 @@
   }
 }
 
-/* A confirmation opened from a sheet must sit above it: shadcnstack draws sheets at z-100 and
+/* A confirmation opened from a sheet must sit above it: @pilo/ui draws sheets at z-100 and
    alert dialogs at z-50. */
 [data-slot='alert-dialog-overlay'],
 [data-slot='alert-dialog-content'] {

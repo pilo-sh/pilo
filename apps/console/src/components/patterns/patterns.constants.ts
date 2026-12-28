@@ -77,6 +77,6 @@ export const AVATAR_TONES: readonly AvatarTone[] = [
 
 // A list toolbar's search wears the field face of the selects and buttons beside it (the kit's
 // fieldVariants: hairline, page background, small shadow, the same focus ring), at their height;
-// shadcnstack's own search field is a filled 48 px page search.
+// @pilo/ui's own search field is a filled 48 px page search.
 export const TOOLBAR_SEARCH_CLASS =
   'h-control-md w-full text-sm sm:w-72 rounded-[var(--radius-button)] border border-input bg-background shadow-xs focus-within:border-ring focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--ring)_50%,transparent)]';
