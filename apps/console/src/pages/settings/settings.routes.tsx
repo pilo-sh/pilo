@@ -13,6 +13,11 @@ const ApplicationSettingsPage = lazyPage(
   () => import('@/pages/cloud/application/ApplicationSettingsPage'),
   'ApplicationSettingsPage',
 );
+const TeamPage = lazyPage(() => import('@/pages/cloud/workspace/TeamPage'), 'TeamPage');
+const WorkspaceSettingsPage = lazyPage(
+  () => import('@/pages/cloud/workspace/WorkspaceSettingsPage'),
+  'WorkspaceSettingsPage',
+);
 const AdminPage = lazyPage(() => import('./admins/AdminPage'), 'AdminPage');
 const AdminsPage = lazyPage(() => import('./admins/AdminsPage'), 'AdminsPage');
 const ApiKeysPage = lazyPage(() => import('./api-keys/ApiKeysPage'), 'ApiKeysPage');
@@ -98,6 +103,8 @@ export const settingsRoutes: RouteObject[] = [
   { path: ROUTES.account, element: <AccountPage /> },
   { path: ROUTES.accountSecurity, element: <SecurityPage /> },
   { path: ROUTES.applicationSettings, element: <ApplicationSettingsPage /> },
+  { path: ROUTES.workspaceTeam, element: <TeamPage /> },
+  { path: ROUTES.workspaceSettings, element: <WorkspaceSettingsPage /> },
   { path: ROUTES.accountPassword, element: <PasswordPage /> },
   { path: ROUTES.accountNotifications, element: <NotificationsPage /> },
 ];

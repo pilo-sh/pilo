@@ -1,5 +1,6 @@
 import { Button } from '@pilo/ui/components/button';
 import { Input } from '@pilo/ui/components/input';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate } from 'react-router';
@@ -16,6 +17,7 @@ import { SLUG_MAX_LENGTH } from './cloud.constants';
 import { useCreateApplication, useOpenCreatedApplication } from './cloud.queries';
 import { isSlug, slugFrom } from './cloud.rules';
 import { PlatformFailureAlert } from './PlatformFailureAlert';
+import { useWorkspaces } from './workspace/workspace.queries';
 
 // Cloud mode's "new application": a name, and the slug its address carries, suggested from the
 // name until the developer writes their own. The platform creates it on the instance, where the
@@ -34,6 +36,8 @@ export function NewApplicationPage() {
   // Created but not opened yet (the second step failed): trying again only opens it.
   const [created, setCreated] = useState<PlatformCreatedApplication>();
   const [leaving, setLeaving] = useState(false);
+  const [chosenWorkspace, setChosenWorkspace] = useState<string>();
+  const workspaces = useWorkspaces(Boolean(platform.data));
 
   const signedIn = Boolean(session.data);
   // Signed in to the instance, the platform is asked who this is: wait for its answer.
@@ -53,9 +57,14 @@ export function NewApplicationPage() {
   // No session on the platform: sign in first. With the instance's session alone (the platform's
   // has ended), that address leaves for the console.
   if (!account) return <Navigate to={routePath('signIn')} replace />;
+  if (workspaces.isPending) return <PageFallback />;
+
+  // The workspaces where the developer may create an application: an owner's or an admin's.
+  const choices = (workspaces.data ?? []).filter((one) => one.role !== 'developer');
+  const workspaceId = chosenWorkspace ?? choices[0]?.id;
 
   const slug = ownSlug ?? slugFrom(name);
-  const failure = open.error ?? create.error;
+  const failure = open.error ?? create.error ?? workspaces.error;
   const reason = failure ? failureReason(failure) : undefined;
   const nameError = tried && name.trim() === '' ? t('cloud.new.nameRequired') : undefined;
   const slugError =
@@ -74,9 +83,9 @@ export function NewApplicationPage() {
       return;
     }
     setTried(true);
-    if (name.trim() === '' || !isSlug(slug)) return;
+    if (name.trim() === '' || !isSlug(slug) || !workspaceId) return;
     create.mutate(
-      { name: name.trim(), slug },
+      { name: name.trim(), slug, workspaceId },
       {
         onSuccess: (application) => {
           setCreated(application);
@@ -111,6 +120,23 @@ export function NewApplicationPage() {
           </p>
         ) : null}
         <PlatformFailureAlert error={failure} onField={open.error ? [] : ['slug_taken']} />
+        {choices.length > 1 && (
+          <FormRow id="application-workspace" label={t('cloud.new.workspace')}>
+            <NativeSelect
+              id="application-workspace"
+              className="w-full"
+              disabled={Boolean(created)}
+              value={workspaceId}
+              onChange={(event) => setChosenWorkspace(event.target.value)}
+            >
+              {choices.map((one) => (
+                <NativeSelectOption key={one.id} value={one.id}>
+                  {one.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </FormRow>
+        )}
         <FormRow
           id="application-name"
           label={t('cloud.new.name')}

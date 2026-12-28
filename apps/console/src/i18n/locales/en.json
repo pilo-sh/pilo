@@ -50,7 +50,8 @@
       "instance": "Instance",
       "commerce": "Commerce",
       "access": "Access",
-      "account": "Your account"
+      "account": "Your account",
+      "workspace": "Workspace"
     },
     "items": {
       "signIn": "Sign-in",
@@ -82,6 +83,8 @@
       "general": "General",
       "profile": "Profile",
       "security": "Security",
+      "team": "Team",
+      "workspaceGeneral": "Details",
       "adminKeys": "Admin keys",
       "auditLog": "Audit log",
       "notifications": "Notifications"
@@ -355,7 +358,8 @@
       "admin": "Admin",
       "role": "Role",
       "signedIn": "Last sign-in"
-    }
+    },
+    "team": "Manage the team"
   },
   "adminNew": {
     "title": "Add an admin",

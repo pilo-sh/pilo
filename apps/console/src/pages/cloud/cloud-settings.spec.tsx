@@ -105,7 +105,9 @@ describe('the application settings in cloud mode', () => {
   it('leaves deleting to the owner', async () => {
     const backends = signedIn([{ ...acme, owner: 'dev_2', admins: ['dev_1'] }]);
     await openGeneral(backends);
-    expect(await screen.findByText('Only the application’s owner can delete it.')).toBeTruthy();
+    expect(
+      await screen.findByText('Only an owner or an admin of its workspace can delete it.'),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Delete application' })).toBeNull();
   });
 

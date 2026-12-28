@@ -1,4 +1,8 @@
-import type { PLATFORM_FAILURE_REASONS, PLATFORM_OAUTH_PROVIDERS } from './platform.constants';
+import type {
+  PLATFORM_FAILURE_REASONS,
+  PLATFORM_OAUTH_PROVIDERS,
+  PLATFORM_WORKSPACE_ROLES,
+} from './platform.constants';
 
 // The platform's API as the console reads it in cloud mode (docs/CONSOLE_PLATFORM.md).
 
@@ -41,6 +45,8 @@ export interface PlatformApplication {
   slug: string;
   name: string;
   role: string;
+  // The workspace it belongs to.
+  workspaceId: string;
 }
 
 // An application the developer just created: they own it.
@@ -64,6 +70,8 @@ export interface PlatformSignInInput {
 export interface PlatformApplicationInput {
   slug: string;
   name: string;
+  // The workspace it goes in: one where the developer is an owner or an admin.
+  workspaceId: string;
 }
 
 // A sign-up waiting for its email code; a new code may be asked after retryAfter seconds.
@@ -136,4 +144,71 @@ export interface PlatformTwoFactorSetup {
   secret: string;
   otpauthUrl: string;
   qrSvg: string;
+}
+
+export type PlatformWorkspaceRole = (typeof PLATFORM_WORKSPACE_ROLES)[number];
+
+// A workspace the developer belongs to, and their role in it. Its applications are its members'.
+export interface PlatformWorkspace {
+  id: string;
+  slug: string;
+  name: string;
+  role: PlatformWorkspaceRole;
+  createdAt: string;
+}
+
+// A member of a workspace. `name` is null when they gave none; `self` is the developer asking.
+export interface PlatformMember {
+  id: string;
+  name: string | null;
+  email: string;
+  role: PlatformWorkspaceRole;
+  joinedAt: string;
+  self: boolean;
+}
+
+// A page of the members, and the cursor of the next one (null on the last).
+export interface PlatformMembersPage {
+  items: PlatformMember[];
+  nextCursor: string | null;
+}
+
+// Who sent an invitation: null once they left the workspace.
+export interface PlatformInviter {
+  name: string | null;
+  email: string;
+}
+
+// An invitation of a workspace waiting for its answer.
+export interface PlatformInvitation {
+  id: string;
+  email: string;
+  role: PlatformWorkspaceRole;
+  invitedBy: PlatformInviter | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface PlatformInvitationInput {
+  email: string;
+  role: PlatformWorkspaceRole;
+}
+
+// What an emailed invitation link opens, read without a session.
+export interface PlatformInvitationPreview {
+  workspaceName: string;
+  role: PlatformWorkspaceRole;
+  email: string;
+  expiresAt: string;
+  // Whether an account has the invited address: the console offers to sign in, or to sign up.
+  accountExists: boolean;
+}
+
+// An invitation for the developer's own verified address.
+export interface PlatformReceivedInvitation {
+  id: string;
+  workspaceName: string;
+  role: PlatformWorkspaceRole;
+  invitedBy: PlatformInviter | null;
+  expiresAt: string;
 }

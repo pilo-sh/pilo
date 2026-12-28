@@ -42,7 +42,8 @@
       "open": "Ouvrir l’application",
       "createdNotOpened": "{name} est créée, mais elle n’a pas pu être ouverte.",
       "signedInAs": "Connecté en tant que {email}.",
-      "back": "Retour à la console"
+      "back": "Retour à la console",
+      "workspace": "Espace de travail"
     },
     "errors": {
       "email_taken": {
@@ -98,8 +99,8 @@
         "hint": "Définissez-en un d’abord : « M’envoyer un lien » sur la ligne Mot de passe des méthodes de connexion, dans Sécurité."
       },
       "owns_organizations": {
-        "title": "Ce compte possède encore des organisations.",
-        "hint": "Supprimez-les ou transférez-les d’abord, puis réessayez."
+        "title": "Ce compte possède encore un espace de travail d’équipe.",
+        "hint": "Nommez un autre membre propriétaire de chaque équipe que vous possédez, dans Espace de travail › Équipe, puis réessayez."
       },
       "active_subscriptions": {
         "title": "Ce compte a encore des abonnements actifs.",
@@ -156,6 +157,30 @@
       "two_factor_setup_not_started": {
         "title": "L’activation a expiré.",
         "hint": "Fermez cette fenêtre et recommencez."
+      },
+      "forbidden": {
+        "title": "Votre rôle ne le permet pas.",
+        "hint": "Demandez à un propriétaire ou à un administrateur de l’espace."
+      },
+      "last_owner": {
+        "title": "Un espace garde au moins un propriétaire.",
+        "hint": "Nommez d’abord un autre membre propriétaire."
+      },
+      "already_member": {
+        "title": "Cette adresse est déjà membre.",
+        "hint": "Changez plutôt son rôle dans la liste."
+      },
+      "invitation_pending": {
+        "title": "Cette adresse est déjà invitée.",
+        "hint": "Renvoyez l’invitation depuis la liste."
+      },
+      "invitation_expired": {
+        "title": "Cette invitation n’est plus valable.",
+        "hint": "Demandez-en une nouvelle à qui vous a invité."
+      },
+      "email_mismatch": {
+        "title": "Cette invitation est pour une autre adresse.",
+        "hint": "Connectez-vous avec l’adresse qui l’a reçue."
       }
     },
     "account": {
@@ -238,7 +263,7 @@
       "danger": {
         "title": "Zone de danger",
         "lead": "Supprimer l’application efface toutes ses données. Cette action est irréversible.",
-        "ownerOnly": "Seul le propriétaire de l’application peut la supprimer.",
+        "ownerOnly": "Seul un propriétaire ou un admin de son espace de travail peut la supprimer.",
         "delete": "Supprimer l’application",
         "deleteShort": "Supprimer",
         "deleteNamed": "Supprimer {name}",
@@ -418,6 +443,99 @@
         "done": "J’ai mis mes codes de côté",
         "fileHeader": "Codes de secours Pilo de {email}. Chacun ne sert qu’une fois."
       }
+    },
+    "workspace": {
+      "roles": {
+        "owner": "Propriétaire",
+        "admin": "Administrateur",
+        "developer": "Développeur"
+      },
+      "roleHints": {
+        "owner": "Tout, y compris la facturation et la suppression de l’espace.",
+        "admin": "Gère les applications et l’équipe, sauf les propriétaires.",
+        "developer": "Travaille dans toutes les applications ; ne gère pas l’équipe."
+      },
+      "team": {
+        "title": "Équipe",
+        "lead": "Les membres de {name} travaillent dans toutes ses applications.",
+        "leadUnknown": "Les membres de l’espace de cette application."
+      },
+      "members": {
+        "title": "Membres",
+        "lead": "Qui fait partie de l’espace, et avec quel rôle.",
+        "you": "Vous",
+        "joined": "Depuis le {date}",
+        "roleOf": "Rôle de {name}",
+        "more": "Afficher plus de membres"
+      },
+      "remove": {
+        "action": "Retirer",
+        "title": "Retirer {name} ?",
+        "lead": "Cette personne perd aussitôt l’accès aux applications de l’espace, y compris ses sessions ouvertes dans la console.",
+        "confirm": "Retirer"
+      },
+      "leave": {
+        "action": "Quitter",
+        "title": "Quitter {name} ?",
+        "lead": "Vous perdez aussitôt l’accès à ses applications. Pour revenir, il faudra qu’on vous invite de nouveau.",
+        "confirm": "Quitter l’espace"
+      },
+      "invitations": {
+        "title": "Invitations",
+        "lead": "Les adresses invitées à rejoindre l’espace, jusqu’à leur réponse.",
+        "none": "Aucune invitation en attente.",
+        "by": "Invitée par {name} · ",
+        "expires": "expire le {date}",
+        "resend": "Renvoyer",
+        "revoke": "Révoquer",
+        "resent": "Un nouveau lien a été envoyé à {email} ; le précédent ne fonctionne plus.",
+        "revoked": "L’invitation de {email} est révoquée."
+      },
+      "invite": {
+        "action": "Inviter",
+        "title": "Inviter dans {name}",
+        "lead": "L’adresse reçoit un lien pour rejoindre l’espace.",
+        "email": "Email",
+        "emailRequired": "Saisissez une adresse email.",
+        "role": "Rôle",
+        "submit": "Envoyer l’invitation",
+        "sent": "Une invitation a été envoyée à {email}."
+      },
+      "received": {
+        "title": "Invitations pour vous",
+        "lead": "Les espaces qui ont invité votre adresse.",
+        "join": "{name} · {role}",
+        "accept": "Rejoindre",
+        "decline": "Refuser"
+      },
+      "settings": {
+        "title": "Espace de travail",
+        "lead": "Ce qui nomme l’espace de cette application.",
+        "name": "Nom",
+        "nameLead": "Affiché à ses membres et dans ses invitations.",
+        "ownerOnly": "Seul un propriétaire peut le changer.",
+        "identifiers": "Identifiants",
+        "identifiersLead": "Ce qui identifie l’espace."
+      }
+    },
+    "invitation": {
+      "title": "Rejoindre un espace de travail",
+      "lead": "Vous êtes invité à rejoindre {name} en tant que {role}.",
+      "leadPlain": "Vous êtes invité à rejoindre un espace de travail.",
+      "expires": "Pour {email} · valable jusqu’au {date}.",
+      "signInFirst": "Connectez-vous avec {email} pour répondre.",
+      "signUpFirst": "Créez votre compte avec {email} pour répondre.",
+      "signIn": "Se connecter",
+      "signUp": "Créer un compte",
+      "otherAccount": "Vous êtes connecté en tant que {current}, mais cette invitation est pour {email}.",
+      "switchAccount": "Se connecter avec un autre compte",
+      "accept": "Rejoindre {name}",
+      "decline": "Refuser",
+      "invalidTitle": "Cette invitation n’est plus valable",
+      "invalidLead": "Elle a expiré, a été révoquée ou déjà utilisée. Demandez-en une nouvelle.",
+      "declinedTitle": "Invitation refusée",
+      "declinedLead": "Vous n’avez pas rejoint l’espace.",
+      "toConsole": "Aller à la console"
     }
   }
 }

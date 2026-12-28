@@ -32,7 +32,8 @@ function atPageOutsideApplications(): boolean {
   return (
     path === ROUTES.newApplication ||
     path === ROUTES.passwordForgot ||
-    path === ROUTES.passwordReset
+    path === ROUTES.passwordReset ||
+    path === ROUTES.invitation
   );
 }
 

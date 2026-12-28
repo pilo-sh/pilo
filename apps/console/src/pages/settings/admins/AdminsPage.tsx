@@ -9,6 +9,7 @@ import { Page } from '@/components/patterns/Page';
 import { StatusBadge } from '@/components/patterns/StatusBadge';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 import { useI18n } from '@/i18n/i18n';
+import { useConsoleMode } from '@/mode/mode';
 import type { ConsoleLocale } from '@/i18n/i18n.types';
 import { formatDate } from '@/lib/format';
 import { useCan } from '@/lib/roles';
@@ -27,13 +28,14 @@ function signedIn(locale: ConsoleLocale, at: string, today: (time: string) => st
 // The people who administer the open application: every role sees them, with their role in it.
 // Self-hosted, owners add and manage them, and the "new" route opens the add sheet over the list.
 // In cloud mode nobody does (`manageAdmins`): the page is the list alone, and who has access is
-// decided on the operator's platform.
+// the application's workspace's team, which the page links to.
 export function AdminsPage({ sheet }: { sheet?: 'new' }) {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const me = useAdmin();
   const canManage = useCan('manageAdmins');
   const admins = useAdmins();
+  const cloud = useConsoleMode().kind === 'cloud';
 
   if (sheet === 'new' && !canManage) return <Navigate to={routePath('admins')} replace />;
 
@@ -103,13 +105,19 @@ export function AdminsPage({ sheet }: { sheet?: 'new' }) {
       title={t('admins.title')}
       description={t('admins.lead')}
       actions={
-        canManage && (
-          <Button asChild>
-            <Link to={routePath('adminNew')}>
-              <Plus aria-hidden="true" />
-              {t('admins.add')}
-            </Link>
+        cloud ? (
+          <Button asChild variant="outline">
+            <Link to={routePath('workspaceTeam')}>{t('admins.team')}</Link>
           </Button>
+        ) : (
+          canManage && (
+            <Button asChild>
+              <Link to={routePath('adminNew')}>
+                <Plus aria-hidden="true" />
+                {t('admins.add')}
+              </Link>
+            </Button>
+          )
         )
       }
     >

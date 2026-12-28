@@ -50,7 +50,8 @@
       "instance": "Instance",
       "commerce": "Commerce",
       "access": "Accès",
-      "account": "Votre compte"
+      "account": "Votre compte",
+      "workspace": "Espace de travail"
     },
     "items": {
       "signIn": "Connexion",
@@ -82,6 +83,8 @@
       "general": "Général",
       "profile": "Profil",
       "security": "Sécurité",
+      "team": "Équipe",
+      "workspaceGeneral": "Détails",
       "adminKeys": "Clés d’administration",
       "auditLog": "Journal d’audit",
       "notifications": "Notifications"
@@ -355,7 +358,8 @@
       "admin": "Admin",
       "role": "Rôle",
       "signedIn": "Dernière connexion"
-    }
+    },
+    "team": "Gérer l’équipe"
   },
   "adminNew": {
     "title": "Ajouter un admin",
