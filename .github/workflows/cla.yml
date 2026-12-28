@@ -10,13 +10,9 @@ on:
   pull_request_target:
     types: [opened, closed, synchronize]
 
-# pull_request_target runs this workflow from main, never from the pull request: no contributor
-# code is checked out or run here, only the comment and the pull request's authors are read.
+# Read-only by default; the job asks for what it writes.
 permissions:
-  actions: write
-  contents: write
-  pull-requests: write
-  statuses: write
+  contents: read
 
 jobs:
   cla:
@@ -28,6 +24,14 @@ jobs:
         github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # The only pull_request_target workflow (tools/architecture: workflow-safety.spec.ts). It runs
+    # from main, never from the pull request: no contributor code is checked out or run, only the
+    # comment and the pull request's authors are read. It writes the signature and the status.
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
     steps:
       - uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # v2.6.1
         env:
