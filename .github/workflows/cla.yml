@@ -1,0 +1,52 @@
+name: CLA
+
+# Contributors sign the Contributor License Agreement (CLA.md) once, by a comment on their first
+# pull request; the check then passes on all their pull requests. Signatures are recorded in
+# signatures/cla.json on the cla-signatures branch of this repository: no outside service, no
+# extra secret. The maintainer and bots are let through.
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+# Read-only by default; the job asks for what it writes.
+permissions:
+  contents: read
+
+jobs:
+  cla:
+    name: Contributor License Agreement
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request &&
+       (github.event.comment.body == 'recheck' ||
+        github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The only pull_request_target workflow (tools/architecture: workflow-safety.spec.ts). It runs
+    # from main, never from the pull request: no contributor code is checked out or run, only the
+    # comment and the pull request's authors are read. It writes the signature and the status.
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-signatures: signatures/cla.json
+          path-to-document: https://github.com/pilo-sh/pilo/blob/main/CLA.md
+          branch: cla-signatures
+          allowlist: hamdilouati,dependabot[bot],*[bot]
+          create-file-commit-message: 'chore(repo): record contributor license agreement signatures'
+          signed-commit-message: 'chore(repo): $contributorName signed the CLA in #$pullRequestNo'
+          custom-notsigned-prcomment: >-
+            Thank you for your contribution. Before it can be merged, please read the
+            [Contributor License Agreement](https://github.com/pilo-sh/pilo/blob/main/CLA.md)
+            and sign it by posting the comment below on this pull request. You sign once: it covers
+            all your contributions to Pilo, and you keep the copyright of your work.
+          custom-allsigned-prcomment: All contributors have signed the CLA. Thank you.
+          lock-pullrequest-aftermerge: false
