@@ -86,8 +86,8 @@ describe('admin API bearer credentials', () => {
   // issuer, is an unknown credential like any other.
   it('refuses a JWT whatever it claims', async () => {
     const claims = {
-      iss: 'https://auth.pilo.sh/platform',
-      aud: `urn:pilo:platform:instance:${INSTANCE_ID}`,
+      iss: 'https://issuer.example/platform',
+      aud: `urn:example:instance:${INSTANCE_ID}`,
       sub: 'usr_1',
       client_id: 'console-bff',
       act: { sub: 'console-bff' },

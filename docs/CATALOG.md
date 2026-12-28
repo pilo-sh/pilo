@@ -186,7 +186,7 @@ GET /v1/organizations/{organizationId}/entitlements      (session, tout membre)
 ```
 
 - `primaryProduct` : le produit actif du **groupe principal** de l'instance (réglage `primaryGroupKey`), qu'il vienne d'un abonnement ou d'un achat. Sans groupe principal, `null`.
-- Pilo **renvoie** les droits ; il ne les **applique** que sur les ressources qu'il possède, et seulement quand c'est configuré (par exemple `members.max` sur les membres d'organisation). Le backend du client applique les autres (pour Pilo : `projects.max`).
+- Pilo **renvoie** les droits ; il ne les **applique** que sur les ressources qu'il possède, et seulement quand c'est configuré (par exemple `members.max` sur les membres d'organisation). Le backend du client applique les autres (pour Acme : `projects.max`).
 - D'autres modes (par exemple un minimum) pourront s'ajouter sans changer les révisions existantes.
 
 ## 7. Allocations
@@ -387,7 +387,7 @@ Scénarios testés (intégration) :
    US en USD ; le marché US ne voit que le prix USD, un produit sans prix applicable est absent.
 ```
 
-## Profil Pilo (exemple)
+## Profil Acme (exemple)
 
 ```text
 groupe main (SINGLE), groupe principal de l'instance
@@ -397,4 +397,4 @@ TEAM   plan   à définir
 upgrade IMMEDIATE ; downgrade NEXT_PERIOD ; locales fr-FR, en-US
 ```
 
-Montants indicatifs : les prix, droits et allocations réels sont une décision commerciale de Pilo.
+Montants indicatifs : les prix, droits et allocations réels sont une décision commerciale de Acme.

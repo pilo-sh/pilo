@@ -67,7 +67,7 @@ describe('instance identity', () => {
     expect(rows).toEqual([{ instance_id: 'ins_123' }]);
   });
 
-  it('lets an instance without identity run until Control provides one', async () => {
+  it('lets an instance without identity run until the operator sets one', async () => {
     const legacy = config('identity_legacy');
     await recordInstanceIdentity(legacy, undefined);
     await verifyInstanceIdentity(legacy, undefined);

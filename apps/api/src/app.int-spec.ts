@@ -12096,7 +12096,7 @@ describe('Pilo API', () => {
         .send({
           name: 'Developer',
           scope: 'organization',
-          permissions: ['acme:deploy', 'project.view'],
+          permissions: ['sample:deploy', 'project.view'],
         })
         .expect(201);
       const requested = await http()
@@ -12150,11 +12150,11 @@ describe('Pilo API', () => {
         ),
       ).toEqual([
         // The owner holds the custom permissions of the application's roles too (#473).
-        [ada.accountId, 'rol_builtin_owner', ['acme:deploy']],
-        [bob.accountId, developer.body.id, ['acme:deploy']],
+        [ada.accountId, 'rol_builtin_owner', ['sample:deploy']],
+        [bob.accountId, developer.body.id, ['sample:deploy']],
       ]);
       expect(members.body.items[0].permissions).toContain('organization.delete');
-      expect(members.body.items[1].permissions).toEqual(['project.view', 'acme:deploy']);
+      expect(members.body.items[1].permissions).toEqual(['project.view', 'sample:deploy']);
       const asOwner = await http().get(`/v1/organizations/${organizationId}`).set(ada.as());
       expect(asOwner.body.permissions).toEqual(members.body.items[0].permissions);
       const invitations = await read(`${directory}/invitations`).expect(200);
@@ -12166,7 +12166,7 @@ describe('Pilo API', () => {
           organization: { id: organizationId, kind: 'TEAM', name: 'Ada', logoUrl: null },
           membershipId: members.body.items[1].id,
           role: { id: developer.body.id, name: 'Developer' },
-          permissions: ['project.view', 'acme:deploy'],
+          permissions: ['project.view', 'sample:deploy'],
           joinedAt: members.body.items[1].joinedAt,
         },
       ]);

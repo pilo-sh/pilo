@@ -125,7 +125,7 @@ export const OAUTH_CODE_MAX_LENGTH = 2048;
 // Locale of accounts created through OAuth when the caller gives none.
 export const DEFAULT_LOCALE = 'en';
 
-// Attempt limits (docs/platform-needs.md): 5 wrong passwords → 60 s, 3 wrong codes → 15 min.
+// Attempt limits: 5 wrong passwords → 60 s, 3 wrong codes → 15 min.
 // `currentPassword` counts the wrong current passwords of a signed-in person (per account, #404),
 // as sign-in counts them per address.
 export const ATTEMPT_POLICIES = {

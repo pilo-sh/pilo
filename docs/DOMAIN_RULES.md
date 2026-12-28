@@ -4,7 +4,7 @@
 
 ## Instance
 
-1. Une instance Pilo sert le SaaS d'un seul client (le « fondateur ») ; Pilo est le premier client.
+1. Une instance Pilo sert le SaaS d'un seul client (le « fondateur ») ; Acme est le premier client.
 2. Pilo ne contient aucun concept, aucune valeur ni aucune intégration propre à un client.
 3. Les catalogues métier (profils, topics, plans, liens, réglages email…) sont des données de l'instance, créées via l'API admin. Une instance neuve démarre vide.
 4. Retirer une valeur d'un catalogue empêche son usage futur sans modifier les enregistrements existants.
@@ -21,7 +21,7 @@
 
 ---
 
-5. Chaque front choisit son libellé (« workspace » pour Pilo) ; le concept Pilo reste Organization.
+5. Chaque front choisit son libellé (« workspace » pour Acme) ; le concept Pilo reste Organization.
 6. Une personne avec accès reçoit une Organization `TEAM` à sa première visite si l'instance l'active (`autoCreateOrganization`) et qu'elle n'en a aucune, une seule fois par compte.
 7. La suppression d'une Organization est logique (`deletedAt`, `deletedBy`).
 8. Une personne encore en liste d'attente (WAITLIST) n'accède à aucune Organization.
@@ -86,9 +86,9 @@
    - organization ;
    - metadata SaaS ;
    - visibilité et partage du Project.
-4. Un Project peut porter une référence externe libre (`externalReference`) et des `metadata` définies par l'appelant, pour le relier à n'importe quel objet du produit du client (pour Pilo : l'identifiant de l'App Core).
+4. Un Project peut porter une référence externe libre (`externalReference`) et des `metadata` définies par l'appelant, pour le relier à n'importe quel objet du produit du client (pour Acme : l'identifiant de l'App Core).
 5. La référence externe est une référence, pas une copie de l'objet référencé.
-6. Pilo n'appelle jamais le système référencé : la création, la synchronisation et la suppression des objets liés relèvent du backend du client (pour Pilo : le BFF crée et supprime l'App Core).
+6. Pilo n'appelle jamais le système référencé : la création, la synchronisation et la suppression des objets liés relèvent du backend du client (pour Acme : le BFF crée et supprime l'App Core).
 7. Pilo ne réplique pas les états internes du système référencé.
 8. Visibilité : `organization` (tous les membres de l'Organization le voient) ou `restricted` (ses membres de projet, et les rôles d'organisation ayant `projects.view_all`). La valeur par défaut est un réglage d'instance.
 9. Un membre de projet a un rôle de portée `project` ; un invité extérieur à l'Organization ne voit que ses projets.
@@ -171,13 +171,13 @@ La modification des offres commerciales ne doit pas nécessiter de réécrire to
 
 ## Definition
 
-Une instance peut définir sa propre unité commerciale de consommation (pour Pilo : le « Acme Token »). Son nom et ses règles sont de la configuration d'instance, jamais du code.
+Une instance peut définir sa propre unité commerciale de consommation (pour Acme : le « Acme Token »). Son nom et ses règles sont de la configuration d'instance, jamais du code.
 
 Une unité commerciale n'est jamais assimilée à une métrique technique (par exemple un token LLM).
 
 ### Consommation technique
 
-Une consommation technique est mesurée par le système du client qui la produit (pour Pilo : Core ou le fournisseur du modèle IA), puis remontée à Pilo par l'API runtime.
+Une consommation technique est mesurée par le système du client qui la produit (pour Acme : Core ou le fournisseur du modèle IA), puis remontée à Pilo par l'API runtime.
 
 ### Crédit d'usage
 

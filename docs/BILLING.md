@@ -15,7 +15,7 @@ Prestataire du SaaS       son compte marchand, son contrat, ses paiements, rembo
 ```
 
 - Le SaaS possède son contrat avec le prestataire, son compte marchand, ses paiements, ses remboursements, ses factures et, selon le prestataire, sa fiscalité. Pilo fournit le logiciel qui les orchestre, pas un service de paiement centralisé.
-- Pilo branche son compte Stripe sur son instance ; un autre client peut brancher son compte Paddle sur la sienne. Les paiements ne transitent jamais par Pilo ni par l'opérateur de l'instance : ils vont du client final au compte du SaaS chez son prestataire.
+- Acme branche son compte Stripe sur son instance ; un autre client peut brancher son compte Paddle sur la sienne. Les paiements ne transitent jamais par Pilo ni par l'opérateur de l'instance : ils vont du client final au compte du SaaS chez son prestataire.
 - Les webhooks arrivent sur l'instance du SaaS (`https://api.<instance>…/v1/billing/webhooks/stripe/<clé>`), jamais sur un service central de Pilo.
 
 ## 1. Principe
@@ -49,7 +49,7 @@ MERCHANT_OF_RECORD    le prestataire est le vendeur légal ; il porte taxes, fac
 ```
 
 - **Le prestataire est un choix de l'instance** (`provider = stripe`, `paddle`…) parmi les adapters que Pilo fournit. Le mode découle de la configuration : `MERCHANT_OF_RECORD` quand sa gestion de la taxe fait du prestataire le vendeur (§ 5.13, ADR-023), `PAYMENT_PROCESSOR` sinon. « TVA calculée par Stripe » (`provider_tax`) ne fait pas de Stripe un merchant of record.
-- Premier adapter : **Stripe**, choisi par Pilo : `PAYMENT_PROCESSOR` par défaut, `MERCHANT_OF_RECORD` avec Stripe Managed Payments. Le modèle ne prétend pas que les deux sont équivalents.
+- Premier adapter : **Stripe**, choisi par Acme : `PAYMENT_PROCESSOR` par défaut, `MERCHANT_OF_RECORD` avec Stripe Managed Payments. Le modèle ne prétend pas que les deux sont équivalents.
 
 ## 3. Objets du domaine
 
@@ -252,7 +252,7 @@ Même principe que l'annulation : **le prestataire d'abord, le catalogue suit ce
 
 - Billing **observe tous les remboursements** confirmés (émis depuis l'admin ou le tableau de bord du prestataire), intégraux ou partiels, et les enregistre sur le `Payment`.
 - Un remboursement financier n'altère pas automatiquement la possession : un commerçant peut rembourser un geste commercial et laisser le service. Seul un remboursement **intégral** d'un achat unique peut, selon `refundPolicy`, déclencher `RefundPurchase` dans le catalogue ; un remboursement partiel ne le fait jamais.
-- Profil Pilo : `FULL_REFUND_REFUNDS_PURCHASE`. C'est une politique d'instance, pas une vérité du domaine.
+- Profil Acme : `FULL_REFUND_REFUNDS_PURCHASE`. C'est une politique d'instance, pas une vérité du domaine.
 - `RefundPurchase` ≠ `RevokeGrant`.
 - Les crédits déjà importés **restent** : la révocation (`FULL` / `REMAINING` / `NONE`) est différée (`docs/USAGE.md` → Révocation d'un grant).
 - Litiges (chargebacks) : enregistrés, sans effet automatique dans cette étape.
@@ -656,17 +656,17 @@ POST /v1/admin/billing/webhook-events/{id}/retry
 8. Une annulation ou un changement refusé par le prestataire ne modifie pas le catalogue.
 9. Un remboursement intégral d'un achat le rembourse dans le catalogue ; les crédits importés restent (révocation différée).
 10. Une instance sans billing configuré fonctionne comme avant.
-11. Rien de propre à Stripe hors de l'adapter ; rien de propre à Pilo nulle part.
+11. Rien de propre à Stripe hors de l'adapter ; rien de propre à Acme nulle part.
 12. Aucun paiement ne transite par Pilo ni par l'opérateur de l'instance : ils vont du client final au compte du SaaS chez son prestataire.
 
 ## 12. Hors périmètre
 
 Usage facturé en argent, facturation par siège, devis, factures personnalisées, gestion avancée des litiges, révocation automatique des crédits remboursés, plusieurs prestataires par instance, importer dans le catalogue les produits et prix qui existent chez le prestataire (#437, partie 3).
 
-## 13. Profil Pilo (exemple)
+## 13. Profil Acme (exemple)
 
 ```text
-prestataire            le compte Stripe de Pilo (PAYMENT_PROCESSOR), branché sur l'instance pilo
+prestataire            le compte Stripe de Acme (PAYMENT_PROCESSOR), branché sur l'instance acme
 prix associés          PRO et TEAM mensuels (et annuels), packs de crédits
 groupe main            FREE par défaut, remplacé au premier paiement
 échec de paiement      grâce de quelques jours, puis fin de l'abonnement ; FREE reprend (produit par défaut)

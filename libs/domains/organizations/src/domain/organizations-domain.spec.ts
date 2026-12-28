@@ -87,21 +87,21 @@ describe('Role', () => {
       updatedAt: now,
     };
     const owner = Role.restore(state, [
-      'acme:deploy',
+      'sample:deploy',
       'project.view',
       'studio:apps.publish',
-      'acme:deploy',
+      'sample:deploy',
     ]);
     expect(owner.permissions).toEqual(
-      expect.arrayContaining(['organization.delete', 'acme:deploy', 'studio:apps.publish']),
+      expect.arrayContaining(['organization.delete', 'sample:deploy', 'studio:apps.publish']),
     );
     expect(owner.permissions.filter((permission) => permission.includes(':'))).toEqual([
-      'acme:deploy',
+      'sample:deploy',
       'studio:apps.publish',
     ]);
     // Another role keeps its own permissions only.
     const member = Role.restore({ ...state, id: 'rol_builtin_member', key: 'member' }, [
-      'acme:deploy',
+      'sample:deploy',
     ]);
     expect(member.permissions).toEqual(['organization.delete']);
   });

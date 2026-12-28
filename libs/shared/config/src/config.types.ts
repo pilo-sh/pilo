@@ -26,7 +26,7 @@ export interface WorkerConfig {
   // Read once, here: nothing else derives it from the environment. The API has it from its
   // operator key; the worker, which holds no key, from INSTANCE_MODE (docs/DEPLOY.md).
   instanceMode: InstanceMode;
-  // The instance's immutable identity (ADR-013 § 3); absent until Control provides it.
+  // The instance's immutable identity (ADR-013 § 3); absent until the operator sets it.
   instanceId: string | undefined;
   logLevel: LogLevel;
   database: DatabaseConfig;

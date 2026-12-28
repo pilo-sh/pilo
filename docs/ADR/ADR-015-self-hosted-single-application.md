@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted with Issue #109 (vision note: `docs/VISION.md`). Supersedes ADR-007 (generic product per instance). Amends ADR-012 (deployment boundary) and ADR-013 (credentials and audiences). Withdraws ADR-014 (application data).
+Accepted with Issue #109. Supersedes ADR-007 (generic product per instance). Amends ADR-012 (deployment boundary) and ADR-013 (credentials and audiences). Withdraws ADR-014 (application data).
 
 **Note (2026-12-06):** the project is renamed Pilo (#300). "Platform" below is Pilo, and "Pilo Cloud" is Pilo's hosted offer.
 
@@ -19,9 +19,9 @@ ADR-007 made Platform a product that Pilo deploys and operates as one dedicated 
 - **Billing outside the process.** The `billing-stripe` image, its protocol, and mTLS between workloads (ADR-010, ADR-011). Two issues are blocked on Control's contracts.
 - **A dependency on Control** for every deployment.
 
-None of it serves the target customers: indie developers and startups building a SaaS. For them, an instance someone deploys on their behalf is too heavy to sell and to operate. The first customers are our own products: Pilo, Example, sample-app and example.
+None of it serves the target customers: indie developers and startups building a SaaS. For them, an instance someone deploys on their behalf is too heavy to sell and to operate. The first customers are our own products.
 
-The admin console built so far (console-app) has never reached a Platform instance: every admin screen ran on demo data, because the delegated tokens it needed were never issued.
+The admin console built so far (the former console repository) has never reached a Platform instance: every admin screen ran on demo data, because the delegated tokens it needed were never issued.
 
 ## Decision
 
