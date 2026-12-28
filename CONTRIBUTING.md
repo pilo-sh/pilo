@@ -39,6 +39,6 @@ The full workflow and conventions are in [`docs/CONTRIBUTING.md`](docs/CONTRIBUT
 
 Pilo is licensed under the [GNU AGPL v3](LICENSE) (`AGPL-3.0-only`); the SDKs under `sdks/` are MIT.
 
-Before your first pull request can be merged, you sign the [Contributor License Agreement](CLA.md): the CLA check on the pull request explains how, in one click, and it covers all your later contributions. You keep the copyright of your work; the agreement lets Plurency, which maintains Pilo, distribute it under the project's licenses, including in its hosted offer and under a commercial license.
+Before your first pull request can be merged, you sign the [Contributor License Agreement](CLA.md): the CLA check on the pull request asks you to post one comment, and that covers all your later contributions. You keep the copyright of your work; the agreement lets Plurency, which maintains Pilo, distribute it under the project's licenses, including in its hosted offer and under a commercial license.
 
 Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
