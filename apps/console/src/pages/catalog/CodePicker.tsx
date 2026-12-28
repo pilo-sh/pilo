@@ -54,7 +54,7 @@ export function CodePicker({
         if (code) onChange(code);
       }}
       ignoreFilter
-      // The list is placed under the field: shadcnstack positions it against the nearest
+      // The list is placed under the field: @pilo/ui positions it against the nearest
       // positioned parent, which is the root only when the root is relative.
       className="relative"
     >

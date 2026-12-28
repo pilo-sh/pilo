@@ -10,7 +10,7 @@ export function ErrorAlert({ error, onRetry }: { error: unknown; onRetry?: () =>
   return (
     <Alert variant="destructive">
       <CircleAlert aria-hidden="true" />
-      {/* An error is a sentence: it wraps (shadcnstack clamps a title to one line). */}
+      {/* An error is a sentence: it wraps (@pilo/ui clamps a title to one line). */}
       <AlertTitle className="line-clamp-none">{t(errorKey(error))}</AlertTitle>
       {onRetry && (
         <AlertDescription>
