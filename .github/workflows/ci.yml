@@ -34,7 +34,9 @@ jobs:
   commits:
     name: Commit messages
     # The commit-msg hook can be bypassed (--no-verify): pull requests are checked again here.
-    if: github.event_name == 'pull_request'
+    # Dependabot's commits reference no issue: its pull requests skip this job only. The author of
+    # a pull request is GitHub's, not the commits', so no other pull request can skip it.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
