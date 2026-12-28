@@ -33,9 +33,9 @@ import {
   ROUTE_SCOPE_METADATA,
 } from '@pilo/http';
 import { RateLimitExceededError } from '@pilo/rate-limit';
-import { adminActorOf, adminKeyActorOf, adminSessionActorOf } from './admin-actor.js';
-import { ADMIN_PRINCIPAL_LOCAL, AUDITED_AUDIENCES, OPERATOR_ACTOR } from './api.constants.js';
-import type { AdminPrincipal, PresentedAdminKeyIdentity } from './api.types.js';
+import { adminKeyActorOf, adminSecretActor, adminSessionActorOf } from './admin-actor.js';
+import { AUDITED_AUDIENCES, OPERATOR_ACTOR } from './api.constants.js';
+import type { PresentedAdminKeyIdentity } from './api.types.js';
 import { requestIdOf } from './request-id.js';
 import { safeError } from '@pilo/redaction';
 
@@ -48,7 +48,7 @@ function statusOf(error: unknown): number {
 }
 
 // The application an operation acted for (ADR-024 § 8): the one the guard named, or the default
-// one for an admin route it named none for (the admin token and the admin secret act there). None
+// one for an admin route it named none for (the admin secret acts there). None
 // for the console's session routes and the operator API, which are about the instance.
 function applicationOf(locals: Record<string, unknown>, audience: string): string | null {
   const named: unknown = locals[APPLICATION_ID_LOCAL];
@@ -58,7 +58,7 @@ function applicationOf(locals: Record<string, unknown>, audience: string): strin
   return audience === 'admin' ? DEFAULT_APPLICATION_ID : null;
 }
 
-// The console session, the admin API key, the admin token, or the transitional admin secret on an
+// The console session, the admin API key, or the admin secret on an
 // admin route; the operator key on an operator route, which names nobody; no one on a failed
 // sign-in.
 function actorOf(locals: Record<string, unknown>, audience: string): AuditActor | null {
@@ -74,9 +74,7 @@ function actorOf(locals: Record<string, unknown>, audience: string): AuditActor 
   if (account) {
     return adminSessionActorOf(account);
   }
-  return adminRoute
-    ? adminActorOf(locals[ADMIN_PRINCIPAL_LOCAL] as AdminPrincipal | undefined)
-    : null;
+  return adminRoute ? adminSecretActor() : null;
 }
 
 // Records every admin operation that passed the instance guard in the security audit log

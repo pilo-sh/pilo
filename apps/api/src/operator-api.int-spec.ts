@@ -12,7 +12,6 @@ import { AesGcmSecretCipher } from '@pilo/encryption';
 import { installJobsSchema } from '@pilo/jobs';
 import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 
 // The operator API (ADR-022 § 5), end to end, on a database of its own whose owner is, as in
@@ -203,9 +202,8 @@ beforeAll(async () => {
   };
   app = await createApp(
     loadApiConfig({ ...env, OPERATOR_API_KEY: OPERATOR_KEY, CONSOLE_PLATFORM_URL: PLATFORM_URL }),
-    loadAdminTrustPolicy(),
   );
-  withoutKey = await createApp(loadApiConfig(env), loadAdminTrustPolicy());
+  withoutKey = await createApp(loadApiConfig(env));
   await Promise.all([app.init(), withoutKey.init()]);
 });
 

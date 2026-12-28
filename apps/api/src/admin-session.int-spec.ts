@@ -7,7 +7,6 @@ import { IssueSetupToken } from '@pilo/admins';
 import { loadApiConfig } from '@pilo/config';
 import { testDatabaseUrl, truncateAllTables } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 
 // The console's admins and their sessions (ADR-015 § 4), end to end: first run with the setup
@@ -62,7 +61,6 @@ beforeAll(async () => {
       CONSOLE_HOST,
       LOG_LEVEL: 'fatal',
     }),
-    loadAdminTrustPolicy(),
   );
   await app.init();
   await truncateAllTables(pool);

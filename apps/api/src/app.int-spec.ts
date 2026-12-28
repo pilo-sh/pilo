@@ -45,7 +45,6 @@ import {
   waitForEmails,
 } from '@pilo/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 import { operationsOf } from './openapi-runtime.js';
 import { createOpenApiDocument } from './openapi.js';
@@ -1021,7 +1020,7 @@ describe('Pilo API', () => {
   const refusals = new Map<string, Set<string>>();
 
   beforeAll(async () => {
-    app = await createApp(configFor(testDatabaseUrl()), loadAdminTrustPolicy());
+    app = await createApp(configFor(testDatabaseUrl()));
     app.use(
       (
         incoming: IncomingAnswer['request'],
@@ -1074,10 +1073,7 @@ describe('Pilo API', () => {
     });
 
     it('is not ready when PostgreSQL is unreachable', async () => {
-      const broken = await createApp(
-        configFor('postgres://nobody:nothing@127.0.0.1:1/none'),
-        loadAdminTrustPolicy(),
-      );
+      const broken = await createApp(configFor('postgres://nobody:nothing@127.0.0.1:1/none'));
       await broken.init();
       const response = await request(broken.getHttpServer()).get('/health/ready').expect(503);
       expect(response.body).toMatchObject({ code: 'NOT_READY' });
@@ -8531,7 +8527,7 @@ describe('Pilo API', () => {
       }),
     );
 
-    // The SaaS's app reads it with its API key, never with the admin token.
+    // The SaaS's app reads it with its API key, never with the admin credential.
     await http().get(`/v1/checkout-links/${token}`).expect(401);
     const read = await http().get(`/v1/checkout-links/${token}`).set(runtime()).expect(200);
     expect(read.body).toEqual({

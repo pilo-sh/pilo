@@ -2,7 +2,6 @@ import 'reflect-metadata';
 import { IssueSetupToken } from '@pilo/admins';
 import { loadApiConfig } from '@pilo/config';
 import { recordInstanceMode, verifyInstanceIdentity } from '@pilo/database';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 import { announceFirstRun } from './first-run.js';
 import { announceInstanceMode } from './instance-mode.js';
@@ -17,7 +16,7 @@ async function bootstrap(): Promise<void> {
   // The API knows for sure who runs the instance (it holds the operator key or does not): it
   // records it before serving anything, and the worker runs in that mode or not at all (#401).
   announceInstanceMode(await recordInstanceMode(config.database, config.instanceMode), config);
-  const app = await createApp(config, loadAdminTrustPolicy());
+  const app = await createApp(config);
   await announceFirstRun(app.get(IssueSetupToken), config);
   await app.listen(config.port);
 }

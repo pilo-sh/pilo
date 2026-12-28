@@ -224,8 +224,8 @@ OTEL_SERVICE_NAME
 OTEL_EXPORTER_OTLP_ENDPOINT
 ```
 
-- `INSTANCE_ID`: the instance's identifier, chosen by the operator, globally unique and never reused. The audience of the instance's admin tokens (ADR-013). The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never changes which tokens an instance accepts. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined. Optional: without it, the instance accepts no admin token.
-- `ADMIN_SECRET` (transitional, optional): still accepted on the admin API with every admin scope until its removal (ADR-015 § 5).
+- `INSTANCE_ID`: the instance's identifier, chosen by the operator, globally unique and never reused. The migration job records it on its first run; afterwards the migration job, the API and the worker refuse to start if it differs, so a configuration error never points an instance at another database. Restoring a backup keeps the instance's identifier; cloning an instance under another identifier is a separate procedure, not yet defined.
+- `ADMIN_SECRET` (optional, secret): accepted on the admin API as a bearer credential with every admin scope. Unset, the admin API takes console sessions and admin API keys only.
 - `OPERATOR_API_KEY` (optional, secret, at least 32 characters, different from `ADMIN_SECRET`): the key of the operator API, for an operator serving several applications from the instance (→ Operator API). Unset, as on a self-hosted instance, that API does not exist. Set, the instance is **operated** (→ Operated instance); it is set together with `CONSOLE_PLATFORM_URL`, and the API refuses to start with one of the two alone.
 - `INSTANCE_MODE` (optional, `self-hosted` or `operated`): who runs the instance, for a process that does not hold the operator key. **The worker of an operated instance must be given `INSTANCE_MODE=operated`** (or the API's environment, where the presence of `OPERATOR_API_KEY` says the same; the worker never uses the key): the mode decides what the worker may connect to (`docs/SECURITY.md` → Outbound connections). The API needs no `INSTANCE_MODE`, its operator key says it; a mode that contradicts the key (`self-hosted` with a key, or, for the API, `operated` without one) refuses to start. The migration job needs none and reads none. A self-hosted instance sets it nowhere.
   - **The worker never takes its own word for it (#401).** The API, which knows the mode for sure, records it in the database each time it starts, before it serves anything. The worker reads it before it consumes anything and refuses to start when its configuration says otherwise, with the variable to set: `This instance is operated, and the worker is not configured for it: set INSTANCE_MODE=operated on the worker`, or, the other way round, a worker given `INSTANCE_MODE=operated` on an instance whose API has no operator key. A worker that forgot the variable therefore stops; it never runs an operated instance with the self-hosted policy.
@@ -247,7 +247,7 @@ Operated instance (ADR-022 § 8, #387): an instance configured with `OPERATOR_AP
 - **no instance setting:** `PUT /v1/admin/webhooks/settings` (private addresses for webhooks) does not exist. A value stored before the instance became operated no longer applies: private addresses are always refused there (`docs/SECURITY.md` → Outbound connections).
 
 Each of these routes answers `404 NOT_ON_OPERATED_INSTANCE`, whatever is presented. Everything else of the admin API acts on one application and is unchanged. Turning a self-hosted instance into an operated one leaves its admins with a password in the database, unable to sign in: give them access again through the operator API (`PUT /v1/operator/applications/{applicationId}/principals/{externalId}`).
-- The admin trust policy is not configuration: it ships with the release (`apps/api/admin-trust-policy.json`, covered by the digest), and the acceptance checks the image carries it.
+- No issuer is trusted for admin tokens: the admin API accepts no JWT, whoever signed it (#562), and the acceptance checks it.
 
 No provider-specific variable (`DIGITALOCEAN_*`, `GCP_*`, `AWS_*`…) appears in application code.
 
@@ -270,7 +270,7 @@ An operator serving several applications from one instance (Pilo's cloud, ADR-02
 
 - **Credential:** `Authorization: Bearer <OPERATOR_API_KEY>`, compared in constant time. The key is a secret of the environment (→ Environment contract), held by the operator's backend only.
 - **Without `OPERATOR_API_KEY` the routes do not exist:** they answer `404 NOT_FOUND` like an unknown path, whatever is presented. A self-hosted instance exposes no operator surface.
-- **Its own audience** (ADR-013): a console session, an admin token, the admin secret or a runtime API key never opens it (`401 UNAUTHENTICATED`), and the operator key opens nothing of the admin or runtime APIs. It answers on every host the API serves, not on `CONSOLE_HOST` only.
+- **Its own audience** (ADR-013): a console session, an admin API key, the admin secret or a runtime API key never opens it (`401 UNAUTHENTICATED`), and the operator key opens nothing of the admin or runtime APIs. It answers on every host the API serves, not on `CONSOLE_HOST` only.
 
 | Route | Body | Success | Errors |
 |---|---|---|---|

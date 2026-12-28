@@ -7,7 +7,6 @@ import { DEFAULT_APPLICATION_ID, runMigrations } from '@pilo/database';
 import { installJobsSchema } from '@pilo/jobs';
 import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 
 // Groups of applications in the operator API (ADR-022 § 9), end to end, on a database of its own
@@ -191,9 +190,8 @@ beforeAll(async () => {
   };
   app = await createApp(
     loadApiConfig({ ...env, OPERATOR_API_KEY: OPERATOR_KEY, CONSOLE_PLATFORM_URL: PLATFORM_URL }),
-    loadAdminTrustPolicy(),
   );
-  withoutKey = await createApp(loadApiConfig(env), loadAdminTrustPolicy());
+  withoutKey = await createApp(loadApiConfig(env));
   await Promise.all([app.init(), withoutKey.init()]);
 });
 

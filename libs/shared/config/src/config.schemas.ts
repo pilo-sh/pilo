@@ -19,8 +19,7 @@ import {
 
 const booleanFromString = z.enum(['true', 'false']).transform((value) => value === 'true');
 
-// Recorded by the first migration job, then immutable (ADR-013 § 3). Optional while the instance
-// is still administered with ADMIN_SECRET: without it, no admin token is accepted.
+// Recorded by the first migration job, then immutable: it binds the database to the instance.
 export const instanceEnvSchema = z.object({
   INSTANCE_ID: z.string().regex(INSTANCE_ID_PATTERN).optional(),
 });
@@ -90,8 +89,8 @@ export const workerEnvSchema = processEnvSchema
 
 export const apiEnvSchema = processEnvSchema.extend({
   PORT: portSchema.default(DEFAULT_PORT),
-  // Transitional instance admin secret (ADR-013 § 13): accepted with every admin scope until the
-  // delegation issuer exists, then removed. Without it, only admin tokens are accepted.
+  // Instance admin secret (ADR-013 § 13): accepted on the admin API with every admin scope.
+  // Without it, the admin API takes console sessions and admin API keys only.
   ADMIN_SECRET: z.string().min(ADMIN_SECRET_MIN_LENGTH).optional(),
   // The operator API's key (ADR-022 § 5), for an operator serving several applications from the
   // instance. Set, the instance is operated (ADR-022 § 8); unset, the operator API does not exist.

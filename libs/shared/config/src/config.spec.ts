@@ -100,7 +100,7 @@ describe('loadApiConfig', () => {
     expect(loadWithShortSecret).not.toThrow(/short-secret/);
   });
 
-  it('accepts no admin secret: admin tokens only (ADR-013)', () => {
+  it('accepts no admin secret: console sessions and admin keys only', () => {
     const { ADMIN_SECRET: _admin, ...env } = validEnv;
     expect(loadApiConfig(env).adminSecret).toBeUndefined();
   });

@@ -22,7 +22,7 @@ export function isRuntimeScope(scope: string): boolean {
   return (RUNTIME_SCOPES as readonly string[]).includes(scope) || DATA_SCOPE_PATTERN.test(scope);
 }
 
-// The delegation scope an admin token needs to give `scope` to a new API key (ADR-013 § 4).
+// The delegation scope an admin credential needs to give `scope` to a new API key (ADR-013 § 4).
 export function runtimeGrantScope(scope: string): string {
   return `${RUNTIME_GRANT_SCOPE_PREFIX}${scope}`;
 }

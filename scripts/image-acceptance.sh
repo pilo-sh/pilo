@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Acceptance of a `platform` image (docs/DEPLOY.md → Acceptance): the contract Control relies
+# Acceptance of a `platform` image (docs/DEPLOY.md → Acceptance): the contract an operator relies
 # on, checked without knowing what the application does.
 # Usage: scripts/image-acceptance.sh <platform image>
 set -euo pipefail
@@ -16,8 +16,7 @@ SESSION_COOKIE="__Host-platform-console"
 # A setup token set in the configuration (#318): accepted next to the logged one, never logged.
 CONFIGURED_SETUP_TOKEN="acceptance-configured-setup-token-0123456789"
 INSTANCE_ID="ins_acceptance"
-POLICY="$(dirname "$0")/../apps/api/admin-trust-policy.json"
-# Runtime hardening Control applies (ADR-011 § 13, #97): read-only root filesystem, no Linux
+# Runtime hardening an operator applies (ADR-011 § 13, #97): read-only root filesystem, no Linux
 # capability, no privilege escalation, CPU, memory and PID limits. Every process runs under it.
 HARDENING=(--read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=256 --memory=512m --cpus=1)
 
@@ -113,9 +112,12 @@ status="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Cookie: $SESSION_CO
   "http://127.0.0.1:$PORT/v1/admin/early-access/profiles")"
 [ "$status" = 201 ] || fail "a change with the CSRF token answered $status"
 
-echo "3c. the image trusts the release's admin trust policy only (ADR-013)"
-docker exec "$RUN-api" cat apps/api/admin-trust-policy.json | diff -q - "$POLICY" > /dev/null \
-  || fail "admin trust policy differs from the release's"
+echo "3c. the image accepts no admin token: a JWT bearer on the admin API answers 401 (#562)"
+b64url() { printf '%s' "$1" | base64 | tr '+/' '-_' | tr -d '=\n'; }
+jwt="$(b64url '{"alg":"ES256","typ":"at+jwt"}').$(b64url '{"sub":"usr_1"}').$(b64url signature)"
+status="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $jwt" \
+  "http://127.0.0.1:$PORT/v1/admin/api-keys")"
+[ "$status" = 401 ] || fail "a JWT bearer on the admin API answered $status"
 
 echo "3d. the api serves the admin console, and nothing else under the API's paths"
 root="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:$PORT/")"

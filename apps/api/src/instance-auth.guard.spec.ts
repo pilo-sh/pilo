@@ -19,7 +19,6 @@ import {
   ROUTE_SCOPE_METADATA,
 } from '@pilo/http';
 import { describe, expect, it, vi } from 'vitest';
-import type { AdminTokenVerifier } from './admin-token-verifier.js';
 import { InstanceAuthGuard } from './instance-auth.guard.js';
 
 const ADMIN_SECRET = 'guard-test-admin-secret-0123456789abcdef';
@@ -135,38 +134,6 @@ function guard(
       creatorRole: adminKeys.role,
     };
   });
-  const adminTokens = {
-    verify: vi.fn(async (token: string) =>
-      token === 'admin-token'
-        ? {
-            shape: 'delegated',
-            issuer: 'https://issuer.test',
-            subject: 'usr_1',
-            clientId: 'console-bff',
-            actor: 'console-bff',
-            audience: 'urn:test:ins_1',
-            tokenId: 'tok_1',
-            scopes: ['admin.billing.read'],
-          }
-        : token === 'delegating-token'
-          ? {
-              shape: 'delegated',
-              issuer: 'https://issuer.test',
-              subject: 'usr_1',
-              clientId: 'console-bff',
-              actor: 'console-bff',
-              audience: 'urn:test:ins_1',
-              tokenId: 'tok_2',
-              scopes: [
-                'admin.api-keys.manage',
-                'admin.api-keys.grant.users.act',
-                'admin.api-keys.grant.data.notes.read',
-                'data.notes.write',
-              ],
-            }
-          : undefined,
-    ),
-  };
   const sessions = { execute: vi.fn(async (token: string) => SESSIONS[token] ?? null) };
   // Each admin administers the default application with their role; the owner also administers
   // another application, read only there (#326).
@@ -192,14 +159,12 @@ function guard(
   return {
     apiKeys,
     adminKeys,
-    adminTokens,
     audit,
     sessions,
     guard: new InstanceAuthGuard(
       new Reflector(),
       apiKeys as unknown as AuthenticateApiKey,
       adminKeys as unknown as AuthenticateAdminKey,
-      adminTokens as unknown as AdminTokenVerifier,
       sessions as unknown as AuthenticateAdminSession,
       ownApplications as unknown as ListOwnApplications,
       audit as unknown as AuditLog,
@@ -220,17 +185,6 @@ const admin = (scope?: string) => ({
   [ROUTE_AUDIENCE_METADATA]: 'admin',
   ...(scope ? { [ROUTE_SCOPE_METADATA]: scope } : {}),
 });
-// A token the console's backend acts with, holding these scopes.
-const consoleToken = (scopes: string[]) => ({
-  shape: 'delegated',
-  issuer: 'https://issuer.test',
-  subject: 'usr_1',
-  clientId: 'console-bff',
-  actor: 'console-bff',
-  audience: 'urn:test:ins_1',
-  tokenId: 'tok_3',
-  scopes,
-});
 const runtime = (scope?: string) => ({
   [ROUTE_AUDIENCE_METADATA]: 'runtime',
   ...(scope ? { [ROUTE_SCOPE_METADATA]: scope } : {}),
@@ -238,8 +192,8 @@ const runtime = (scope?: string) => ({
 
 describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
   it('refuses a route that declares no audience, whatever the credential', async () => {
-    const { guard: instance, apiKeys, adminTokens } = guard();
-    for (const credential of [undefined, 'sk_valid', 'admin-token', ADMIN_SECRET]) {
+    const { guard: instance, apiKeys } = guard();
+    for (const credential of [undefined, 'sk_valid', ADMIN_SECRET]) {
       // oxlint-disable-next-line no-await-in-loop
       await expect(instance.canActivate(contextFor({}, credential))).rejects.toMatchObject({
         status: 403,
@@ -247,17 +201,13 @@ describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
       });
     }
     expect(apiKeys.execute).not.toHaveBeenCalled();
-    expect(adminTokens.verify).not.toHaveBeenCalled();
   });
 
   it('refuses an admin route without a declared scope, even to the admin secret', async () => {
     const { guard: instance } = guard();
-    for (const credential of ['admin-token', ADMIN_SECRET]) {
-      // oxlint-disable-next-line no-await-in-loop
-      await expect(instance.canActivate(contextFor(admin(), credential))).rejects.toMatchObject({
-        status: 403,
-      });
-    }
+    await expect(instance.canActivate(contextFor(admin(), ADMIN_SECRET))).rejects.toMatchObject({
+      status: 403,
+    });
   });
 
   it('keeps the audiences apart', async () => {
@@ -265,14 +215,9 @@ describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
     await expect(
       instance.canActivate(contextFor(admin('admin.billing.read'), 'sk_valid')),
     ).rejects.toMatchObject({ status: 401 });
-    for (const credential of ['admin-token', ADMIN_SECRET]) {
-      // oxlint-disable-next-line no-await-in-loop
-      await expect(
-        instance.canActivate(contextFor(runtime('usage.write'), credential)),
-      ).rejects.toMatchObject({
-        status: 401,
-      });
-    }
+    await expect(
+      instance.canActivate(contextFor(runtime('usage.write'), ADMIN_SECRET)),
+    ).rejects.toMatchObject({ status: 401 });
     await expect(
       instance.canActivate(contextFor(runtime('usage.write'), 'sk_valid')),
     ).resolves.toBe(true);
@@ -288,74 +233,30 @@ describe('InstanceAuthGuard (ADR-013 §§ 1, 7)', () => {
     });
   });
 
-  it('authorizes an admin token on its scope only, and audits a refusal once', async () => {
+  // No issuer is trusted for admin tokens (#562): a bearer that is neither an admin API key nor
+  // the admin secret is unknown, whatever it looks like.
+  it('refuses any other bearer on an admin route, without auditing an access denial', async () => {
     const { guard: instance, audit } = guard();
-    await expect(
-      instance.canActivate(contextFor(admin('admin.billing.read'), 'admin-token')),
-    ).resolves.toBe(true);
-    await expect(
-      instance.canActivate(contextFor(admin('admin.billing.configure'), 'admin-token')),
-    ).rejects.toMatchObject({ status: 403, code: 'INSUFFICIENT_SCOPE' });
-    expect(audit.record).toHaveBeenCalledTimes(1);
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({
-        event: 'admin.access_denied',
-        result: 'failure',
-        status: 403,
-        requiredScope: 'admin.billing.configure',
-        actor: expect.objectContaining({
-          credential: 'admin_token',
-          subject: 'usr_1',
-          tokenId: 'tok_1',
-        }),
-      }),
-    );
-  });
-
-  it('requires every scope of a route that acts in a second area, and audits the missing one', async () => {
-    const { guard: instance, audit, adminTokens } = guard();
-    const importing = {
-      ...admin('admin.billing.configure'),
-      [ROUTE_ADDITIONAL_SCOPES_METADATA]: ['admin.catalog.write'],
-    };
-    // Billing alone: refused, and the scope it lacks is the one recorded.
-    adminTokens.verify.mockResolvedValueOnce(consoleToken(['admin.billing.configure']));
-    await expect(instance.canActivate(contextFor(importing, 'billing-only'))).rejects.toMatchObject(
-      { status: 403, code: 'INSUFFICIENT_SCOPE' },
-    );
-    expect(audit.record).toHaveBeenLastCalledWith(
-      expect.objectContaining({ requiredScope: 'admin.catalog.write' }),
-    );
-    // The catalog alone: refused on the route's own scope.
-    adminTokens.verify.mockResolvedValueOnce(consoleToken(['admin.catalog.write']));
-    await expect(instance.canActivate(contextFor(importing, 'catalog-only'))).rejects.toMatchObject(
-      { status: 403, code: 'INSUFFICIENT_SCOPE' },
-    );
-    expect(audit.record).toHaveBeenLastCalledWith(
-      expect.objectContaining({ requiredScope: 'admin.billing.configure' }),
-    );
-    // Reading both is not writing both.
-    adminTokens.verify.mockResolvedValueOnce(
-      consoleToken(['admin.billing.configure', 'admin.catalog.read']),
-    );
-    await expect(instance.canActivate(contextFor(importing, 'half'))).rejects.toMatchObject({
-      status: 403,
-    });
-    adminTokens.verify.mockResolvedValueOnce(
-      consoleToken(['admin.catalog.write', 'admin.billing.configure']),
-    );
-    await expect(instance.canActivate(contextFor(importing, 'both'))).resolves.toBe(true);
-    expect(audit.record).toHaveBeenCalledTimes(3);
-    // The transitional admin secret holds every admin scope.
-    await expect(instance.canActivate(contextFor(importing, ADMIN_SECRET))).resolves.toBe(true);
+    // A JWT's shape, assembled here: header, claims, signature.
+    const jwt = [{ alg: 'ES256' }, {}, 'sig']
+      .map((part) => Buffer.from(JSON.stringify(part)).toString('base64url'))
+      .join('.');
+    for (const credential of ['admin-token', jwt]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await expect(
+        instance.canActivate(contextFor(admin('admin.billing.read'), credential)),
+      ).rejects.toMatchObject({ status: 401, code: 'UNAUTHENTICATED' });
+    }
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('answers a refusal even when the audit cannot record it', async () => {
     const { guard: instance, audit } = guard();
     audit.record.mockRejectedValue(new Error('database down'));
-    await expect(
-      instance.canActivate(contextFor(admin('admin.billing.configure'), 'admin-token')),
-    ).rejects.toMatchObject({ status: 403 });
+    await expect(instance.canActivate(contextFor(admin(), ADMIN_SECRET))).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(audit.record).toHaveBeenCalledTimes(1);
   });
 
   it('accepts no admin secret when none is configured', async () => {
@@ -409,15 +310,6 @@ describe('InstanceAuthGuard: application data authority (ADR-014 § 5)', () => {
 
   it('tells key creation what the admin credential may delegate', async () => {
     const { guard: instance } = guard();
-    const delegated: Record<string, unknown> = {};
-    await instance.canActivate(
-      contextFor(admin('admin.api-keys.manage'), 'delegating-token', {}, delegated),
-    );
-    // Data scopes by their delegation scope only: a runtime scope in the token delegates nothing.
-    expect(delegated['grantableRuntimeScopes']).toEqual({
-      scopes: ['users.act', 'data.notes.read'],
-      everyDataScope: false,
-    });
     const secret: Record<string, unknown> = {};
     await instance.canActivate(
       contextFor(admin('admin.api-keys.manage'), ADMIN_SECRET, {}, secret),
@@ -712,7 +604,7 @@ describe('InstanceAuthGuard with console sessions (ADR-015 § 4)', () => {
 
 describe('InstanceAuthGuard: the operator API (ADR-022 § 5)', () => {
   it('does not exist on an instance without an operator key, whatever is presented', async () => {
-    const { guard: instance, apiKeys, adminTokens, sessions } = guard();
+    const { guard: instance, apiKeys, sessions } = guard();
     for (const credential of [undefined, OPERATOR_KEY, ADMIN_SECRET, 'admin-token', 'sk_valid']) {
       // oxlint-disable-next-line no-await-in-loop
       await expect(instance.canActivate(contextFor(operator, credential))).rejects.toMatchObject({
@@ -724,7 +616,6 @@ describe('InstanceAuthGuard: the operator API (ADR-022 § 5)', () => {
       instance.canActivate(contextFor(operator, undefined, {}, {}, withSession('session-owner'))),
     ).rejects.toMatchObject({ status: 404 });
     expect(apiKeys.execute).not.toHaveBeenCalled();
-    expect(adminTokens.verify).not.toHaveBeenCalled();
     expect(sessions.execute).not.toHaveBeenCalled();
   });
 
@@ -732,7 +623,6 @@ describe('InstanceAuthGuard: the operator API (ADR-022 § 5)', () => {
     const {
       guard: instance,
       apiKeys,
-      adminTokens,
       sessions,
     } = guard(ADMIN_SECRET, 'admin.example.test', OPERATOR_KEY);
     const locals: Record<string, unknown> = {};
@@ -773,7 +663,6 @@ describe('InstanceAuthGuard: the operator API (ADR-022 § 5)', () => {
       ),
     ).rejects.toMatchObject({ status: 401 });
     expect(apiKeys.execute).not.toHaveBeenCalled();
-    expect(adminTokens.verify).not.toHaveBeenCalled();
     expect(sessions.execute).not.toHaveBeenCalled();
   });
 
@@ -817,12 +706,7 @@ describe('InstanceAuthGuard: instance-level routes (ADR-022 § 8)', () => {
   });
 
   it('do not exist on an operated instance, whatever is presented', async () => {
-    const {
-      guard: instance,
-      apiKeys,
-      adminTokens,
-      sessions,
-    } = guard(ADMIN_SECRET, undefined, OPERATOR_KEY);
+    const { guard: instance, apiKeys, sessions } = guard(ADMIN_SECRET, undefined, OPERATOR_KEY);
     for (const route of routes) {
       for (const credential of [undefined, OPERATOR_KEY, ADMIN_SECRET, 'admin-token', 'sk_valid']) {
         // oxlint-disable-next-line no-await-in-loop
@@ -838,7 +722,6 @@ describe('InstanceAuthGuard: instance-level routes (ADR-022 § 8)', () => {
     }
     // Refused before any credential is looked at.
     expect(apiKeys.execute).not.toHaveBeenCalled();
-    expect(adminTokens.verify).not.toHaveBeenCalled();
     expect(sessions.execute).not.toHaveBeenCalled();
   });
 
@@ -1011,7 +894,7 @@ describe('InstanceAuthGuard: admin API keys (ADR-024)', () => {
   });
 
   it('reads no bearer credential on a route a console session alone opens', async () => {
-    const { guard: instance, adminKeys, adminTokens } = guard();
+    const { guard: instance, adminKeys } = guard();
     const sessionOnly = {
       ...admin('admin.admin-keys.manage'),
       [ROUTE_SESSION_ONLY_METADATA]: true,
@@ -1023,7 +906,6 @@ describe('InstanceAuthGuard: admin API keys (ADR-024)', () => {
       ).rejects.toMatchObject({ status: 401 });
     }
     expect(adminKeys.execute).not.toHaveBeenCalled();
-    expect(adminTokens.verify).not.toHaveBeenCalled();
     // The console session of an admin opens it, with their role's scopes.
     const locals: Record<string, unknown> = {};
     await expect(

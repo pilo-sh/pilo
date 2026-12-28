@@ -25,7 +25,8 @@ export interface InvalidField {
 
 export type SchemaDirection = 'input' | 'output';
 
-// admin: delegated admin token (ADR-013) · runtime: API key · public: no credential.
+// admin: console session or admin credential (ADR-015 § 4, ADR-024) · runtime: API key · public:
+// no credential.
 // `admin-session`: any signed-in admin of the console, whatever their role (their session itself);
 // `admin-public`: the console's sign-in and first run, without a credential, on the console's host
 // only (ADR-015 § 4). `operator`: the operator API, opened by the operator key alone, on an instance

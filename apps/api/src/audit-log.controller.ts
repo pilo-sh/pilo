@@ -38,7 +38,7 @@ export class AuditLogController {
   @ApiOperation({
     summary: "Read the application's security audit log, newest first",
     description:
-      'Every admin operation on the application (success or failure, refusals for a missing scope included), with who acted: an admin in the console (`admin_session`), an admin API key and the admin who created it (`admin_key`), or the transitional admin token and admin secret. Paginated (`limit`, `cursor`); filtered by `actor`, `event`, `action` and a [`from`, `to`) range. Events recorded before this route existed name no application and are not listed.',
+      'Every admin operation on the application (success or failure, refusals for a missing scope included), with who acted: an admin in the console (`admin_session`), an admin API key and the admin who created it (`admin_key`), or the admin secret. Paginated (`limit`, `cursor`); filtered by `actor`, `event`, `action` and a [`from`, `to`) range. Events recorded before this route existed name no application and are not listed.',
   })
   @ApiQueryParams(auditLogQuerySchema)
   @ApiResponse({ status: 200, schema: AUDIT_LOG_RESPONSE_OPENAPI })

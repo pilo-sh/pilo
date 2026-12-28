@@ -9,7 +9,6 @@ import { DEFAULT_APPLICATION_ID, runMigrations } from '@pilo/database';
 import { installJobsSchema } from '@pilo/jobs';
 import { closePool, testDatabaseUrl } from '@pilo/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadAdminTrustPolicy } from './admin-trust-policy.js';
 import { createApp } from './app.js';
 
 // Admin API keys (ADR-024, #449), end to end, on a database of its own whose owner is, as in
@@ -170,9 +169,8 @@ beforeAll(async () => {
   };
   app = await createApp(
     loadApiConfig({ ...env, OPERATOR_API_KEY: OPERATOR_KEY, CONSOLE_PLATFORM_URL: PLATFORM_URL }),
-    loadAdminTrustPolicy(),
   );
-  selfHosted = await createApp(loadApiConfig(env), loadAdminTrustPolicy());
+  selfHosted = await createApp(loadApiConfig(env));
   await Promise.all([app.init(), selfHosted.init()]);
 });
 

@@ -15,8 +15,7 @@ export const SETUP_TOKEN_MAX_LENGTH = 256;
 export const ENCRYPTION_KEY_LENGTH = 32;
 export const DEFAULT_JOBS_POOL_MAX = 2;
 
-// The instance's identifier, chosen by the operator: the audience of its admin tokens
-// (`urn:pilo:platform:instance:<id>`, ADR-013), so restricted to URN-safe characters.
+// The instance's identifier, chosen by the operator, restricted to URN-safe characters.
 export const INSTANCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
 // A host name alone (RFC 1123 labels): no scheme, port, path or trailing dot.

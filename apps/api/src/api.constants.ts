@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import type { AuditActor } from '@pilo/audit';
 import type { RouteAudience } from '@pilo/http';
 
@@ -142,39 +141,6 @@ export const OPENAPI_GENERATION_ENV = {
   LOG_LEVEL: 'fatal',
 } as const;
 
-// Admin API as an OAuth resource server (ADR-013 §§ 2–5).
-
-// Nest injection token of the AdminTrustPolicy.
-export const ADMIN_TRUST_POLICY = Symbol('ADMIN_TRUST_POLICY');
-
-// The trust policy is part of the release (the image digest covers it), never of the deployment:
-// no environment variable can replace it. Resolved from both src/ and dist/.
-export const ADMIN_TRUST_POLICY_FILE = fileURLToPath(
-  new URL('../admin-trust-policy.json', import.meta.url),
-);
-
-// Token profile (§ 5): ceilings a trust policy cannot loosen.
-export const ADMIN_TOKEN_TYPE = 'at+jwt';
-export const ADMIN_TOKEN_ALGORITHMS = ['ES256', 'EdDSA'] as const;
-export const ADMIN_TOKEN_MAX_LIFETIME_SECONDS = 600;
-export const ADMIN_TOKEN_CLOCK_SKEW_SECONDS = 60;
-export const ADMIN_TOKEN_REQUIRED_CLAIMS = ['iss', 'aud', 'exp', 'iat', 'sub', 'client_id', 'jti'];
-export const ADMIN_TOKEN_MAX_CLAIM_LENGTH = 256;
-export const ADMIN_TOKEN_MAX_SCOPE_LENGTH = 4096;
-
-// delegated: a service acting for a person (sub, client_id, act.sub) · machine: a service acting
-// for no one (sub = client_id, no act).
-export const ADMIN_PRINCIPAL_SHAPES = ['delegated', 'machine'] as const;
-
-// The issuer's keys (§ 3): refreshed periodically and on an unknown kid, at most once per
-// cooldown; the last keys obtained are kept while the issuer is unreachable, but never beyond the
-// maximum stale age, after which every admin token is refused (fail closed).
-export const JWKS_MAX_AGE_MS = 10 * 60_000;
-export const JWKS_MAX_STALE_MS = 60 * 60_000;
-export const JWKS_REFETCH_COOLDOWN_MS = 30_000;
-export const JWKS_FETCH_TIMEOUT_MS = 5000;
-export const JWKS_MAX_BYTES = 64 * 1024;
-
 // Authentication failures beyond this many per window are recorded once per window in the security
 // audit log (ADR-013 § 10), using the rate limiter's counters. Two kinds, counted apart: the calling
 // service (no valid credential: UNAUTHENTICATED), per caller address; the person (wrong password or
@@ -207,10 +173,6 @@ export const AUTHENTICATION_FAILURE_CODES: Record<string, 'caller' | 'person'> =
 // What an authenticator application shows for an account when the application has no name of
 // its own to give (#432): no email sender name, and no application in scope.
 export const FALLBACK_APPLICATION_DISPLAY_NAME = 'Account';
-
-// Where the instance guard leaves the admin principal of an admin request (Express response
-// locals), for the audit (#76). Never the token.
-export const ADMIN_PRINCIPAL_LOCAL = 'adminPrincipal';
 
 // The API reference, grouped by audience (#92): each group is one contract with its own credential,
 // each tag described with its scopes. Every operation's tag belongs to its audience's group
