@@ -19,6 +19,11 @@ on:
       - '**/*.md'
   workflow_dispatch:
 
+# Read-only token by default; a job that needs more says so. Pull requests from forks never get a
+# secret: nothing here uses pull_request_target.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
