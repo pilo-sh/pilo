@@ -12,7 +12,7 @@ export const MAX_REFERRAL_CODE_ATTEMPTS = 5;
 
 const ONE_HOUR_IN_SECONDS = 3600;
 
-// Public endpoints (docs/platform-needs.md): limited per visitor IP and per address.
+// Public endpoints: limited per visitor IP and per address.
 // Initial values, to be tuned with real traffic.
 export const EARLY_ACCESS_RATE_LIMITS = {
   requestPerIp: { name: 'early-access.request.ip', limit: 10, windowSeconds: ONE_HOUR_IN_SECONDS },

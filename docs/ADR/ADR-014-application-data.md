@@ -15,7 +15,7 @@ Both are editable by any member holding `project.edit` (`PATCH /v1/projects/{pro
 
 Pilo is the first case. Pilo runs on its own instance (`ins_pilo`): its users, organizations and projects live there, and each project represents one deployed Platform instance. The binding `projectId → instanceId`, with its provisioning state, is Pilo business data. It decides which instance a person may administer (`docs/STS_CONTRACT.md`), so it must be:
 
-- stored in `ins_pilo`, not in Control, the STS, a hidden database of api.pilo.sh, the frontend, `externalReference` or `metadata`;
+- stored in `ins_pilo`, not in Control, the STS, a hidden database of api.pilo.io, the frontend, `externalReference` or `metadata`;
 - written only by Pilo's provisioning service, never by a project member;
 - unique on both sides, and findable by `instanceId`, since the STS starts from the target instance.
 
@@ -162,7 +162,7 @@ Defined by Pilo in `ins_pilo`:
 }
 ```
 
-- **Provisioning** (api.pilo.sh, a runtime key with `data.project-instances.write` and `.read`):
+- **Provisioning** (api.pilo.io, a runtime key with `data.project-instances.write` and `.read`):
   1. it creates the record for the project with `state: PROVISIONING`, holding the `operationId` it gives Control;
   2. once Control returns the instance, it writes `instanceId` and `state: READY`.
 
@@ -180,7 +180,7 @@ Defined by Pilo in `ins_pilo`:
 - **Protecting `metadata` or `externalReference`**: they are the members' application fields by design; one authority-bearing key in them would make every write path a security decision.
 - **One table per collection created at runtime**: runtime DDL, outside the migration job, against `docs/DEPLOY.md`.
 - **A generic `data.read` / `data.write` scope**: a key writing one collection could rewrite an authority-bearing one.
-- **Storing the binding outside `ins_pilo`** (Control, the STS, api.pilo.sh): a second source of truth for Pilo's business data.
+- **Storing the binding outside `ins_pilo`** (Control, the STS, api.pilo.io): a second source of truth for Pilo's business data.
 
 ## Decided for version 1
 
@@ -196,4 +196,4 @@ Defined by Pilo in `ins_pilo`:
 
 - New tables and migrations, an admin area (`admin.data.*`), runtime routes with per-collection scopes, the guard resolving scope templates, and key creation validating data scopes against the instance's collections. The route declarations test accepts declared templates.
 - The STS contract gains the lookup of § 6, the per-collection scopes of § 5 and the refusal rules of the example. They are announced there with this acceptance and become usable with the implementation (D12).
-- Pilo's binding, its provisioning state and their retries live in `ins_pilo`, written by its provisioning service; the STS and api.pilo.sh read them there.
+- Pilo's binding, its provisioning state and their retries live in `ins_pilo`, written by its provisioning service; the STS and api.pilo.io read them there.

@@ -8,13 +8,13 @@
 
 Mécanismes de Pilo (le code) : compteurs, sources d'usage, événements idempotents, dimensions, règles de tarif versionnées, allocations, réservations, règlement, ledger, politiques de réservation et de dépassement, agrégats.
 
-Politiques d'une instance (la configuration, par l'API admin) : quels compteurs, quels taux, quelle unité, dette autorisée ou non ; côté catalogue, quels produits, quelles allocations, quelle cadence. Le profil Pilo (§ 16) n'est qu'une configuration parmi d'autres.
+Politiques d'une instance (la configuration, par l'API admin) : quels compteurs, quels taux, quelle unité, dette autorisée ou non ; côté catalogue, quels produits, quelles allocations, quelle cadence. Le profil Acme (§ 16) n'est qu'une configuration parmi d'autres.
 
 L'usage est **facultatif** : un SaaS sans usage mesuré n'a ni compteur, ni solde, ni ledger (ADR-008).
 
 Pilo ne mesure rien : une source d'usage autorisée mesure la consommation et la remonte par l'API runtime. Pilo ne connaît ni « build », ni « LLM », ni aucun concept du produit, et n'appelle jamais les systèmes du client.
 
-Besoins couverts pour Pilo (`docs/platform-needs.md` → Credits, Workspaces) : consommation convertie en crédits et débitée, refus des nouvelles actions sans crédits (`INSUFFICIENT_CREDITS`), affichage consommé / total / renouvellement. Les plans et leurs crédits mensuels sont des produits du catalogue.
+Besoins couverts pour une application type : consommation convertie en crédits et débitée, refus des nouvelles actions sans crédits (`INSUFFICIENT_CREDITS`), affichage consommé / total / renouvellement. Les plans et leurs crédits mensuels sont des produits du catalogue.
 
 Hors périmètre : paiement, tarification de l'usage en argent et facturation du dépassement (billing), application de quotas (§ 15).
 
@@ -347,15 +347,15 @@ Les tables par organisation ont la RLS forcée, comme le reste.
 - `usage` : compteurs, sources, événements, règles de tarif, allocations, réservations, règlement, ledger, agrégats.
 - `usage` lit les allocations du catalogue par un port (`ALLOCATION_SOURCE`) branché dans `apps/api/src/bridges` sur le cas d'usage public `ListOrganizationAllocations` ; l'appartenance de la personne vient de `organizations` ; l'existence des clés API liées aux sources vient de `api-keys`.
 
-## 16. Profil Pilo
+## 16. Profil Acme
 
-Configuration de l'instance Pilo, pas du code (produits et allocations : `docs/CATALOG.md` → Profil Pilo) :
+Configuration de l'instance Acme, pas du code (produits et allocations : `docs/CATALOG.md` → Profil Acme) :
 
 ```text
 unitName        Acme Token
 meters          llm.calls, llm.input_tokens, llm.output_tokens, sandbox.seconds, wall.seconds,
                 image.generated (dimensions provider, model)
-rating rules    taux à définir par Pilo (coût réel + marge)
+rating rules    taux à définir par Acme (coût réel + marge)
 source          acme-core : la source d'usage qui fait foi
 allocations     crédits mensuels par produit, expirent en fin de période (sans report)
 reservation     ALLOW_DEBT, limite de dette configurable
@@ -371,11 +371,11 @@ Core ── événements d'usage (source acme-core, reservationId) ──▶ Pil
 BFF ou Core ── settle à la fin de l'opération ──▶ Pilo
 ```
 
-Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») restent du côté de Pilo : Pilo ne les connaît pas.
+Les budgets estimés par type d'opération (« un build ≈ 500 crédits ») restent du côté de Acme : Pilo ne les connaît pas.
 
 ## Décisions
 
-1. Découpage catalogue / usage et mécanismes / politiques (ADR-008), et le profil Pilo.
+1. Découpage catalogue / usage et mécanismes / politiques (ADR-008), et le profil Acme.
 2. Réservations obligatoires pour autoriser une opération (plus de vérification `balance > 0`).
 3. Consommation réelle toujours enregistrée ; les limites ne bloquent que les prochaines réservations.
 4. Différentiel d'allocation calculé sur ce qui a déjà été accordé pour la période.

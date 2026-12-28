@@ -15,7 +15,7 @@ this repository
   → the release's technical metadata (version, digest, processes, migration job)
   → the runtime contract below: commands, environment, health, migration rules
 
-the operator's deployment tooling (outside this repository; for Pilo's own instance, the infrastructure repository)
+the operator's deployment tooling (outside this repository)
   → chooses the release each instance runs
   → composes and deploys each instance: placement, network, PostgreSQL, secrets, DNS, TLS
   → runs the migration job, then the processes, by image digest
@@ -140,7 +140,7 @@ cosign verify-blob --offline --trusted-root <host trusted root> \
 
 The certificate also states a GitHub-hosted runner (Fulcio's runner environment extension), which the operator's policy should require. Verifying belongs to the operator's tooling, outside this repository; a release that cannot be verified should not be deployed.
 
-**Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. It was explicitly accepted for this repository as `pilo-sh/pilo` (formerly `pilo-platform`), in exchange for having no long-lived signing key. The repository is `pilo-sh/pilo` since 2026-12-06 (#300): the releases since then are recorded under that name, which the user accepted when releasing them.
+**Public transparency log (accepted).** Keyless signing records, permanently and publicly, the repository's name, the workflow, the tag, the commit and the digest in Sigstore's log; never code nor secrets. It was explicitly accepted for this repository, in exchange for having no long-lived signing key. The repository is `pilo-sh/pilo` since 2026-12-06 (#300): the releases since then are recorded under that name, which the user accepted when releasing them.
 
 **Pinned actions.** Every action of the workflows is pinned to a full commit SHA (an architecture test checks it): the release jobs hold `contents`, `packages` and `id-token` write permissions, and a moved tag must never change the code that builds, pushes and signs.
 
@@ -381,7 +381,7 @@ The baseline of backward compatibility is the first release actually deployed to
 
 ## Not owned by this repository
 
-Infrastructure tooling and provider implementations, placement, environments, DNS and TLS, backups and restores, database provider migrations, rollout and rollback decisions: the operator's own tooling (ADR-012, kept by ADR-015; for Pilo's own instance, the infrastructure repository).
+Infrastructure tooling and provider implementations, placement, environments, DNS and TLS, backups and restores, database provider migrations, rollout and rollback decisions: the operator's own tooling (ADR-012, kept by ADR-015).
 
 ## Local development
 
