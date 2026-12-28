@@ -1,5 +1,5 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -7,9 +7,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@shadcnstack/react/components/dialog';
-import { Input } from '@shadcnstack/react/components/input';
-import { PasswordInput } from '@shadcnstack/react/components/password-input';
+} from '@pilo/ui/components/dialog';
+import { Input } from '@pilo/ui/components/input';
+import { PasswordInput } from '@pilo/ui/components/password-input';
 import { CircleAlert, MailCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';

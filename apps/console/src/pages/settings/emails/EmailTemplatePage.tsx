@@ -1,6 +1,6 @@
-import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Alert, AlertTitle } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { CircleCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';

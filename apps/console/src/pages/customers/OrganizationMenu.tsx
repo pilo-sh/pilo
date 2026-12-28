@@ -1,4 +1,4 @@
-import { Input } from '@shadcnstack/react/components/input';
+import { Input } from '@pilo/ui/components/input';
 import { useQueryClient } from '@tanstack/react-query';
 import { Coins, Copy, ExternalLink, Mail, PenLine, Trash2 } from 'lucide-react';
 import { useState } from 'react';

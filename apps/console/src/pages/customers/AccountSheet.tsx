@@ -1,5 +1,5 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
 import {
   Sheet,
   SheetContent,
@@ -7,7 +7,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from '@shadcnstack/react/components/sheet';
+} from '@pilo/ui/components/sheet';
 import { Ban, Building2, ImageOff, LogOut, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';

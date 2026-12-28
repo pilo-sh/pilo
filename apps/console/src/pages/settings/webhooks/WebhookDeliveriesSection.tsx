@@ -1,6 +1,6 @@
-import { Alert, AlertDescription } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Alert, AlertDescription } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { CircleCheck, History, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';

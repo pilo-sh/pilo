@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Button } from '@pilo/ui/components/button';
+import { cn } from '@pilo/ui/lib/utils';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';

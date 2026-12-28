@@ -4,7 +4,7 @@ import {
   TagsInputItem,
   TagsInputItemDelete,
   TagsInputItemText,
-} from '@shadcnstack/react/components/tags-input';
+} from '@pilo/ui/components/tags-input';
 import { useI18n } from '@/i18n/i18n';
 import { PERMISSION_SEPARATOR_KEYS } from './roles.constants';
 import { commitPermission } from './roles.form';

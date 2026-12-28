@@ -1,6 +1,6 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Input } from '@shadcnstack/react/components/input';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
+import { Input } from '@pilo/ui/components/input';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { CircleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';

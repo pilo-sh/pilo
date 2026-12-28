@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Button } from '@pilo/ui/components/button';
+import { Skeleton } from '@pilo/ui/components/skeleton';
+import { cn } from '@pilo/ui/lib/utils';
 import { ArrowLeft, SearchX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';

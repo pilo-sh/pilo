@@ -1,5 +1,5 @@
 import { BrandMark } from '@/components/patterns/BrandMark';
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';

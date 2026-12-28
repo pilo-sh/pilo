@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { SearchField } from '@shadcnstack/react/components/search-field';
+import { Button } from '@pilo/ui/components/button';
+import { SearchField } from '@pilo/ui/components/search-field';
 import type { ReactNode } from 'react';
 import { useI18n } from '@/i18n/i18n';
 import { TOOLBAR_SEARCH_CLASS } from './patterns.constants';

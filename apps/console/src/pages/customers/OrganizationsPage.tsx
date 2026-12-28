@@ -1,9 +1,9 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
-import { SearchField } from '@shadcnstack/react/components/search-field';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Button } from '@pilo/ui/components/button';
+import { FilterTabs } from '@pilo/ui/components/filter-tabs';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
+import { SearchField } from '@pilo/ui/components/search-field';
+import { Skeleton } from '@pilo/ui/components/skeleton';
+import { cn } from '@pilo/ui/lib/utils';
 import { Building2, Download, SearchX } from 'lucide-react';
 import { Suspense, useMemo, useState } from 'react';
 import { NavLink, Outlet, useMatch } from 'react-router';

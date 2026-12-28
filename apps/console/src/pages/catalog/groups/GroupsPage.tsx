@@ -1,4 +1,4 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import { FolderTree, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';

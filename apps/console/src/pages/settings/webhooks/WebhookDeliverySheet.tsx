@@ -1,6 +1,6 @@
-import { Alert, AlertDescription } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
+import { Alert, AlertDescription } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { CopyButton } from '@pilo/ui/components/copy-button';
 import {
   Sheet,
   SheetContent,
@@ -8,8 +8,8 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from '@shadcnstack/react/components/sheet';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+} from '@pilo/ui/components/sheet';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { CircleCheck, Clock, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { DetailsList } from '@/components/patterns/DetailsList';

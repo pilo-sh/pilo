@@ -1,6 +1,6 @@
-import { Input } from '@shadcnstack/react/components/input';
-import { Switch } from '@shadcnstack/react/components/switch';
-import { Textarea } from '@shadcnstack/react/components/textarea';
+import { Input } from '@pilo/ui/components/input';
+import { Switch } from '@pilo/ui/components/switch';
+import { Textarea } from '@pilo/ui/components/textarea';
 import { useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { FormSheet } from '@/components/patterns/FormSheet';

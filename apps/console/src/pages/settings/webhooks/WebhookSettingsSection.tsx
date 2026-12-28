@@ -1,6 +1,6 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
-import { Switch } from '@shadcnstack/react/components/switch';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
+import { Skeleton } from '@pilo/ui/components/skeleton';
+import { Switch } from '@pilo/ui/components/switch';
 import { TriangleAlert } from 'lucide-react';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { Section } from '@/components/patterns/Page';

@@ -1,4 +1,4 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import {
   Sheet,
   SheetContent,
@@ -6,7 +6,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from '@shadcnstack/react/components/sheet';
+} from '@pilo/ui/components/sheet';
 import type { FormEvent, ReactNode } from 'react';
 import { useI18n } from '@/i18n/i18n';
 import { ErrorAlert } from './ErrorAlert';

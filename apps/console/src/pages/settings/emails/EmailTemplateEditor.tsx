@@ -4,10 +4,10 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@shadcnstack/react/components/card';
-import { Input } from '@shadcnstack/react/components/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shadcnstack/react/components/tabs';
-import { Textarea } from '@shadcnstack/react/components/textarea';
+} from '@pilo/ui/components/card';
+import { Input } from '@pilo/ui/components/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@pilo/ui/components/tabs';
+import { Textarea } from '@pilo/ui/components/textarea';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';

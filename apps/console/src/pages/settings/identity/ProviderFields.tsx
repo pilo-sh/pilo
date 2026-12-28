@@ -1,7 +1,7 @@
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
-import { Input } from '@shadcnstack/react/components/input';
-import { Switch } from '@shadcnstack/react/components/switch';
-import { Textarea } from '@shadcnstack/react/components/textarea';
+import { CopyButton } from '@pilo/ui/components/copy-button';
+import { Input } from '@pilo/ui/components/input';
+import { Switch } from '@pilo/ui/components/switch';
+import { Textarea } from '@pilo/ui/components/textarea';
 import { FormRow } from '@/components/patterns/FormRow';
 import { useI18n } from '@/i18n/i18n';
 import {

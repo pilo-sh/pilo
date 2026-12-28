@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Button } from '@pilo/ui/components/button';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { RefreshCw } from 'lucide-react';
 import { Page } from '@/components/patterns/Page';
 import { useI18n } from '@/i18n/i18n';

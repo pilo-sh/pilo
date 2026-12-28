@@ -1,4 +1,4 @@
-import { Checkbox } from '@shadcnstack/react/components/checkbox';
+import { Checkbox } from '@pilo/ui/components/checkbox';
 import { useMemo, useState } from 'react';
 import { FormSheet } from '@/components/patterns/FormSheet';
 import { useI18n } from '@/i18n/i18n';

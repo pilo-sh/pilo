@@ -1,4 +1,4 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import { BRAND_ICONS, INK_BRANDS } from '@/components/patterns/patterns.constants';
 import { useI18n } from '@/i18n/i18n';
 import { OAUTH_PROVIDER_NAMES } from './cloud.constants';

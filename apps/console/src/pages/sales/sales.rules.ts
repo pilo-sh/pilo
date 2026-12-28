@@ -1,4 +1,4 @@
-import type { DateRange } from '@shadcnstack/react/components/range-calendar';
+import type { DateRange } from '@pilo/ui/components/range-calendar';
 import type { SalesRange } from './sales.types';
 
 // A picked range as the API reads it: its first day, and the day after its last (`to` is

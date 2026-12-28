@@ -1,5 +1,5 @@
-import { Progress } from '@shadcnstack/react/components/progress';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Progress } from '@pilo/ui/components/progress';
+import { cn } from '@pilo/ui/lib/utils';
 import { Check, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';

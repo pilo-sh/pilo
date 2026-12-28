@@ -1,4 +1,4 @@
-import { SidebarTrigger } from '@shadcnstack/react/components/sidebar';
+import { SidebarTrigger } from '@pilo/ui/components/sidebar';
 import { useLocation } from 'react-router';
 import { navTrail } from '@/app/nav';
 import { useI18n } from '@/i18n/i18n';

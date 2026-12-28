@@ -1,4 +1,4 @@
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
+import { CopyButton } from '@pilo/ui/components/copy-button';
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { routePath } from '@/app/routes';

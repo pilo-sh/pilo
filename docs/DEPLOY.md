@@ -116,7 +116,7 @@ Publishing uses the workflow's own short-lived `GITHUB_TOKEN` (`packages: write`
 - no package manager at runtime: npm, corepack and yarn are removed (the image only runs `node`);
 - no development tool: better-auth's optional peers drizzle-kit and vitest (its CLI and test helpers, unused by Pilo) are removed from its manifest at install (`.pnpmfile.cjs`, #94), so no production install brings development tools; the image acceptance checks it.
 
-**Private dependency**: the console's design system (`@shadcnstack/react`, `@shadcnstack/themes`) is a private npm scope, pinned to exact versions in the lockfile. Its read-only token (`NPM_TOKEN`, a repository secret) reaches the build as a BuildKit secret, written for the install and removed in the same step: no image layer keeps it, and the image only carries the console's static output, never the package.
+**No private dependency**: every package installs from the public npm registry without a token. The console's design system is `@pilo/ui`, in this repository (`libs/shared/ui`).
 
 **Provenance and SBOM**: attached to the image by the build (`provenance: true`, `sbom: true`).
 

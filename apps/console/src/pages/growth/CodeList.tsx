@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { FormEvent } from 'react';

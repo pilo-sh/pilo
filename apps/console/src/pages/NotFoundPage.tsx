@@ -1,4 +1,4 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.constants';
 import { Page } from '@/components/patterns/Page';

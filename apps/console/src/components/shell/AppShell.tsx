@@ -1,5 +1,5 @@
-import { SidebarInset, SidebarProvider } from '@shadcnstack/react/components/sidebar';
-import { Spinner } from '@shadcnstack/react/components/spinner';
+import { SidebarInset, SidebarProvider } from '@pilo/ui/components/sidebar';
+import { Spinner } from '@pilo/ui/components/spinner';
 import { Suspense, type CSSProperties } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { mayNamePage } from '@/app/application';

@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { PasswordInput } from '@shadcnstack/react/components/password-input';
+import { Button } from '@pilo/ui/components/button';
+import { PasswordInput } from '@pilo/ui/components/password-input';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router';

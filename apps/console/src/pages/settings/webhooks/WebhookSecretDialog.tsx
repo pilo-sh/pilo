@@ -1,7 +1,7 @@
-import { Alert, AlertDescription } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { Checkbox } from '@shadcnstack/react/components/checkbox';
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
+import { Alert, AlertDescription } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { Checkbox } from '@pilo/ui/components/checkbox';
+import { CopyButton } from '@pilo/ui/components/copy-button';
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@shadcnstack/react/components/dialog';
+} from '@pilo/ui/components/dialog';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useI18n } from '@/i18n/i18n';

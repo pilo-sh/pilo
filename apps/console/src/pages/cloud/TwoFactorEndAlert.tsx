@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
 import { CircleAlert, Clock } from 'lucide-react';
 import { useI18n } from '@/i18n/i18n';
 import type { TwoFactorEnd } from './cloud.types';

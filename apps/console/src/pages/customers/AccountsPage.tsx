@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Button } from '@pilo/ui/components/button';
+import { FilterTabs } from '@pilo/ui/components/filter-tabs';
+import { cn } from '@pilo/ui/lib/utils';
 import { PanelRight, SearchX, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation } from 'react-router';

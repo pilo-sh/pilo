@@ -1,4 +1,4 @@
-import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
+import { Alert, AlertTitle } from '@pilo/ui/components/alert';
 import { CircleAlert } from 'lucide-react';
 import { useI18n } from '@/i18n/i18n';
 import { errorKey } from '@/lib/errors';

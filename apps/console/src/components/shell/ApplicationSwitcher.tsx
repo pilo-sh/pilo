@@ -7,7 +7,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@shadcnstack/react/components/dropdown-menu';
+} from '@pilo/ui/components/dropdown-menu';
 import { ChevronsUpDown, Plus } from 'lucide-react';
 import { loadConsole } from '@/app/routes';
 import { ROUTES } from '@/app/routes.constants';

@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { routePath } from '@/app/routes';

@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import { Repeat } from 'lucide-react';
-import type { DateRange } from '@shadcnstack/react/components/range-calendar';
+import type { DateRange } from '@pilo/ui/components/range-calendar';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';

@@ -1,0 +1,74 @@
+/* Pilo UI — the page's base: borders on the theme's colour, the focus outline, the body's colours, the hand on
+   what is clickable, iOS field zoom, the search field's native clear button, thin scrollbars. Imported by
+   foundation.css. */
+@layer base {
+  * {
+    @apply border-border;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  /* iOS Safari zooms the page in when a field under 16px gets focus, and stays zoomed. Fields get
+     16px there (iOS only: -webkit-touch-callout exists nowhere else), larger ones keep their size
+     (1em = the inherited size). Pinch zoom stays available. */
+  @supports (-webkit-touch-callout: none) {
+    input,
+    textarea,
+    select {
+      font-size: max(1rem, 1em) !important;
+    }
+  }
+  /* Whatever acts on a click shows the hand, said once here rather than component by component: Tailwind 4 leaves
+     buttons on the arrow. Disabled, it goes back to the arrow. In the base layer, so any cursor-* utility wins. */
+  :where(
+    button,
+    summary,
+    select,
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='menuitem'],
+    [role='menuitemcheckbox'],
+    [role='menuitemradio'],
+    [role='option'],
+    [role='treeitem'],
+    input:is(
+      [type='checkbox'],
+      [type='radio'],
+      [type='file'],
+      [type='range'],
+      [type='color'],
+      [type='submit'],
+      [type='button'],
+      [type='reset']
+    )
+  ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    cursor: pointer;
+  }
+  /* The native clear button of type="search" follows no theme on any of them: every surface
+     that wants a clear affordance draws its own (SearchField's X). Hidden once here, for the hand-made
+     search inputs of the blocks too. */
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  /* Thin scrollbars, like the prototype. */
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: var(--radius-pill);
+    background: var(--border-strong);
+  }
+}

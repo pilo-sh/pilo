@@ -39,13 +39,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      # The console's design system is a private npm scope (@shadcnstack): a read-only token.
-      - name: npm read token
-        run: |
-          test -n "$NPM_TOKEN" || { echo "::error::NPM_TOKEN secret missing"; exit 1; }
-          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: pnpm install --frozen-lockfile
       - run: >-
           pnpm exec commitlint --verbose
@@ -64,13 +57,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      # The console's design system is a private npm scope (@shadcnstack): a read-only token.
-      - name: npm read token
-        run: |
-          test -n "$NPM_TOKEN" || { echo "::error::NPM_TOKEN secret missing"; exit 1; }
-          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
@@ -146,14 +132,6 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      # The console's design system is a private npm scope (@shadcnstack): a read-only token.
-      - name: npm read token
-        if: steps.scope.outputs.needed == 'true'
-        run: |
-          test -n "$NPM_TOKEN" || { echo "::error::NPM_TOKEN secret missing"; exit 1; }
-          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: pnpm install --frozen-lockfile
         if: steps.scope.outputs.needed == 'true'
       # Testcontainers starts a disposable PostgreSQL on the runner's Docker.
@@ -175,8 +153,6 @@ jobs:
           context: .
           load: true
           tags: platform:ci
-          # The npm read token reaches the build as a BuildKit secret: never in a layer.
-          secrets: npm_token=${{ secrets.NPM_TOKEN }}
           cache-from: type=gha,scope=platform
           cache-to: type=gha,mode=max,scope=platform
           # The runtime stage upgrades its Debian packages: rebuilt every time, so new fixes

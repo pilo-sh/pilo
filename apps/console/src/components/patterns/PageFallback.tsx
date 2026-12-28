@@ -1,4 +1,4 @@
-import { Spinner } from '@shadcnstack/react/components/spinner';
+import { Spinner } from '@pilo/ui/components/spinner';
 import { useI18n } from '@/i18n/i18n';
 
 // What a page shows while its code loads, on the first visit only: later navigations keep the

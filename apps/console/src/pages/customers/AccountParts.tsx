@@ -1,4 +1,4 @@
-import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
+import { Alert, AlertTitle } from '@pilo/ui/components/alert';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';

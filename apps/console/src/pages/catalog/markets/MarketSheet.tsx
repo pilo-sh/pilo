@@ -1,6 +1,6 @@
-import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Input } from '@shadcnstack/react/components/input';
-import { Switch } from '@shadcnstack/react/components/switch';
+import { Alert, AlertTitle } from '@pilo/ui/components/alert';
+import { Input } from '@pilo/ui/components/input';
+import { Switch } from '@pilo/ui/components/switch';
 import { CircleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';

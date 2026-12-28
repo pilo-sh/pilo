@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Page } from '@/components/patterns/Page';

@@ -1,4 +1,4 @@
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { Crown, PenLine, UserMinus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';

@@ -7,8 +7,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@shadcnstack/react/components/alert-dialog';
-import { buttonVariants } from '@shadcnstack/react/components/button';
+} from '@pilo/ui/components/alert-dialog';
+import { buttonVariants } from '@pilo/ui/components/button';
 import type { ReactNode } from 'react';
 import { useI18n } from '@/i18n/i18n';
 import { ErrorAlert } from './ErrorAlert';

@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
-import { PasswordInput } from '@shadcnstack/react/components/password-input';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
+import { PasswordInput } from '@pilo/ui/components/password-input';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { FormRow } from '@/components/patterns/FormRow';

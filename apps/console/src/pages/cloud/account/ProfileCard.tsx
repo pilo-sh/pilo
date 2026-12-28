@@ -1,4 +1,4 @@
-import { Input } from '@shadcnstack/react/components/input';
+import { Input } from '@pilo/ui/components/input';
 import { useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { useI18n } from '@/i18n/i18n';

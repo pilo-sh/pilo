@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Button } from '@pilo/ui/components/button';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import {
   Sheet,
   SheetContent,
@@ -7,7 +7,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from '@shadcnstack/react/components/sheet';
+} from '@pilo/ui/components/sheet';
 import { Mail, MessageSquare, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';

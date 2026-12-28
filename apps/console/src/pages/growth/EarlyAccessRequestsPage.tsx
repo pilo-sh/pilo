@@ -1,6 +1,6 @@
-import { Alert, AlertDescription } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Alert, AlertDescription } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import {
   Sheet,
   SheetContent,
@@ -8,7 +8,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from '@shadcnstack/react/components/sheet';
+} from '@pilo/ui/components/sheet';
 import { Ban, CircleCheck, Send, Settings, Sparkles, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';

@@ -1,5 +1,5 @@
-import { Input } from '@shadcnstack/react/components/input';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Input } from '@pilo/ui/components/input';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';

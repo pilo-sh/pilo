@@ -6,7 +6,7 @@ import {
   ComboboxItem,
   ComboboxList,
   ComboboxTrigger,
-} from '@shadcnstack/react/components/combobox';
+} from '@pilo/ui/components/combobox';
 import { useMemo, useState } from 'react';
 import { useI18n } from '@/i18n/i18n';
 import { PICKER_MAX_SHOWN } from './catalog.constants';

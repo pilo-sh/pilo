@@ -1,0 +1,22 @@
+/* Pilo UI — what the components' classes need from the host, defined once: the dark variant, focus-ring and
+   control-type. Imported by foundation.css; a host that builds its own theme imports it beside tailwind-theme.css. */
+/* Dark on and inside .dark, except on or inside a .light island (illustrations always stay light): the ecosystem's
+   .dark class contract; :where() keeps dark: utilities at the plain utility specificity. */
+@custom-variant dark (&:where(.dark, .dark *):not(:where(.light, .light *)));
+
+/* Keyboard focus: a solid outline in the theme's --focus-ring (the brand, moved along its ramp by the build
+   until it reads 3:1 on the page and on a card). --brand stands in for a host theme without --focus-ring, which may
+   not read on a light page with a light brand: a host theme sets --focus-ring (see the README). Fields keep
+   their halo. */
+/* A control drawn by hand (a size chip, a quantity group) in the app's controls: their face, weight, case and tracking. */
+@utility control-type {
+  font-family: var(--font-sans);
+  font-weight: 500;
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring, var(--brand));
+    outline-offset: 2px;
+  }
+}

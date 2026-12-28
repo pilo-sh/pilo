@@ -1,8 +1,8 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Badge } from '@shadcnstack/react/components/badge';
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
+import { Badge } from '@pilo/ui/components/badge';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { Plus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';

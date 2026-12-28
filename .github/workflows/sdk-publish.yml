@@ -71,13 +71,6 @@ jobs:
         with:
           go-version-file: sdks/go/go.mod
           cache: false
-      # The console's design system is a private npm scope (@shadcnstack): a read-only token.
-      - name: npm read token
-        run: |
-          test -n "$NPM_TOKEN" || { echo "::error::NPM_TOKEN secret missing"; exit 1; }
-          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
       - run: pnpm install --frozen-lockfile
       - name: The SDKs of this release, tested
         run: |

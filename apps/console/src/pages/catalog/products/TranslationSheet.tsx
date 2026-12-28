@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
-import { Textarea } from '@shadcnstack/react/components/textarea';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
+import { Textarea } from '@pilo/ui/components/textarea';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { routePath } from '@/app/routes';

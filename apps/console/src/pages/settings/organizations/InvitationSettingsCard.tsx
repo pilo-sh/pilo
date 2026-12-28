@@ -1,6 +1,6 @@
-import { Checkbox } from '@shadcnstack/react/components/checkbox';
-import { Label } from '@shadcnstack/react/components/label';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Checkbox } from '@pilo/ui/components/checkbox';
+import { Label } from '@pilo/ui/components/label';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { FormRow } from '@/components/patterns/FormRow';
 import { SettingsCard } from '@/components/patterns/SettingsCard';
 import { useI18n } from '@/i18n/i18n';

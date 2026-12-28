@@ -5,17 +5,17 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@shadcnstack/react/components/command';
+} from '@pilo/ui/components/command';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@shadcnstack/react/components/dialog';
-import { Button } from '@shadcnstack/react/components/button';
-import { Kbd } from '@shadcnstack/react/components/kbd';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@shadcnstack/react/components/tooltip';
+} from '@pilo/ui/components/dialog';
+import { Button } from '@pilo/ui/components/button';
+import { Kbd } from '@pilo/ui/components/kbd';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@pilo/ui/components/tooltip';
 import { Building2, Package, Search, User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';

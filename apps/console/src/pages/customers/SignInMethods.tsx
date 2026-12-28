@@ -1,4 +1,4 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from '@shadcnstack/react/components/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@pilo/ui/components/tooltip';
 import { KeyRound } from 'lucide-react';
 import { BrandMark } from '@/components/patterns/BrandMark';
 import { MARK_SIZES } from '@/components/patterns/patterns.constants';

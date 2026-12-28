@@ -1,5 +1,5 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@shadcnstack/react/components/avatar';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@pilo/ui/components/avatar';
+import { cn } from '@pilo/ui/lib/utils';
 import { AVATAR_TONES, MARK_SIZES } from './patterns.constants';
 import type { MarkSize } from './patterns.types';
 

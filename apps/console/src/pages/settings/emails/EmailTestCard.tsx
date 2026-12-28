@@ -1,13 +1,13 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@shadcnstack/react/components/card';
-import { Input } from '@shadcnstack/react/components/input';
+} from '@pilo/ui/components/card';
+import { Input } from '@pilo/ui/components/input';
 import { CircleAlert, CircleCheck, Send } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';

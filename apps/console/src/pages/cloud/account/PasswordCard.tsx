@@ -1,4 +1,4 @@
-import { PasswordInput } from '@shadcnstack/react/components/password-input';
+import { PasswordInput } from '@pilo/ui/components/password-input';
 import { useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { useI18n } from '@/i18n/i18n';

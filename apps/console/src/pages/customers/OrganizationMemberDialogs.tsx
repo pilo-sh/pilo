@@ -1,4 +1,4 @@
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { FormRow } from '@/components/patterns/FormRow';

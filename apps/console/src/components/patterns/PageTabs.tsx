@@ -1,4 +1,4 @@
-import { cn } from '@shadcnstack/react/lib/utils';
+import { cn } from '@pilo/ui/lib/utils';
 import { NavLink } from 'react-router';
 import type { PageTab } from './patterns.types';
 

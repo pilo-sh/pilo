@@ -1,4 +1,4 @@
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ErrorAlert } from './ErrorAlert';

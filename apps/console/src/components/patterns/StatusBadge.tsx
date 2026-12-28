@@ -1,4 +1,4 @@
-import { Badge } from '@shadcnstack/react/components/badge';
+import { Badge } from '@pilo/ui/components/badge';
 import type { ReactNode } from 'react';
 import { STATUS_BADGE_VARIANTS } from './patterns.constants';
 import type { StatusTone } from './patterns.types';
