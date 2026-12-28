@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in Pilo does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Requests, console screens or commands that reproduce it. Remove any secret, key or personal data.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pilo version
+      placeholder: v0.13.4
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Part
+      options:
+        - API
+        - Admin console
+        - Worker / emails / webhooks
+        - SDK
+        - Deployment / image
+        - Other
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines, without secrets.
+      render: text
