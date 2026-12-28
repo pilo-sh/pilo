@@ -4,7 +4,7 @@ import {
   TagsInputItem,
   TagsInputItemDelete,
   TagsInputItemText,
-} from '@shadcnstack/react/components/tags-input';
+} from '@pilo/ui/components/tags-input';
 import { useState } from 'react';
 import { useI18n } from '@/i18n/i18n';
 import { OIDC_MAX_SCOPES, SCOPE_SEPARATOR_KEYS } from './identity.constants';

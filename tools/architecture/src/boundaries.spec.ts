@@ -91,7 +91,8 @@ describe('architecture boundaries', () => {
   });
 
   // The console only talks to the API over HTTP: it shares no Pilo package, persistence model
-  // or domain type (CLAUDE.md, core rule 9).
+  // or domain type (CLAUDE.md, core rule 9). Its design system, @pilo/ui, is the one exception:
+  // browser components and styles, with no access to any data.
   it('keeps the console away from every Pilo package', () => {
     const files = sources(CONSOLE_SOURCES, ['.ts', '.tsx']);
     expect(files.length).toBeGreaterThan(0);
@@ -99,7 +100,7 @@ describe('architecture boundaries', () => {
       violations(
         files,
         (specifier) =>
-          specifier.startsWith('@pilo/') ||
+          (specifier.startsWith('@pilo/') && !specifier.startsWith('@pilo/ui/')) ||
           specifier.includes('libs/') ||
           specifier.includes('apps/'),
       ),

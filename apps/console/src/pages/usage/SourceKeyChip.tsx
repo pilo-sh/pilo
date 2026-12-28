@@ -1,4 +1,4 @@
-import { cn } from '@shadcnstack/react/lib/utils';
+import { cn } from '@pilo/ui/lib/utils';
 import { KeyRound, TriangleAlert } from 'lucide-react';
 import { useI18n } from '@/i18n/i18n';
 import { usedAgo } from './usage.rules';

@@ -1,5 +1,5 @@
-import { Checkbox } from '@shadcnstack/react/components/checkbox';
-import { Choicebox, ChoiceboxGroup } from '@shadcnstack/react/components/choicebox';
+import { Checkbox } from '@pilo/ui/components/checkbox';
+import { Choicebox, ChoiceboxGroup } from '@pilo/ui/components/choicebox';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { useI18n } from '@/i18n/i18n';

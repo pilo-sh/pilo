@@ -1,0 +1,233 @@
+/*
+ * Pilo UI — exposes tokens to Tailwind (bg-background, text-muted-foreground, rounded-control...).
+ * Additions only: no standard Tailwind name is redefined, except the radius-sm…xl scale, derived from --radius as
+ * shadcn does. Breakpoints, the text scale and its line heights, and the containers are Tailwind's own (md is 48rem);
+ * text-2xs (10px) is added under text-xs.
+ */
+/* The layout decisions a theme ships in tokens.css, under Tailwind's own theme names (max-w-page, max-w-measure,
+   tracking-body). These are the values without a theme; a theme's :root (unlayered) overrides them. The section
+   rhythm, --spacing-section, stays out of @theme on purpose: Tailwind would generate a flat py-section over the
+   tiered utilities at the end of this file. */
+@theme {
+  --container-page: 80rem;
+  --container-measure: 68ch;
+  --tracking-body: 0;
+  /* one step under Tailwind's text-xs (12px): 10px, the floor for data tags and small badges */
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 0.875rem;
+}
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
+
+  --animate-enter: enter 0.25s ease;
+  --animate-spinner: spin 0.7s linear infinite;
+  /* Menus and popovers, bottom sheets (mobile) and their backdrop, like the prototype. */
+  --animate-pop-in: pop-in 0.16s ease;
+  --animate-sheet-up: sheet-up 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-fade-up: fade-up 0.2s both;
+
+  /* Control sizes (TOKENS.md §7): h-control-sm / md / lg / xl, multiples of --spacing (a dense theme shrinks it) */
+  --spacing-control-sm: calc(var(--spacing) * 8);
+  --spacing-control-md: calc(var(--spacing) * 9);
+  --spacing-control-lg: calc(var(--spacing) * 10);
+  --spacing-control-xl: calc(var(--spacing) * 12);
+
+  /* behind side panels and dialogs: bg-overlay */
+  --color-overlay: var(--overlay);
+
+  /* the theme's shadows (theme-light/dark.css), as utilities: shadow-lift, shadow-panel… — never a generic shadow-md,
+     it ignores the dark-mode set */
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-panel: var(--shadow-panel);
+  --shadow-dropdown: var(--shadow-dropdown);
+  /* what floats outside a menu (a toolbar, a floating nav); a card lifted on hover */
+  --shadow-float: var(--shadow-float);
+  --shadow-raise: var(--shadow-raise);
+
+  /* The controls' utilities, aliases of the theme's values: rounded-button / rounded-button-lg / rounded-input,
+     text-control-sm…xl, text-input-sm…xl, font-control */
+  --radius-button: var(--radius-button);
+  --radius-button-lg: var(--radius-button);
+  --radius-input: var(--radius-button);
+  --radius-input-lg: var(--radius-button);
+  --text-control-sm: var(--text-sm);
+  --text-control-md: var(--text-sm);
+  --text-control-lg: var(--text-sm);
+  --text-control-xl: var(--text-base);
+  --text-input-sm: var(--text-sm);
+  --text-input-md: var(--text-sm);
+  --text-input-lg: var(--text-sm);
+  --text-input-xl: var(--text-sm);
+  --font-control: var(--font-sans);
+
+  /* Semantic radii (TOKENS.md §8): rounded-control / field / card / panel / pill / tag (a data tag) / tile (a small card) */
+  /* Read from the page: a theme gives --radius alone and gets them from the scale at the end of this file; a host
+     that writes one (outside @layer) is obeyed. */
+  --radius-control: var(--radius-control);
+  --radius-field: var(--radius-field);
+  --radius-card: var(--radius-card);
+  --radius-panel: var(--radius-panel);
+  --radius-pill: var(--radius-pill);
+  --radius-tag: var(--radius-tag);
+  --radius-tile: var(--radius-tile);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-faint: var(--faint);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-text: var(--brand-text);
+  --color-brand-ring: var(--brand-ring);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-emphasis: var(--brand-emphasis);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-border: var(--destructive-border);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-info-border: var(--info-border);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-caution: var(--caution);
+  --color-border: var(--border);
+  --color-border-soft: var(--border-soft);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* The tiered section rhythm (the owner's pick, measured by the blocks team): three utilities every section shell
+ * uses in place of its hard-coded py-*. The token --spacing-section is a MAIN section's padding from md up
+ * (`sectionSpacing`); unset, the 6rem fallback reproduces today's values to the pixel, and an md:pt-0 on the same
+ * element still wins. No round() here: a browser without it would drop the padding to 0. */
+@utility py-section {
+  /* was py-16 md:py-24 */
+  padding-block: calc(var(--spacing-section, 6rem) * 2 / 3);
+  @media (width >= theme(--breakpoint-md)) {
+    padding-block: var(--spacing-section, 6rem);
+  }
+}
+@utility py-section-sm {
+  /* was py-12 md:py-20 */
+  padding-block: calc(var(--spacing-section, 6rem) / 2);
+  @media (width >= theme(--breakpoint-md)) {
+    padding-block: calc(var(--spacing-section, 6rem) * 5 / 6);
+  }
+}
+@utility py-section-xs {
+  /* band, was py-12 md:py-16 */
+  padding-block: calc(var(--spacing-section, 6rem) / 2);
+  @media (width >= theme(--breakpoint-md)) {
+    padding-block: calc(var(--spacing-section, 6rem) * 2 / 3);
+  }
+}
+
+/* The radii by role, derived from the theme's one --radius: a control a little tighter, a card and a panel rounder, a
+   tag half of it. So a theme gives --radius alone (Pilo's themes and a tweakcn theme do). In the theme layer: a host that
+   writes a role's radius on :root, unlayered, wins. A --radius of 0 gives 0 everywhere; a large one (about 1.75rem)
+   turns controls into pills, since a radius stops at half the height. */
+@layer theme {
+  :root {
+    --radius: 0.625rem;
+    --radius-control: calc(var(--radius) * 0.8);
+    /* the radius of buttons, toggles and fields: the controls' unless the theme gives it (999px: pills on moderate
+       corners); a textarea stops at --radius */
+    --radius-button: var(--radius-control);
+    --radius-field: calc(var(--radius) * 0.8);
+    --radius-tile: var(--radius);
+    --radius-card: calc(var(--radius) * 1.4);
+    --radius-panel: calc(var(--radius) * 1.8);
+    --radius-tag: calc(var(--radius) * 0.6);
+    --radius-pill: 999px;
+  }
+}

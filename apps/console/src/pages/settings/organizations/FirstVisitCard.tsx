@@ -1,5 +1,5 @@
-import { Choicebox, ChoiceboxGroup } from '@shadcnstack/react/components/choicebox';
-import { Input } from '@shadcnstack/react/components/input';
+import { Choicebox, ChoiceboxGroup } from '@pilo/ui/components/choicebox';
+import { Input } from '@pilo/ui/components/input';
 import { SettingsCard } from '@/components/patterns/SettingsCard';
 import { useI18n } from '@/i18n/i18n';
 import {

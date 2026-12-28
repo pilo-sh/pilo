@@ -1,6 +1,6 @@
-import { Alert, AlertDescription } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { Switch } from '@shadcnstack/react/components/switch';
+import { Alert, AlertDescription } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { Switch } from '@pilo/ui/components/switch';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';

@@ -1,6 +1,6 @@
-import { Choicebox, ChoiceboxGroup } from '@shadcnstack/react/components/choicebox';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
-import { Textarea } from '@shadcnstack/react/components/textarea';
+import { Choicebox, ChoiceboxGroup } from '@pilo/ui/components/choicebox';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
+import { Textarea } from '@pilo/ui/components/textarea';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';
 import { FormRow } from '@/components/patterns/FormRow';

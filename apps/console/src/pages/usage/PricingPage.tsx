@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Button } from '@pilo/ui/components/button';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { Coins, Pencil } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';

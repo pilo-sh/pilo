@@ -5,8 +5,8 @@ import {
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
-} from '@shadcnstack/react/components/empty';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+} from '@pilo/ui/components/empty';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import {
   Table,
   TableBody,
@@ -14,8 +14,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@shadcnstack/react/components/table';
-import { cn } from '@shadcnstack/react/lib/utils';
+} from '@pilo/ui/components/table';
+import { cn } from '@pilo/ui/lib/utils';
 import { useNavigate } from 'react-router';
 import { EmptyState } from './EmptyState';
 import { SKELETON_ROWS } from './patterns.constants';

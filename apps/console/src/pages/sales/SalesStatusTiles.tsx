@@ -1,5 +1,5 @@
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Skeleton } from '@pilo/ui/components/skeleton';
+import { cn } from '@pilo/ui/lib/utils';
 import { useI18n } from '@/i18n/i18n';
 import { formatNumber } from '@/lib/format';
 import { SALES_TONE_DOTS } from './sales.constants';

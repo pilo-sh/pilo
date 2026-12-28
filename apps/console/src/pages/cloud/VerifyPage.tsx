@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';

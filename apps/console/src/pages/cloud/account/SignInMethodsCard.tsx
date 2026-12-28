@@ -1,7 +1,7 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { PasswordInput } from '@shadcnstack/react/components/password-input';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { PasswordInput } from '@pilo/ui/components/password-input';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { CircleAlert, CircleCheck, Info, KeyRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';

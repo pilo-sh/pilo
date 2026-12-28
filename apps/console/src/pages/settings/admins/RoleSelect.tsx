@@ -1,4 +1,4 @@
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { useI18n } from '@/i18n/i18n';
 import { ADMIN_ROLES } from '@/lib/roles.constants';
 import type { AdminRole } from '@/session/session.types';

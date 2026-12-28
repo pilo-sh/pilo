@@ -1,5 +1,5 @@
-import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { FilterTabs } from '@pilo/ui/components/filter-tabs';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { History } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';

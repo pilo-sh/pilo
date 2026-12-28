@@ -1,5 +1,5 @@
-import { Toaster } from '@shadcnstack/react/components/sonner';
-import { TooltipProvider } from '@shadcnstack/react/components/tooltip';
+import { Toaster } from '@pilo/ui/components/sonner';
+import { TooltipProvider } from '@pilo/ui/components/tooltip';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

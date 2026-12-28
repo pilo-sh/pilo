@@ -1,4 +1,4 @@
-import { cn } from '@shadcnstack/react/lib/utils';
+import { cn } from '@pilo/ui/lib/utils';
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';

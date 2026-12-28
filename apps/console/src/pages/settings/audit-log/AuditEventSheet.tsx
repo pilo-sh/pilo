@@ -4,7 +4,7 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from '@shadcnstack/react/components/sheet';
+} from '@pilo/ui/components/sheet';
 import { DetailsList } from '@/components/patterns/DetailsList';
 import { useI18n } from '@/i18n/i18n';
 import type { AuditEvent } from './audit-log.types';

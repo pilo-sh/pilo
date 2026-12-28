@@ -1,4 +1,4 @@
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
+import { CopyButton } from '@pilo/ui/components/copy-button';
 import { useI18n } from '@/i18n/i18n';
 import type { DetailItem } from './patterns.types';
 

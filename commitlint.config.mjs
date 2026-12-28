@@ -51,6 +51,7 @@ export default {
         'rate-limit',
         'redaction',
         'testing',
+        'ui',
         // libs/domains
         'admins',
         'api-keys',

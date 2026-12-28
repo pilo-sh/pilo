@@ -1,4 +1,4 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import type { FormEvent } from 'react';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { useI18n } from '@/i18n/i18n';

@@ -6,8 +6,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@shadcnstack/react/components/table';
-import { cn } from '@shadcnstack/react/lib/utils';
+} from '@pilo/ui/components/table';
+import { cn } from '@pilo/ui/lib/utils';
 import type { DataColumn } from '@/components/patterns/patterns.types';
 
 // A table inside a Section, as on Stripe's customer page: no frame, a 12px header over a

@@ -12,17 +12,17 @@
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
 
-@import '@shadcnstack/themes/themes/console/css/tokens.css';
-@import '@shadcnstack/themes/themes/console/css/theme-light.css';
-@import '@shadcnstack/themes/themes/console/css/theme-dark.css';
-@import '@shadcnstack/themes/themes/console/css/theme-moods.css';
-@import '@shadcnstack/themes/themes/console/css/type.css';
-@import '@shadcnstack/themes/themes/console/css/motion.css';
-@import '@shadcnstack/react/styles/tailwind-theme.css';
-@import '@shadcnstack/react/styles/utilities.css';
-@import '@shadcnstack/react/styles/base.css';
+@import '@pilo/ui/themes/console/tokens.css';
+@import '@pilo/ui/themes/console/theme-light.css';
+@import '@pilo/ui/themes/console/theme-dark.css';
+@import '@pilo/ui/themes/console/theme-moods.css';
+@import '@pilo/ui/themes/console/type.css';
+@import '@pilo/ui/themes/console/motion.css';
+@import '@pilo/ui/styles/tailwind-theme.css';
+@import '@pilo/ui/styles/utilities.css';
+@import '@pilo/ui/styles/base.css';
 
-@source '../node_modules/@shadcnstack/react/src';
+@source '../../../libs/shared/ui/src';
 @source './';
 
 /* The Pilo identity (Figma Make « Pilo Brand Identity », adopted 2026-12-06): an ink scale from

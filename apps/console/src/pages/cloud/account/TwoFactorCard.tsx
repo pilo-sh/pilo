@@ -1,6 +1,6 @@
-import { Badge } from '@shadcnstack/react/components/badge';
-import { Button } from '@shadcnstack/react/components/button';
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
+import { Badge } from '@pilo/ui/components/badge';
+import { Button } from '@pilo/ui/components/button';
+import { CopyButton } from '@pilo/ui/components/copy-button';
 import {
   Dialog,
   DialogContent,
@@ -8,9 +8,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@shadcnstack/react/components/dialog';
-import { Input } from '@shadcnstack/react/components/input';
-import { PasswordInput } from '@shadcnstack/react/components/password-input';
+} from '@pilo/ui/components/dialog';
+import { Input } from '@pilo/ui/components/input';
+import { PasswordInput } from '@pilo/ui/components/password-input';
 import { Download, ShieldCheck, ShieldOff } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';

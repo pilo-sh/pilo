@@ -1,4 +1,4 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import {
   Card,
   CardContent,
@@ -6,7 +6,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@shadcnstack/react/components/card';
+} from '@pilo/ui/components/card';
 import type { FormEvent, ReactNode } from 'react';
 import { useI18n } from '@/i18n/i18n';
 

@@ -1,6 +1,6 @@
-import { Checkbox } from '@shadcnstack/react/components/checkbox';
-import { Input } from '@shadcnstack/react/components/input';
-import { ToggleGroup, ToggleGroupItem } from '@shadcnstack/react/components/toggle-group';
+import { Checkbox } from '@pilo/ui/components/checkbox';
+import { Input } from '@pilo/ui/components/input';
+import { ToggleGroup, ToggleGroupItem } from '@pilo/ui/components/toggle-group';
 import { useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { FormSheet } from '@/components/patterns/FormSheet';

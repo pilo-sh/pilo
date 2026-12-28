@@ -1,4 +1,4 @@
-import { cn } from '@shadcnstack/react/lib/utils';
+import { cn } from '@pilo/ui/lib/utils';
 import { BRAND_ICONS, INK_BRANDS, MARK_SIZES } from './patterns.constants';
 import type { MarkSize } from './patterns.types';
 

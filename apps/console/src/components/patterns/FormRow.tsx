@@ -1,9 +1,4 @@
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from '@shadcnstack/react/components/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@pilo/ui/components/field';
 import type { ReactNode } from 'react';
 
 // A labelled control in a form: the label, the control, then its hint or its error.

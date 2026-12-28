@@ -1,4 +1,4 @@
-import { cn } from '@shadcnstack/react/lib/utils';
+import { cn } from '@pilo/ui/lib/utils';
 import { useI18n } from '@/i18n/i18n';
 import { attemptOutcome } from './webhooks.rules';
 import type { WebhookAttemptResult } from './webhooks.types';

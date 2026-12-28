@@ -1,12 +1,12 @@
-import { Alert, AlertDescription } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
+import { Alert, AlertDescription } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { CopyButton } from '@pilo/ui/components/copy-button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@shadcnstack/react/components/dropdown-menu';
+} from '@pilo/ui/components/dropdown-menu';
 import { Archive, Ellipsis, Pencil, Plus, Ticket, TicketPercent } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';

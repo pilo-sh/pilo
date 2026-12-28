@@ -1,5 +1,5 @@
-import { Input } from '@shadcnstack/react/components/input';
-import { PasswordInput } from '@shadcnstack/react/components/password-input';
+import { Input } from '@pilo/ui/components/input';
+import { PasswordInput } from '@pilo/ui/components/password-input';
 import { useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';
 import { FormSheet } from '@/components/patterns/FormSheet';

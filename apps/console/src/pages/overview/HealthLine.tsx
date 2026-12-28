@@ -1,4 +1,4 @@
-import { cn } from '@shadcnstack/react/lib/utils';
+import { cn } from '@pilo/ui/lib/utils';
 import { useI18n } from '@/i18n/i18n';
 import { CHECK_DOTS, CHECK_TEXT } from './overview.constants';
 import { useInstanceHealth } from './overview.queries';

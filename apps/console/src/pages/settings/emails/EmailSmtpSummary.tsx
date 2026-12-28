@@ -1,11 +1,11 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@shadcnstack/react/components/card';
+} from '@pilo/ui/components/card';
 import { Pencil } from 'lucide-react';
 import { FactList } from '@/components/patterns/FormRow';
 import { StatusBadge } from '@/components/patterns/StatusBadge';

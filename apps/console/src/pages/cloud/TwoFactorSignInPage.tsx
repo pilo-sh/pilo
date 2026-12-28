@@ -1,6 +1,6 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';

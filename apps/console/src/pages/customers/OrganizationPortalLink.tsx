@@ -1,6 +1,6 @@
-import { Alert, AlertDescription } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
+import { Alert, AlertDescription } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { CopyButton } from '@pilo/ui/components/copy-button';
 import {
   Dialog,
   DialogContent,
@@ -8,7 +8,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@shadcnstack/react/components/dialog';
+} from '@pilo/ui/components/dialog';
 import { ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';

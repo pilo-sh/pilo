@@ -1,9 +1,4 @@
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-} from '@shadcnstack/react/components/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@pilo/ui/components/sidebar';
 import { ArrowLeft, BookOpen, Settings } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 import { matches, settingsHome, settingsItemAt, useSettingsNav } from '@/app/nav';

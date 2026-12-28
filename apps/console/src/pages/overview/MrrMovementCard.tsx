@@ -1,4 +1,4 @@
-import { cn } from '@shadcnstack/react/lib/utils';
+import { cn } from '@pilo/ui/lib/utils';
 import { useI18n } from '@/i18n/i18n';
 import { MetricFigures } from './MetricTile';
 import { MOVEMENT_EFFECTS, MOVEMENT_IDS } from './overview.constants';

@@ -1,6 +1,6 @@
-import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
+import { Alert, AlertTitle } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';

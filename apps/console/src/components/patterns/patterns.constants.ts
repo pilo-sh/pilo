@@ -13,7 +13,7 @@ import {
   siX,
   type SimpleIcon,
 } from 'simple-icons';
-import type { BadgeVariants } from '@shadcnstack/react/components/badge';
+import type { BadgeVariants } from '@pilo/ui/components/badge';
 import type { AvatarTone, StatusTone } from './patterns.types';
 
 export const STATUS_BADGE_VARIANTS: Readonly<

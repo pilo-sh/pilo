@@ -1,7 +1,7 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { DateRangePicker } from '@shadcnstack/react/components/date-range-picker';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
-import type { DateRange } from '@shadcnstack/react/components/range-calendar';
+import { Button } from '@pilo/ui/components/button';
+import { DateRangePicker } from '@pilo/ui/components/date-range-picker';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
+import type { DateRange } from '@pilo/ui/components/range-calendar';
 import { X } from 'lucide-react';
 import { ListToolbar } from '@/components/patterns/ListToolbar';
 import { useI18n } from '@/i18n/i18n';

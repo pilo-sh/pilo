@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Spinner } from '@shadcnstack/react/components/spinner';
+import { Button } from '@pilo/ui/components/button';
+import { Spinner } from '@pilo/ui/components/spinner';
 import { AppWindow } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { RouterProvider } from 'react-router';

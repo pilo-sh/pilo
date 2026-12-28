@@ -1,4 +1,4 @@
-import { Badge } from '@shadcnstack/react/components/badge';
+import { Badge } from '@pilo/ui/components/badge';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';
 import { DataTable } from '@/components/patterns/DataTable';

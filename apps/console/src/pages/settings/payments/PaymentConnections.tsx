@@ -1,4 +1,4 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import { useState } from 'react';
 import { BrandMark } from '@/components/patterns/BrandMark';
 import { ConfirmDialog } from '@/components/patterns/ConfirmDialog';

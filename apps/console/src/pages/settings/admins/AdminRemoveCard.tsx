@@ -1,14 +1,14 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@shadcnstack/react/components/card';
-import { Checkbox } from '@shadcnstack/react/components/checkbox';
-import { Input } from '@shadcnstack/react/components/input';
-import { Label } from '@shadcnstack/react/components/label';
+} from '@pilo/ui/components/card';
+import { Checkbox } from '@pilo/ui/components/checkbox';
+import { Input } from '@pilo/ui/components/input';
+import { Label } from '@pilo/ui/components/label';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';

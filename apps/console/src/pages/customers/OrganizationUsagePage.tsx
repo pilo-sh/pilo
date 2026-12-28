@@ -1,4 +1,4 @@
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { Activity, Gauge } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';

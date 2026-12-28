@@ -1,12 +1,12 @@
 import { BrandMark } from '@/components/patterns/BrandMark';
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from '@shadcnstack/react/components/collapsible';
-import { Input } from '@shadcnstack/react/components/input';
-import { Switch } from '@shadcnstack/react/components/switch';
+} from '@pilo/ui/components/collapsible';
+import { Input } from '@pilo/ui/components/input';
+import { Switch } from '@pilo/ui/components/switch';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';

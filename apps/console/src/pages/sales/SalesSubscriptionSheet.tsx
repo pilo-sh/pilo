@@ -1,4 +1,4 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import {
   Sheet,
   SheetContent,
@@ -6,7 +6,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
-} from '@shadcnstack/react/components/sheet';
+} from '@pilo/ui/components/sheet';
 import { Building2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { routePath } from '@/app/routes';

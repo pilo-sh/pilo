@@ -1,4 +1,4 @@
-import { Switch } from '@shadcnstack/react/components/switch';
+import { Switch } from '@pilo/ui/components/switch';
 import { SettingsCard } from '@/components/patterns/SettingsCard';
 import { useI18n } from '@/i18n/i18n';
 import { ORGANIZATION_KINDS } from './organizations.constants';

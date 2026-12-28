@@ -1,7 +1,7 @@
-import { Checkbox } from '@shadcnstack/react/components/checkbox';
-import { Input } from '@shadcnstack/react/components/input';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
-import { Switch } from '@shadcnstack/react/components/switch';
+import { Checkbox } from '@pilo/ui/components/checkbox';
+import { Input } from '@pilo/ui/components/input';
+import { Skeleton } from '@pilo/ui/components/skeleton';
+import { Switch } from '@pilo/ui/components/switch';
 import { TicketPercent } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';

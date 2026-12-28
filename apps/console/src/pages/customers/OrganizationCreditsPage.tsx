@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Progress } from '@shadcnstack/react/components/progress';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Button } from '@pilo/ui/components/button';
+import { Progress } from '@pilo/ui/components/progress';
+import { cn } from '@pilo/ui/lib/utils';
 import { CalendarRange, Gauge, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';

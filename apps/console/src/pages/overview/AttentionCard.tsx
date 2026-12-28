@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Button } from '@pilo/ui/components/button';
+import { cn } from '@pilo/ui/lib/utils';
 import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router';
 import { Section } from '@/components/patterns/Page';

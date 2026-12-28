@@ -1,6 +1,6 @@
 import { KeyRound } from 'lucide-react';
-import { Badge } from '@shadcnstack/react/components/badge';
-import { Choicebox, ChoiceboxGroup } from '@shadcnstack/react/components/choicebox';
+import { Badge } from '@pilo/ui/components/badge';
+import { Choicebox, ChoiceboxGroup } from '@pilo/ui/components/choicebox';
 import { BrandMark } from '@/components/patterns/BrandMark';
 import { useI18n } from '@/i18n/i18n';
 import { BUILT_IN_PROVIDERS, PROVIDER_NAMES } from './identity.constants';

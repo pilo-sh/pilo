@@ -1,4 +1,4 @@
-import { Choicebox, ChoiceboxGroup } from '@shadcnstack/react/components/choicebox';
+import { Choicebox, ChoiceboxGroup } from '@pilo/ui/components/choicebox';
 import { useState } from 'react';
 import { SettingsCard } from '@/components/patterns/SettingsCard';
 import { useI18n } from '@/i18n/i18n';

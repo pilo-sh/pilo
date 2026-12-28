@@ -1,4 +1,4 @@
-import { Button } from '@shadcnstack/react/components/button';
+import { Button } from '@pilo/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -6,8 +6,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@shadcnstack/react/components/dialog';
-import { Input } from '@shadcnstack/react/components/input';
+} from '@pilo/ui/components/dialog';
+import { Input } from '@pilo/ui/components/input';
 import { useState } from 'react';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { FormRow } from '@/components/patterns/FormRow';

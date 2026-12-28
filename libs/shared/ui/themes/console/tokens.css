@@ -1,0 +1,16 @@
+/*
+ * Pilo UI — theme primitives the sheets read directly: the semantic fonts (--font-*) and the layout
+ * decisions under Tailwind's theme names (--spacing-section, --container-page, --container-measure,
+ * --tracking-body; a dense theme also states --spacing and --text-xs to --text-lg).
+ * GENERATED from themes/console/primitives.tokens.json (scripts/build-tokens.mjs): do not edit. The palette
+ * and radius primitives are resolved into the semantic tokens at build time and no longer ship.
+ */
+:root {
+  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', monospace;
+  --font-display: 'Geist', ui-serif, Georgia, serif;
+  --spacing-section: 6rem;
+  --container-page: 80rem;
+  --container-measure: 68ch;
+}

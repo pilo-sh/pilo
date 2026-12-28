@@ -1,6 +1,6 @@
-import { cn } from '@shadcnstack/react/lib/utils';
+import { cn } from '@pilo/ui/lib/utils';
 import { useParams } from 'react-router';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { ArrowLeftRight } from 'lucide-react';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';
 import { LoadMore } from '@/components/patterns/ListToolbar';

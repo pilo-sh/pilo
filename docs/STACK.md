@@ -50,7 +50,7 @@ The admin console (`apps/console`) administers its own instance only.
 - React Router for the pages (the router's basename is `/console`), TanStack Query for the API's reads and writes.
 - Tailwind CSS 4.
 - Recharts for the charts (the overview's KPI trends): SVG, axes and tooltips, no canvas.
-- shadcnstack: the components of `@shadcnstack/react` and the `console` theme of `@shadcnstack/themes` (neutral, Geist, black and white, compact), both private npm packages pinned to an exact version. Installing them needs an npm read token for the `@shadcnstack` scope.
+- `@pilo/ui` (`libs/shared/ui`): Pilo's design system, shadcn-style components (Radix, `cva`, Tailwind classes) and the `console` theme (neutral, black and white, compact). It ships sources, compiled by the console's Vite build; it only holds the components an app uses.
 - A few page patterns (`src/components/patterns`: page, list, form in a sheet, settings card, confirmation, tabs) shared by every screen, instead of a component per screen.
 - Geist through `@fontsource`, bundled at build time: no font request leaves the instance at runtime.
 - English and French: the message files in `src/i18n/locales`, read by a small `t()` (`{name}` interpolation, `one | many` plurals); no i18n library.
@@ -243,7 +243,7 @@ pnpm
 NestJS 12
 
 React 19, Vite, Tailwind CSS 4 (console)
-shadcnstack (`@shadcnstack/react`, `@shadcnstack/themes`)
+`@pilo/ui` (design system, in the repository)
 Recharts (console charts)
 
 PostgreSQL

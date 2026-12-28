@@ -1,4 +1,4 @@
-import type { DateRange } from '@shadcnstack/react/components/range-calendar';
+import type { DateRange } from '@pilo/ui/components/range-calendar';
 import type { StatusTone } from '@/components/patterns/patterns.types';
 import type { PurchaseStatus } from '@/pages/customers/customers.types';
 import type {

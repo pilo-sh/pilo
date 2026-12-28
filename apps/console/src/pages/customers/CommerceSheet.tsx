@@ -1,7 +1,7 @@
-import { Alert, AlertDescription, AlertTitle } from '@shadcnstack/react/components/alert';
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
+import { Alert, AlertDescription, AlertTitle } from '@pilo/ui/components/alert';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
 import { PackageOpen } from 'lucide-react';
 import { useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';

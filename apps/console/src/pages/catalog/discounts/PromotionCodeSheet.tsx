@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Input } from '@shadcnstack/react/components/input';
+import { Button } from '@pilo/ui/components/button';
+import { Input } from '@pilo/ui/components/input';
 import { Shuffle, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { FormRow } from '@/components/patterns/FormRow';

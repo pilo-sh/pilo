@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@shadcnstack/react/components/tooltip';
+import { Button } from '@pilo/ui/components/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@pilo/ui/components/tooltip';
 import {
   Coins,
   KeyRound,

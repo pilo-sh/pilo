@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { Card, CardContent, CardFooter } from '@shadcnstack/react/components/card';
-import { PasswordInput } from '@shadcnstack/react/components/password-input';
+import { Button } from '@pilo/ui/components/button';
+import { Card, CardContent, CardFooter } from '@pilo/ui/components/card';
+import { PasswordInput } from '@pilo/ui/components/password-input';
 import { Info } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { ErrorAlert } from '@/components/patterns/ErrorAlert';

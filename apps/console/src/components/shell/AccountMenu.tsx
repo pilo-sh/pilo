@@ -7,7 +7,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@shadcnstack/react/components/dropdown-menu';
+} from '@pilo/ui/components/dropdown-menu';
 import { LogOut, UserRound } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { routePath } from '@/app/routes';

@@ -1,9 +1,9 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { DateRangePicker } from '@shadcnstack/react/components/date-range-picker';
-import { FilterTabs } from '@shadcnstack/react/components/filter-tabs';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
-import type { DateRange } from '@shadcnstack/react/components/range-calendar';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Button } from '@pilo/ui/components/button';
+import { DateRangePicker } from '@pilo/ui/components/date-range-picker';
+import { FilterTabs } from '@pilo/ui/components/filter-tabs';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
+import type { DateRange } from '@pilo/ui/components/range-calendar';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { ChartNoAxesColumn, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';

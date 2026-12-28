@@ -1,6 +1,6 @@
-import { Alert, AlertTitle } from '@shadcnstack/react/components/alert';
-import { ToggleGroup, ToggleGroupItem } from '@shadcnstack/react/components/toggle-group';
-import { cn } from '@shadcnstack/react/lib/utils';
+import { Alert, AlertTitle } from '@pilo/ui/components/alert';
+import { ToggleGroup, ToggleGroupItem } from '@pilo/ui/components/toggle-group';
+import { cn } from '@pilo/ui/lib/utils';
 import { CircleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';

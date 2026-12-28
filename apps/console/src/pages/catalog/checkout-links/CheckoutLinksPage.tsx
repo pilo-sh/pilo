@@ -1,5 +1,5 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { CopyButton } from '@shadcnstack/react/components/copy-button';
+import { Button } from '@pilo/ui/components/button';
+import { CopyButton } from '@pilo/ui/components/copy-button';
 import { Archive, Link2, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';

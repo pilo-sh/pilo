@@ -1,6 +1,6 @@
-import { Button } from '@shadcnstack/react/components/button';
-import { NativeSelect, NativeSelectOption } from '@shadcnstack/react/components/native-select';
-import { Skeleton } from '@shadcnstack/react/components/skeleton';
+import { Button } from '@pilo/ui/components/button';
+import { NativeSelect, NativeSelectOption } from '@pilo/ui/components/native-select';
+import { Skeleton } from '@pilo/ui/components/skeleton';
 import { Layers, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
