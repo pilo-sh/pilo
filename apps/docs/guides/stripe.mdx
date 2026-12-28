@@ -1,0 +1,144 @@
+---
+title: 'Connect Stripe'
+description: 'Plug your own Stripe account into Pilo, publish your catalog and sell a credit pack and a subscription end to end.'
+---
+
+Pilo runs billing on **your** Stripe account: payments go from your customers to your account, never through Pilo. The catalog stays the source of truth for what you sell; Stripe executes the payments, and Pilo grants products and credits only after Stripe confirms a payment.
+
+<Note>
+  The [worker](/self-hosting/overview) must run: it processes Stripe's events and grants what was
+  paid for.
+</Note>
+
+## 1. Connect your account (test mode first)
+
+Start with a Stripe test-mode key. Pilo shows whether the connected account is live (`livemode`), so you can switch to live keys once the flow works.
+
+<Steps>
+  <Step title="Create a restricted key in Stripe">
+    In Stripe › Developers › API keys, create a restricted key rather than using the account's
+    secret key. Pilo checks it on connection and names any missing permission.
+  </Step>
+  <Step title="Connect it in the console">
+    Go to **Settings › Payments › Provider** and choose **Connect Stripe**. Paste the key and the
+    webhook base URL (below), then **Check and connect**.
+  </Step>
+</Steps>
+
+| Permission               | Stripe resource        | Level                                        |
+| ------------------------ | ---------------------- | -------------------------------------------- |
+| `account`                | Account                | Read                                         |
+| `customers`              | Customers              | Write                                        |
+| `checkout_sessions`      | Checkout Sessions      | Write                                        |
+| `subscriptions`          | Subscriptions          | Write                                        |
+| `subscription_schedules` | Subscription schedules | Write                                        |
+| `customer_portal`        | Customer portal        | Write                                        |
+| `coupons`                | Coupons                | Write                                        |
+| `invoices`               | Invoices               | Read                                         |
+| `webhook_endpoints`      | Webhook Endpoints      | Write                                        |
+| `products`               | Products               | Write to publish the catalog, read to import |
+| `prices`                 | Prices                 | Write to publish the catalog, read otherwise |
+| `tax_settings`           | Tax settings           | Read, only to let Stripe compute tax         |
+
+The key is encrypted with `ENCRYPTION_KEY`, never returned and never logged. The same call is available on the admin API:
+
+```bash
+curl -s -X PUT http://localhost:3000/v1/admin/billing/provider -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"provider":"stripe","apiSecret":"rk_test_…","publicBaseUrl":"https://api.example.com"}'
+```
+
+## 2. Receive Stripe's events
+
+Stripe sends payment events to `/v1/billing/webhooks/stripe/<key>` on your instance. There are two ways to set this up.
+
+<Tabs>
+  <Tab title="Public instance">
+    Give `publicBaseUrl`, the address your apps reach the API at (not the console's). Pilo creates the webhook endpoint in your Stripe account itself and keeps its signing secret. If Stripe cannot reach that address, the connection fails with `PROVIDER_WEBHOOK_URL_REJECTED`.
+  </Tab>
+  <Tab title="Local instance">
+    Stripe cannot reach `localhost`. Forward events with the Stripe CLI and give Pilo the secret it prints (`webhookSecret` instead of `publicBaseUrl`; in the console, **Enter the webhook signing secret myself**):
+
+    ```bash Terminal
+    stripe listen --forward-to localhost:3000/v1/billing/webhooks/stripe/stripe-dev \
+      --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,customer.subscription.updated,customer.subscription.deleted,invoice.paid,invoice.payment_failed
+
+    curl -s -X PUT localhost:3000/v1/admin/billing/provider -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+      -H 'content-type: application/json' \
+      -d '{"key":"stripe-dev","provider":"stripe","apiSecret":"sk_test_…","webhookSecret":"whsec_…"}'
+    ```
+
+  </Tab>
+</Tabs>
+
+Each event is recorded once, then processed by the worker, which reads the current state back from Stripe. A failed event can be retried from **Settings › Payments › Webhooks** once its cause is fixed.
+
+## 3. Set the return addresses
+
+Return URLs come from the instance, never from the caller. In **Settings › Payments › Settings**, set the success and cancel URL templates (`{checkoutId}` is replaced) and the portal return template (`{organizationId}` is replaced). Checkouts are not possible until they are set. The same page sets the grace period after a failed renewal, the refund policy and the cancellation timing.
+
+## 4. Publish the catalog
+
+A catalog price can be paid only once it is linked to a Stripe price. In **Settings › Payments › Prices**, publish your prices: Pilo creates the product and price in Stripe, verifies them and records the link. Publishing again changes nothing. You can also link a price that already exists in Stripe; Pilo refuses the link if the type, currency, amount or interval differ.
+
+```bash
+curl -s -X POST http://localhost:3000/v1/admin/billing/prices/publish -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H 'content-type: application/json' -d '{}'
+```
+
+Catalog prices are immutable: a new amount is a new price, published in turn. When you change a product's name or deactivate a price, Pilo keeps the Stripe objects it created in step.
+
+## 5. Sell a credit pack
+
+Create a product whose allocation grants credits once, with a one-time price, then publish it. See [Catalog](/features/catalog) for the product model.
+
+```bash
+curl -s -X POST http://localhost:3000/v1/admin/catalog/products -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"key":"CREDITS_5000","kind":"service","name":"5,000 credits","allocations":[{"unit":"credits","amount":5000,"cadence":"once","expiration":"never"}]}'
+curl -s -X POST http://localhost:3000/v1/admin/catalog/products/CREDITS_5000/prices -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H 'content-type: application/json' -d '{"type":"one_time","amount":1900,"currency":"EUR"}'
+```
+
+Your backend then starts a checkout for a member who holds `billing.manage`, and redirects the browser to `url`:
+
+<CodeGroup>
+
+```bash curl
+curl -s -X POST http://localhost:3000/v1/organizations/org_…/checkouts \
+  -H "Authorization: Bearer $PILO_API_KEY" -H "X-Session-Token: $SESSION" \
+  -H 'content-type: application/json' -d '{"priceId":"prc_…"}'
+```
+
+```ts TypeScript
+const checkout = await pilo.billing.createCheckout(organizationId, { priceId }, { sessionToken });
+// redirect to checkout.url
+```
+
+```go Go
+checkout, err := client.Billing.CreateCheckout(ctx, organizationID,
+	pilo.BillingCreateCheckoutParams{PriceID: pilo.Ptr(priceID)}, pilo.WithSessionToken(token))
+```
+
+</CodeGroup>
+
+The browser returning to your success page grants nothing. Once Stripe confirms the payment, the worker records the purchase and its credits. Your return page can read `GET /v1/organizations/{organizationId}/checkouts/{checkoutId}` until `status` is `PAID`, and your backend receives `purchase.completed` if you [registered a webhook](/guides/receiving-webhooks).
+
+## 6. Sell a subscription
+
+A recurring price opens a checkout in subscription mode: same call, same redirect. Once the first payment is confirmed, the organization's subscription starts (`subscription.started`). Each renewal advances the period only after Stripe confirms the invoice is paid. A failed renewal moves it to `PAST_DUE` (`subscription.past_due`) and keeps access during the grace period; after that, the subscription ends and the group's default product takes over.
+
+Plan changes and cancellations go through Stripe first, then the catalog follows what Stripe bills:
+
+- `POST /v1/organizations/{organizationId}/billing/subscriptions/{subscriptionId}/change` with `{ priceId, quantity?, effective? }` (`IMMEDIATE` or `NEXT_PERIOD`), answered `202`;
+- `POST …/cancel` with `{ atPeriodEnd? }`, and `POST …/resume` to undo a cancellation planned for the end of the period.
+
+## 7. Open the customer portal
+
+Stripe's customer portal lets a customer update their card and read their invoices. Your backend asks for a short-lived URL and redirects to it:
+
+```ts
+const { url } = await pilo.billing.openPortal(organizationId, { sessionToken });
+```
+
+It answers `409 NO_BILLING_CUSTOMER` while the organization has never paid, and `422 BILLING_PORTAL_NOT_CONFIGURED` until the portal return template is set. What the customer does there reaches Pilo as Stripe events, like any other change. Plan changes stay out of the portal so that the catalog's rules always apply.

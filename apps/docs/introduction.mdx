@@ -1,0 +1,83 @@
+---
+title: 'Introduction'
+description: 'Pilo is the open-source backend for SaaS products, with its admin console, in one image.'
+---
+
+Pilo is the backend every SaaS ends up building: accounts and sessions, organizations and their members, a product catalog, billing through Stripe, usage and credits, signed webhooks and transactional emails. It comes with an admin console to configure all of it, and it ships as **one container image** you run next to PostgreSQL.
+
+Your application keeps its own backend and its own product logic. That backend calls Pilo's API with an API key; your team configures the instance from the console.
+
+## Who it is for
+
+- **Developers building a SaaS** who want sign-up, organizations, plans, checkout and credits without writing them again.
+- **Operators** who want to run that backend on their own infrastructure, with nothing but a container runtime and PostgreSQL.
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Accounts" icon="user" href="/features/accounts">
+    Sign-up with email verification, password and OAuth sign-in, sessions, two-factor
+    authentication.
+  </Card>
+  <Card title="Organizations" icon="users" href="/features/organizations">
+    Organizations, members, roles and permissions, invitations and projects.
+  </Card>
+  <Card title="Catalog" icon="box" href="/features/catalog">
+    Products, prices, markets, entitlements and allocations, managed from the console.
+  </Card>
+  <Card title="Billing" icon="credit-card" href="/features/billing">
+    Stripe checkout, subscriptions, credit packs, customer portal, trials, discounts and tax.
+  </Card>
+  <Card title="Usage and credits" icon="gauge" href="/features/usage-and-credits">
+    Meters, usage events, credit reservations, settlement and a credit ledger.
+  </Card>
+  <Card title="Webhooks" icon="webhook" href="/features/webhooks">
+    Signed events sent to the endpoints your admins register.
+  </Card>
+  <Card title="Emails" icon="envelope" href="/features/emails">
+    Transactional emails through your own SMTP server, with editable templates.
+  </Card>
+  <Card title="Early access and contact" icon="inbox" href="/features/early-access-and-contact">
+    A waiting list with invitations, and a contact form.
+  </Card>
+  <Card title="Admin console" icon="sliders" href="/features/console">
+    Configure the instance and look after customers, served by the API itself.
+  </Card>
+</CardGroup>
+
+## How it runs
+
+**One instance serves one application.** Each product you build gets its own Pilo instance, with its own users, organizations, catalog and settings.
+
+One release is one immutable image, `ghcr.io/pilo-sh/pilo`, run three ways:
+
+| Process       | Command                                | Role                                                         |
+| ------------- | -------------------------------------- | ------------------------------------------------------------ |
+| API           | `node apps/api/dist/main.js` (default) | The HTTP API, and the admin console under `/console`         |
+| Worker        | `node apps/worker/dist/main.js`        | Background jobs: emails, webhook deliveries, billing work    |
+| Migration job | `node tools/migrate/dist/migrate.js`   | One-shot: applies database migrations before each deployment |
+
+PostgreSQL is the only dependency: background jobs are queued in PostgreSQL too. Read [How it works](/get-started/how-it-works) for the full picture.
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/get-started/quickstart">
+    Run Pilo locally with Docker Compose and make your first API call.
+  </Card>
+  <Card title="Self-hosting" icon="server" href="/self-hosting/overview">
+    Run Pilo in production on your own infrastructure.
+  </Card>
+  <Card title="Backend integration" icon="plug" href="/guides/backend-integration">
+    Connect your application's backend to Pilo.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/introduction">
+    Every route of the runtime and admin APIs.
+  </Card>
+</CardGroup>
+
+## License
+
+Pilo is open source under the [GNU Affero General Public License v3.0](https://github.com/pilo-sh/pilo/blob/main/LICENSE) (AGPL-3.0-only). The SDKs ([TypeScript](/sdks/typescript), [Go](/sdks/go) and the [MCP server](/sdks/mcp)) are released under the MIT license, so you can use them in your application's code under any license.
+
+The source code lives at [github.com/pilo-sh/pilo](https://github.com/pilo-sh/pilo).

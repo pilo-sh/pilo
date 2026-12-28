@@ -1,0 +1,151 @@
+---
+title: 'Receive webhooks'
+description: "Register an endpoint, verify Pilo's signatures and handle events idempotently."
+---
+
+Pilo tells your backend what changed (a subscription started, a member left, a session ended) by sending signed events to the HTTPS endpoints you register. Pilo never calls your other systems: your backend receives the event and does the rest. See [Webhooks](/features/webhooks) for every event type and its data.
+
+## Register an endpoint
+
+<Steps>
+  <Step title="Add the endpoint">
+    In the console, go to **Settings › Webhooks** and add your endpoint's HTTPS URL.
+  </Step>
+  <Step title="Choose the event types">
+    An endpoint receives only the types you tick; there is no wildcard. A type added to Pilo later
+    is not sent to an existing endpoint until you tick it.
+  </Step>
+  <Step title="Keep the signing secret">
+    The secret (`whsec_…`) is shown once. Put it in your backend's environment, for example
+    `PILO_WEBHOOK_SECRET`. You can rotate it from the endpoint's page.
+  </Step>
+</Steps>
+
+The same on the admin API:
+
+```bash
+curl -s -X POST http://localhost:3000/v1/admin/webhooks/endpoints -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"url":"https://app.example.com/webhooks/pilo","eventTypes":["subscription.started","subscription.ended","member.removed"]}'
+```
+
+## What Pilo sends
+
+Each delivery is a `POST` with a JSON body and three [Standard Webhooks](https://www.standardwebhooks.com/) headers: `webhook-id`, `webhook-timestamp` and `webhook-signature`.
+
+```json
+{
+  "type": "member.removed",
+  "timestamp": "2026-12-09T10:00:00.000Z",
+  "data": {
+    "organizationId": "org_…",
+    "membershipId": "mem_…",
+    "accountId": "usr_…",
+    "roleId": "rol_builtin_member",
+    "actorAccountId": "usr_…"
+  }
+}
+```
+
+`data` carries ids and the few fields needed to route the event, never personal data beyond ids. Read names and email addresses from the API.
+
+## Verify the signature with an SDK
+
+Verify every request before trusting it, with **the body exactly as received**: re-serialized JSON no longer matches.
+
+<CodeGroup>
+
+```ts TypeScript
+import { verifyWebhook } from '@pilo-sh/sdk';
+
+export async function POST(request: Request): Promise<Response> {
+  let event;
+  try {
+    event = await verifyWebhook({
+      secret: process.env.PILO_WEBHOOK_SECRET!,
+      headers: request.headers,
+      body: await request.text(),
+    });
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  // event.id, event.type, event.timestamp, event.data
+  return new Response(null, { status: 204 });
+}
+```
+
+```go Go
+func handle(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+	if err != nil {
+		http.Error(w, "", http.StatusBadRequest)
+		return
+	}
+	event, err := pilo.VerifyWebhook(os.Getenv("PILO_WEBHOOK_SECRET"), r.Header, body)
+	if err != nil { // errors.Is(err, pilo.ErrWebhookVerification)
+		http.Error(w, "", http.StatusBadRequest)
+		return
+	}
+	// event.ID, event.Type, event.Timestamp, event.Data (json.RawMessage)
+	w.WriteHeader(http.StatusNoContent)
+}
+```
+
+</CodeGroup>
+
+The SDKs refuse a signed time more than 5 minutes away from now, in either direction (`toleranceSeconds` / `pilo.WithWebhookTolerance`), accept any valid signature of the list (during a secret rotation) and compare in constant time.
+
+## Verify the signature manually
+
+Any Standard Webhooks library works. To do it yourself:
+
+1. Strip the `whsec_` prefix from the secret and base64-decode the rest: that is the HMAC key.
+2. Build the signed content: `` `${webhook-id}.${webhook-timestamp}.${body}` ``.
+3. Compute HMAC-SHA256 of it and base64-encode the result.
+4. `webhook-signature` is a space-separated list of `v1,<base64>` entries: accept the request if any `v1` entry matches, compared in constant time.
+5. Refuse a `webhook-timestamp` (Unix seconds) too far from now, to block replays.
+
+```ts Node.js
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+function verify(secret: string, headers: Headers, body: string): boolean {
+  const id = headers.get('webhook-id');
+  const timestamp = headers.get('webhook-timestamp');
+  const signatures = headers.get('webhook-signature');
+  if (!id || !timestamp || !signatures) return false;
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+
+  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
+  const expected = createHmac('sha256', key).update(`${id}.${timestamp}.${body}`).digest();
+  return signatures.split(' ').some((entry) => {
+    const [version, value] = entry.split(',');
+    if (version !== 'v1' || !value) return false;
+    const given = Buffer.from(value, 'base64');
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  });
+}
+```
+
+## Handle events idempotently
+
+Deliveries are **at least once and unordered**.
+
+- **Deduplicate on `webhook-id`** (`event.id` in the SDKs). Record the ids you processed, and answer `2xx` again for one you have already seen.
+- **Do not rely on order.** Use the event as a signal and read the current state from the API: a `subscription.changed` may arrive after the next `subscription.renewed`.
+- **Answer fast.** Success is any `2xx` within 10 seconds; redirects are not followed. Queue slow work and answer first.
+- **Act on access at once.** On `member.removed`, `organization.deleted` or `session.revoked`, revoke what your backend gave that person, organization or session.
+
+```ts
+if (await alreadyProcessed(event.id)) return new Response(null, { status: 204 });
+await queue.add('pilo-event', { id: event.id, type: event.type, data: event.data });
+await markProcessed(event.id);
+return new Response(null, { status: 204 });
+```
+
+## Retries and the delivery log
+
+A failed delivery is retried for about three days. An endpoint that keeps failing for five days in a row is disabled; turn it back on from the console once fixed.
+
+On the endpoint's page in **Settings › Webhooks**, the delivery log (kept 30 days) shows each delivery, its attempts, HTTP status and duration, and the body sent. From there you can resend one delivery, or every failed delivery of a period. A resend keeps the same `webhook-id`, so your deduplication still applies.
+
+To resynchronize after missed events, read the current state with a key holding `organizations.read` (`/v1/directory/*`), or the commerce and billing routes.

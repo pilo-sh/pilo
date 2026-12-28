@@ -1,0 +1,141 @@
+---
+title: 'Self-hosting overview'
+description: 'What you run to host Pilo in production, and in which order.'
+---
+
+Pilo is built to run on your own infrastructure. It contains no deployment mechanism and knows nothing about its host: you choose where it runs, its domain names, its database and its secrets, and Pilo only asks for a few environment variables.
+
+## What you run
+
+| Component             | Kind                                              | Notes                                                                         |
+| --------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **API**               | Long-running HTTP process, port `3000` by default | Serves the runtime API, the admin API and the console. Scale it horizontally. |
+| **Worker**            | Long-running process                              | Consumes background jobs. Scale it independently of the API. Never exposed.   |
+| **Migration job**     | One-shot job                                      | Runs before the API and the worker at every deployment. Never a service.      |
+| **PostgreSQL**        | Your database server                              | The only dependency. Standard PostgreSQL, no extension required.              |
+| **TLS reverse proxy** | Your load balancer or proxy                       | Terminates HTTPS in front of the API.                                         |
+
+The three Pilo components are the same image with a different command:
+
+```bash Terminal
+# API (the image's default command)
+node apps/api/dist/main.js
+# Worker
+node apps/worker/dist/main.js
+# Migration job
+node tools/migrate/dist/migrate.js
+```
+
+## Requirements
+
+- A container runtime that runs OCI images (Docker, Podman, a managed container service, Kubernetes…).
+- PostgreSQL. The image is tested against PostgreSQL 17.
+- Two database roles: one for the migration job, and one for the API and the worker that is neither superuser nor `BYPASSRLS` ([Database](/self-hosting/database)).
+- A secret store or another way to inject environment variables ([Configuration](/self-hosting/configuration)).
+- Outbound HTTPS from the API and the worker to Stripe (if you sell through it), to your SMTP server, and to the webhook endpoints your admins register.
+
+## The image
+
+Releases are published to the GitHub Container Registry:
+
+```text
+ghcr.io/pilo-sh/pilo:<version>          e.g. ghcr.io/pilo-sh/pilo:0.13.4
+ghcr.io/pilo-sh/pilo@sha256:<digest>    what you should deploy
+```
+
+- **One version, one digest, forever.** A version tag is never moved to another image. Never deploy a mutable tag such as `latest`: deploy an explicit version, and preferably its digest.
+- **No secret and no instance configuration inside.** Everything is injected at runtime.
+- **Hardened.** It runs as the non-root `node` user, holds no package manager, and is accepted in CI with a read-only root filesystem, every Linux capability dropped and privilege escalation forbidden. Apply the same restrictions in production: no process writes to disk, so no writable volume is needed.
+- **Provenance and SBOM** are attached to each image.
+
+## Release metadata and signature
+
+Each [GitHub release](https://github.com/pilo-sh/pilo/releases) carries a `release.json` describing the image (abridged):
+
+```json release.json
+{
+  "schemaVersion": 1,
+  "sourceCommit": "…",
+  "signature": {
+    "bundle": "ghcr.io/pilo-sh/pilo:v0.13.4.sigstore",
+    "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json"
+  },
+  "componentId": "platform",
+  "kind": "core",
+  "version": "0.13.4",
+  "digest": "sha256:…",
+  "image": "ghcr.io/pilo-sh/pilo@sha256:…",
+  "processes": {
+    "api": "node apps/api/dist/main.js",
+    "worker": "node apps/worker/dist/main.js"
+  },
+  "jobs": { "migration": "node tools/migrate/dist/migrate.js" }
+}
+```
+
+The release workflow signs the image's digest with its own GitHub identity (keyless Sigstore signing, no stored key). The signature bundle is published next to the image. To verify a release before deploying it, with [oras](https://oras.land) and [cosign](https://github.com/sigstore/cosign):
+
+```bash Terminal
+VERSION=0.13.4
+oras pull ghcr.io/pilo-sh/pilo:v$VERSION.sigstore   # signature.sigstore.json, manifest.json
+sha256sum manifest.json                              # must equal release.json "digest"
+
+cosign verify-blob \
+  --bundle signature.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/pilo-sh/pilo/.github/workflows/release.yml@refs/tags/v$VERSION \
+  --certificate-github-workflow-repository pilo-sh/pilo \
+  --certificate-github-workflow-ref refs/tags/v$VERSION \
+  --certificate-github-workflow-sha <release.json sourceCommit> \
+  manifest.json
+```
+
+The bundle is self-contained, so cosign can also verify it offline (`--offline --trusted-root <file>`). Do not deploy a release that fails verification.
+
+## Deployment order
+
+Every deployment, the first one and each upgrade, follows the same order:
+
+<Steps>
+  <Step title="Run the migration job">
+    Run the new image with the migration command, once. It applies the database migrations and
+    installs or upgrades the job queue's schema. If it fails, stop: the running release keeps
+    working on the untouched schema.
+  </Step>
+  <Step title="Start or roll the API and the worker">
+    Start them on the same image digest. They can start together. Each one validates its
+    configuration and refuses to start when something is wrong.
+  </Step>
+  <Step title="Check the instance">
+    Wait for `GET /health/ready` on the API (and on the worker, if you give it a `PORT`), then make
+    one authenticated request.
+  </Step>
+</Steps>
+
+Never run migrations from the API's replicas: they do not try to. See [Upgrades](/self-hosting/upgrades).
+
+## Behind a TLS proxy
+
+Put the API behind a reverse proxy or load balancer that terminates HTTPS:
+
+- **The console requires HTTPS.** Its session cookie is `Secure`, so browsers only keep it over HTTPS (or on `http://localhost` during development).
+- **Choose your hosts.** Pilo depends on no fixed host name. Serve the API and the console on one host, or give the console and the admin API their own host with `CONSOLE_HOST` ([Configuration](/self-hosting/configuration)).
+- **Health checks** can target `/health/live` and `/health/ready` directly on the container.
+- **Do not expose** the worker, the migration job or PostgreSQL to the internet.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/self-hosting/configuration">
+    Every environment variable.
+  </Card>
+  <Card title="Database" icon="database" href="/self-hosting/database">
+    Roles, row level security and connection budget.
+  </Card>
+  <Card title="Upgrades" icon="arrow-up" href="/self-hosting/upgrades">
+    Move to a new release and roll back.
+  </Card>
+  <Card title="Operations" icon="wave-pulse" href="/self-hosting/operations">
+    Health, logs, shutdown and network exposure.
+  </Card>
+</CardGroup>

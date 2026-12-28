@@ -1,0 +1,134 @@
+---
+title: 'Usage and credits'
+description: 'Meters, idempotent usage events, rating rules, credit grants, reservations, settlement and the credit ledger.'
+---
+
+Usage is optional: a product with no metered usage needs no meter, balance or ledger. When you do meter usage, Pilo splits the work this way:
+
+- **Your systems measure** technical consumption (tokens, seconds, API calls) and report it to Pilo.
+- **Pilo owns the commercial logic**: converting usage into credits, granting credits from plans, reserving, debiting, and keeping the ledger.
+
+Pilo measures nothing itself and never calls your systems. A credit is your own commercial unit: name it with the `unitName` usage setting (for example "Tokens"). It is never the same thing as a technical metric.
+
+## Meters
+
+A meter is a technical dimension you declare: `llm.input_tokens`, `sandbox.seconds`, `api.requests`. It has a `key`, a `unit` and a description.
+
+```bash Terminal
+curl -X POST http://localhost:3000/v1/admin/usage/meters \
+  -H "Authorization: Bearer $PILO_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "key": "llm.output_tokens", "unit": "token", "description": "Model output" }'
+```
+
+A meter implies no credits: it can serve reporting only. Used meters are never deleted, only deactivated. Events on an unknown or inactive meter are refused (`UNKNOWN_METER`), so consumption is never lost silently.
+
+## Usage sources
+
+A **usage source** is the stable identity of a system allowed to report usage (for example `product-backend`). An admin creates it and links one or more runtime API keys to it (`PUT /v1/admin/usage/sources/{key}/credentials/{apiKeyId}`). A key belongs to at most one source.
+
+The source always comes from the API key, never from the request body. A key not linked to a source gets `403 USAGE_SOURCE_FORBIDDEN` on usage routes. To rotate a key, link the new one, switch, then revoke the old one: the source and its deduplication stay the same.
+
+## Usage events
+
+Report consumption with `POST /v1/usage-events` (`usage.write` scope):
+
+```ts
+await pilo.usage.reportEvent({
+  id: 'task_123:llm', // idempotency key, unique within your source
+  organizationId: 'org_…',
+  projectId: 'prj_…', // optional, for reporting
+  occurredAt: '2026-10-05T10:00:00Z',
+  items: [
+    { meter: 'llm.output_tokens', quantity: 5420, dimensions: { provider: 'p1', model: 'm1' } },
+    { meter: 'sandbox.seconds', quantity: 42.5 },
+  ],
+});
+```
+
+- **Idempotency**: the event `id` (or an `Idempotency-Key` header with the same value) is unique per source, across all organizations. Sending the same id and content again answers `200` with the recorded result; different content answers `409 USAGE_EVENT_CONFLICT`. Use ids that are unique in your whole source (a UUID, a ULID or an operation id).
+- **Dimensions** are free key-value pairs on each item (`provider`, `model`, `region`), up to 10 per item. Pilo gives them no meaning; they select the rating rule and feed reporting.
+- `metadata` is informative, never interpreted, and excluded from the idempotency comparison.
+- An event is always recorded, because the consumption already happened. The answer gives its cost in credits and the credits available.
+
+## Rating rules and pricing versions
+
+A **rating rule** converts a meter into credits at a `rate` (credits per unit, up to 6 decimals), optionally only for some dimensions. Rules are published together as an immutable **pricing version** (`POST /v1/admin/usage/pricing-versions`), in force for events received after publication.
+
+```json
+{
+  "rules": [
+    { "meter": "llm.output_tokens", "rate": 0.004 },
+    { "meter": "llm.output_tokens", "dimensions": { "provider": "p1" }, "rate": 0.006 },
+    {
+      "meter": "llm.output_tokens",
+      "dimensions": { "provider": "p1", "model": "m1" },
+      "rate": 0.01
+    }
+  ]
+}
+```
+
+For each item, a rule applies when its meter and **all** its dimensions match. The rule with the most dimensions wins, then the highest `priority`. A version where two rules could tie is refused. A meter without a matching rule costs 0 credits. Each event keeps the pricing version it was rated with, so past consumption stays explainable after a rate change.
+
+## Credit grants and included quantities
+
+Credits come from **allocations** defined on catalog products (see [Catalog](/features/catalog#allocations)):
+
+- **`credits`** allocations become **grants**: consumable credits with an amount, a remaining balance and an optional expiry. They are imported from the catalog on subscription, renewal, purchase or plan change, exactly once each. Admins can also grant credits by hand, with a reason (`POST /v1/admin/organizations/{id}/credit-grants`).
+- **`meter:<key>`** allocations are **included quantities** ("100,000 API calls per month"). They have no balance: Pilo computes `included − used` for the period when you read it. Nothing is blocked when it runs out.
+
+Consumption draws from the grants that **expire first**. Recurring allocations follow their own cadence, independent of billing, and renew lazily but deterministically: every read or movement brings the organization's periods up to date, so the balance read through the API is always correct.
+
+## Reservations and settlement
+
+Checking a balance before an operation races with other requests. Instead, reserve a budget before an expensive operation, then settle it when the operation ends:
+
+<Steps>
+  <Step title="Reserve">
+    `POST /v1/organizations/{organizationId}/credit-reservations` with an `amount` and an
+    `idempotencyKey`. Pilo answers atomically: a `PENDING` reservation, or `402
+    INSUFFICIENT_CREDITS` with `details.available`.
+  </Step>
+  <Step title="Report usage against it">
+    Send usage events with the `reservationId`. They consume credits like any other event.
+  </Step>
+  <Step title="Settle or release">
+    `…/settle` when the operation is over: the consumed amount is the sum of the attached events,
+    and the rest is released. `…/release` when the operation is canceled.
+  </Step>
+</Steps>
+
+```ts
+const reservation = await pilo.usage.reserveCredits(organizationId, {
+  amount: 500,
+  idempotencyKey: 'op_123',
+  reference: 'build 42',
+});
+// … run the operation, reporting events with reservationId: reservation.id …
+await pilo.usage.settleReservation(organizationId, reservation.id);
+```
+
+- A reservation is an **authorization**, not a ledger movement. It holds `amount − consumed` while pending.
+- Settlement keeps the real usage. If consumption exceeds the reservation or the available credits, the excess becomes **debt**, repaid first by the next grant. Limits only refuse the _next_ reservations; they never erase consumption.
+- A settled, released or expired reservation accepts no new event (`409 RESERVATION_CLOSED`). Report late consumption without a `reservationId`.
+- A reservation belongs to the source that created it; other sources get `404`.
+- Reservations expire after `expiresAt`, or the instance default.
+
+Usage settings (`PUT /v1/admin/usage/settings`) choose the reservation policy: `DENY_OVER_AVAILABLE` (default, a reservation must fit in the available credits) or `ALLOW_DEBT` with a `debtLimit`, plus the default and maximum reservation lifetimes.
+
+## The ledger
+
+Every balance movement (grant, consumption, expiry, adjustment) writes one entry to an append-only **ledger** in the same transaction. Nothing is modified or deleted; corrections are adjustments. Admins read an organization's ledger and usage events from its page in the console.
+
+## Reading credits and usage
+
+| Route                                                   | Who                                  | Returns                                                                                                            |
+| ------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `GET /v1/organizations/{organizationId}/credits`        | Any member (session)                 | `unitName`, `available`, `reserved`, `debt`, next expiry, current period, `allowance`, `used`, included quantities |
+| `GET /v1/organizations/{organizationId}/credit-balance` | A key linked to a source, no session | The same view, for background jobs                                                                                 |
+| `GET /v1/organizations/{organizationId}/usage`          | `billing.manage` (session)           | Consumption aggregated by `day`, `meter` or `project` over `[from, to)`, 366 days at most                          |
+
+Pilo does not enforce quotas or bill overage in money: use reservations to authorize operations and read the aggregates for reporting.
+
+See the [metered usage guide](/guides/metered-usage) for an end-to-end example, and the [API reference](/api-reference/introduction) for every field.

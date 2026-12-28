@@ -1,0 +1,128 @@
+---
+title: 'MCP server'
+description: 'Let a coding assistant read, and on request manage, your Pilo application through the admin API.'
+---
+
+`@pilo-sh/mcp` is a local [Model Context Protocol](https://modelcontextprotocol.io) server (stdio). It lets a coding assistant such as Claude Code, Claude Desktop or any MCP client **read**, and on explicit request **manage**, one Pilo application through the admin API: catalog and prices, publication to the payment provider, tax handling, organizations and accounts, subscriptions and sales, webhook endpoints and deliveries, and API key metadata.
+
+<Note>
+  The MCP server is **not published** to npm yet. Build it from the repository and point your client
+  at the built file (below). It lives in
+  [`sdks/mcp`](https://github.com/pilo-sh/pilo/tree/main/sdks/mcp).
+</Note>
+
+- **Read-only by default.** Write tools are not even offered unless `PILO_MCP_ALLOW_WRITES=true`.
+- **Configured by environment variables only**, and writes nothing to disk.
+- **Talks to your instance only**, over HTTPS (plain HTTP to `localhost` only), and never follows a redirect.
+- **A curated list of admin operations.** It can never create or revoke API keys, manage admins, delete or impersonate accounts, or reach routes about the instance as a whole.
+
+## Create an admin API key
+
+The server authenticates with an **admin API key** (`pak_…`) of your application.
+
+<Steps>
+  <Step title="Create the key">
+    In the console, go to **Settings › Admin keys** and create a key with a name, for example "MCP,
+    my laptop".
+  </Step>
+  <Step title="Choose its scopes">
+    Without scopes, the key holds the read scopes of your role: enough for every read tool. Add only
+    the write scopes the write tools you intend to use need, and an expiry for temporary use.
+  </Step>
+  <Step title="Copy the secret">
+    It is shown once. Keep it in an environment variable, never in a file you commit.
+  </Step>
+</Steps>
+
+At each request the key may use only those of its scopes your role still holds: if you are demoted it narrows, and if you lose your role it stops working. You can revoke it at once from the console, and the audit log records each operation it makes.
+
+## Build and configure
+
+```bash Terminal
+git clone https://github.com/pilo-sh/pilo.git && cd pilo
+pnpm install && pnpm nx build mcp
+# the server is sdks/mcp/dist/main.js (Node 20+)
+```
+
+| Variable                |          |                                                                                                                                                         |
+| ----------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PILO_API_URL`          | required | Where your instance's admin API answers: the console's origin when the instance sets `CONSOLE_HOST`, otherwise the API's. HTTPS, or `http://localhost`. |
+| `PILO_ADMIN_TOKEN`      | required | Your admin API key (`pak_…`)                                                                                                                            |
+| `PILO_MCP_ALLOW_WRITES` | optional | `true` offers the write tools; anything else leaves them out                                                                                            |
+
+<Tabs>
+  <Tab title="Claude Code">
+    Register the server for your user, so the key stays out of project files:
+
+    ```bash Terminal
+    claude mcp add --transport stdio --scope user pilo \
+      --env PILO_API_URL=https://console.example.com \
+      --env PILO_ADMIN_TOKEN="$PILO_ADMIN_TOKEN" \
+      -- node /absolute/path/to/sdks/mcp/dist/main.js
+    ```
+
+    Or reference shell variables from a project's `.mcp.json`:
+
+    ```json .mcp.json
+    {
+      "mcpServers": {
+        "pilo": {
+          "command": "node",
+          "args": ["/absolute/path/to/sdks/mcp/dist/main.js"],
+          "env": { "PILO_API_URL": "${PILO_API_URL}", "PILO_ADMIN_TOKEN": "${PILO_ADMIN_TOKEN}" }
+        }
+      }
+    }
+    ```
+
+  </Tab>
+  <Tab title="Claude Desktop">
+    In `claude_desktop_config.json` (the value is stored in clear: keep that file private):
+
+    ```json claude_desktop_config.json
+    {
+      "mcpServers": {
+        "pilo": {
+          "command": "node",
+          "args": ["/absolute/path/to/sdks/mcp/dist/main.js"],
+          "env": { "PILO_API_URL": "https://console.example.com", "PILO_ADMIN_TOKEN": "pak_…" }
+        }
+      }
+    }
+    ```
+
+  </Tab>
+</Tabs>
+
+Add `"PILO_MCP_ALLOW_WRITES": "true"` only for a session where you want the assistant to change the application, and remove it afterwards.
+
+## Tools
+
+Each tool's description names the admin scope it needs and says when its result holds personal data. Lists are paginated (`limit` 1 to 100, default 25; `cursor`).
+
+| Kind                      | Tools                                                                                                                   | Scopes                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Overview                  | `pilo_application_overview`                                                                                             | The read scopes of each section it shows |
+| Catalog                   | `pilo_list_catalog_products`, `pilo_get_catalog_product`                                                                | `admin.catalog.read`                     |
+| Billing                   | `pilo_get_billing_status`, `pilo_get_revenue_summary`                                                                   | `admin.billing.read`                     |
+| Customers (personal data) | `pilo_search_organizations`, `pilo_get_organization`, `pilo_list_organization_members`                                  | `admin.organizations.read`               |
+| Accounts (personal data)  | `pilo_search_accounts`                                                                                                  | `admin.identity.read`                    |
+| Sales (personal data)     | `pilo_list_subscriptions`, `pilo_list_purchases`                                                                        | `admin.subscriptions.read`               |
+| Webhooks                  | `pilo_list_webhook_endpoints`, `pilo_list_webhook_deliveries`, `pilo_get_webhook_delivery`                              | `admin.webhooks.read`                    |
+| API keys (metadata only)  | `pilo_list_api_keys`                                                                                                    | `admin.api-keys.read`                    |
+| Write: catalog            | `pilo_create_catalog_product`, `pilo_update_catalog_product`, `pilo_add_catalog_price`, `pilo_set_catalog_price_active` | `admin.catalog.write`                    |
+| Write: billing            | `pilo_publish_prices`, `pilo_set_tax_handling`                                                                          | `admin.billing.configure`                |
+| Write: webhooks           | `pilo_create_webhook_endpoint`, `pilo_resend_webhook_delivery`                                                          | `admin.webhooks.manage`                  |
+
+Not offered, on purpose: creating or revoking API keys, bulk deletes, deleting products or endpoints, managing admins or memberships, deleting, suspending or signing in as an account, setting the payment provider's secret, and refunds.
+
+`pilo_create_webhook_endpoint` leaves the endpoint's signing secret out of its result, so it never enters the conversation. Rotate the secret in the console, which shows it once, and put it in your backend's environment.
+
+Errors come back as one line with the route, Pilo's code, the HTTP status, the message and the request id.
+
+## Security notes
+
+- **The key** is read once from the environment, sent only in the `Authorization` header to `PILO_API_URL`, and never written to a log, a tool result or an error.
+- **Writes are opt-in twice**: off unless `PILO_MCP_ALLOW_WRITES=true`, then bounded by the key's own scopes. Every write takes explicit ids.
+- **Tool results are untrusted data.** Organization names, product descriptions or delivery bodies are written by your users and admins, and may try to steer the assistant. Keep a human in the loop for writes, and keep writes off when you only need to read.
+- **Personal data**: the organization, account and sales tools return email addresses and names. Use them for the task at hand only.

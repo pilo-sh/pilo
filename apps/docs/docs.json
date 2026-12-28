@@ -1,0 +1,85 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Pilo",
+  "description": "The open-source backend for SaaS products: accounts, organizations, catalog, billing, usage and credits, with an admin console.",
+  "colors": {
+    "primary": "#0a0a0a",
+    "light": "#fafaf9",
+    "dark": "#0a0a0a"
+  },
+  "favicon": "/favicon.svg",
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg",
+    "href": "https://pilo.sh"
+  },
+  "navbar": {
+    "links": [{ "label": "GitHub", "href": "https://github.com/pilo-sh/pilo" }]
+  },
+  "footer": {
+    "socials": { "github": "https://github.com/pilo-sh/pilo" }
+  },
+  "api": {
+    "openapi": "api-reference/openapi.json",
+    "playground": { "display": "interactive" }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": ["introduction", "get-started/quickstart", "get-started/how-it-works"]
+          },
+          {
+            "group": "Features",
+            "pages": [
+              "features/accounts",
+              "features/organizations",
+              "features/catalog",
+              "features/billing",
+              "features/usage-and-credits",
+              "features/webhooks",
+              "features/emails",
+              "features/early-access-and-contact",
+              "features/console"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/backend-integration",
+              "guides/stripe",
+              "guides/pricing-page",
+              "guides/metered-usage",
+              "guides/receiving-webhooks"
+            ]
+          },
+          {
+            "group": "Self-hosting",
+            "pages": [
+              "self-hosting/overview",
+              "self-hosting/configuration",
+              "self-hosting/database",
+              "self-hosting/upgrades",
+              "self-hosting/operations"
+            ]
+          },
+          {
+            "group": "SDKs",
+            "pages": ["sdks/typescript", "sdks/go", "sdks/mcp"]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "groups": [
+          { "group": "Overview", "pages": ["api-reference/introduction"] },
+          { "group": "Endpoints", "openapi": "api-reference/openapi.json" }
+        ]
+      }
+    ]
+  }
+}

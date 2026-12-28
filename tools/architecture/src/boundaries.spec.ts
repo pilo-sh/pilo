@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -81,6 +81,8 @@ describe('architecture boundaries', () => {
       violations(
         readdirSync(join(ROOT, 'apps'))
           .filter((app) => app !== CONSOLE_APP)
+          // apps/docs is the public documentation (MDX pages), not code.
+          .filter((app) => existsSync(join(ROOT, 'apps', app, 'src')))
           .flatMap((app) => sources(join('apps', app, 'src'))),
         (specifier) =>
           specifier.startsWith('drizzle-orm') ||

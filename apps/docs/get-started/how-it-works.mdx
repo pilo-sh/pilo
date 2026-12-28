@@ -1,0 +1,83 @@
+---
+title: 'How it works'
+description: 'The instance model, the processes, the two APIs and what Pilo connects to.'
+---
+
+## One instance, one application
+
+A Pilo instance serves exactly one application: one product, its users, its organizations, its catalog and its settings. If you build three products, you run three instances. There is no tenant level above organizations, and nothing about your product is hardcoded: plans, roles, email templates and every other catalog are instance data, managed from the console or the admin API.
+
+## The big picture
+
+```mermaid
+flowchart LR
+  user([Your users]) --> app[Your application<br/>frontend + backend]
+  admin([Your team]) --> console
+  subgraph pilo[Pilo instance]
+    console[Console<br/>/console] --> api[API]
+    api --> db[(PostgreSQL)]
+    worker[Worker] --> db
+  end
+  app -- "runtime API /v1<br/>API key" --> api
+  worker -- "signed webhooks" --> app
+  worker -- "emails" --> smtp[Your SMTP server]
+  api <--> stripe[Stripe]
+  worker <--> stripe
+```
+
+Your users never talk to Pilo directly: your backend does, with an API key, and decides what to show them.
+
+## Processes
+
+One release is one image, run three ways. Every process reads its configuration from environment variables and validates it at startup.
+
+| Process           | Runs                                   | What it does                                                                              |
+| ----------------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **API**           | Long-running, scaled as you need       | Serves the runtime API, the admin API and the console's static files                      |
+| **Worker**        | Long-running, scaled independently     | Consumes background jobs: sends emails, delivers webhooks, runs billing and periodic work |
+| **Migration job** | Once per deployment, before the others | Applies the database migrations and installs the job queue's schema                       |
+
+The API and the worker never change the database schema: only the migration job does. See [Self-hosting](/self-hosting/overview) for the deployment order.
+
+## PostgreSQL is the only dependency
+
+Pilo stores everything in PostgreSQL, including its background jobs: they are queued with [pg-boss](https://github.com/timgr/pg-boss) in their own schema of the same database. There is no Redis, message broker or object store to run.
+
+Tenant data is protected by PostgreSQL row level security on top of the application's own checks, which is why the API and the worker must connect with a role that is neither superuser nor `BYPASSRLS` ([Database](/self-hosting/database)).
+
+## Two API audiences
+
+| API             | Path          | Caller                                 | Credential                                        |
+| --------------- | ------------- | -------------------------------------- | ------------------------------------------------- |
+| **Runtime API** | `/v1/*`       | Your application's backend             | An API key (`sk_…`), with the scopes it was given |
+| **Admin API**   | `/v1/admin/*` | The console, or your scripts and tools | A console session, or an admin API key (`pak_…`)  |
+
+All credentials are sent as `Authorization: Bearer <credential>`. A runtime API key never opens the admin API, and an admin credential never opens the runtime API.
+
+When your backend acts for a signed-in user (their profile, their organizations), it also sends the user's session token in `X-Session-Token`: the API key authenticates your backend, the session token the person. On public flows such as sign-in, your backend forwards the visitor's IP address in `X-Client-IP`, used for rate limiting.
+
+```bash Terminal
+curl http://localhost:3000/v1/me \
+  -H "Authorization: Bearer $PILO_API_KEY" \
+  -H "X-Session-Token: $SESSION_TOKEN"
+```
+
+Health checks (`/health/live`, `/health/ready`) need no credential. See the [API reference](/api-reference/introduction) for every route and the scope it requires.
+
+## The console
+
+The admin console is part of the image: the API serves it under `/console`, or at the root of a dedicated host when you set `CONSOLE_HOST`. It is a single-page app that calls the admin API on its own origin.
+
+On first start, the API writes a one-time setup link to its logs; you open it to create the owner account. Owners then add other admins with the `owner`, `admin` or `read-only` role. See [Console](/features/console).
+
+## Webhooks to your backend
+
+Pilo never reads from or writes into your application's other systems. When something happens that your backend needs to know (a member joins, a subscription changes), the worker sends a **signed event** to the HTTPS endpoints an admin registers, in the Standard Webhooks format. Your backend verifies the signature and updates its own data. See [Webhooks](/features/webhooks) and [Receiving webhooks](/guides/receiving-webhooks).
+
+## Emails
+
+Pilo sends transactional emails (verification codes, password resets, invitations, contact notifications) through the SMTP server an admin configures in the console. The SMTP password is encrypted in the database with the instance's `ENCRYPTION_KEY`. See [Emails](/features/emails).
+
+## Billing
+
+Billing runs inside the API and the worker: no extra service. An admin connects the application's own Stripe account from the console; its keys are stored encrypted. See [Billing](/features/billing) and the [Stripe guide](/guides/stripe).

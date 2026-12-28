@@ -1,0 +1,118 @@
+---
+title: 'Configuration'
+description: 'Every environment variable of a self-hosted Pilo instance.'
+---
+
+Pilo is configured with environment variables only. Everything else (sign-in providers, SMTP server, Stripe account, catalog, webhooks) is instance data that admins manage from the console.
+
+## Validation at startup
+
+Each process validates its environment when it starts, before it does anything else. A missing or malformed variable stops the process with a non-zero exit code and a `Startup failed` log line naming an `InvalidConfigError`. Values are never written to the logs: check the variables against the rules below.
+
+Unknown variables are ignored, so you can give the API, the worker and the migration job the same environment. Each one reads only what it needs.
+
+## Required
+
+<ParamField path="DATABASE_URL" type="string" required>
+  PostgreSQL connection URL (`postgres://` or `postgresql://`). Read by every process. For the API
+  and the worker, use a role that is neither superuser nor `BYPASSRLS`; the migration job may use a
+  more privileged role ([Database](/self-hosting/database)).
+</ParamField>
+
+<ParamField path="ENCRYPTION_KEY" type="string" required>
+  Exactly 32 random bytes, base64-encoded. Encrypts the secrets admins enter at runtime (SMTP
+  password, OAuth client secrets, Stripe keys, webhook signing secrets) and sensitive job payloads.
+  API and worker.
+</ParamField>
+
+<ParamField path="AUTH_SECRET" type="string" required>
+  At least 32 characters. Signs authentication data, and keys the hashes of two-factor recovery
+  codes: changing it invalidates existing recovery codes. API only.
+</ParamField>
+
+Generate them with `openssl`:
+
+```bash Terminal
+openssl rand -base64 32   # ENCRYPTION_KEY
+openssl rand -base64 48   # AUTH_SECRET
+```
+
+## Instance
+
+<ParamField path="INSTANCE_ID" type="string">
+  The instance's identifier: 1 to 128 characters, letters, digits, `.`, `_` and `-`, starting with a
+  letter or a digit (for example `ins_myapp_prod`). Choose one that is unique and never reused. The
+  first migration job records it; afterwards the migration job, the API and the worker refuse to
+  start with a different value. Restoring a backup keeps it. Set it from the first deployment.
+</ParamField>
+
+<ParamField path="CONSOLE_HOST" type="string">
+  A host name alone, in lower case, without scheme, port or path (for example `admin.example.com`).
+  When set, the console, its sign-in and the admin API answer only on that host (`404` elsewhere),
+  and the console lives at the root of that host instead of under `/console`. Unset, they answer on
+  every host the API serves.
+</ParamField>
+
+<ParamField path="SETUP_TOKEN" type="string">
+  A setup token you choose, 32 to 256 characters, accepted at first run next to the one the API writes to its logs. Open `<console>/setup#<SETUP_TOKEN>` to create the owner. Its value is never logged; once the owner exists it stops working like every setup token, and you can remove it.
+</ParamField>
+
+## Runtime
+
+<ParamField path="PORT" type="number" default="3000">
+  API: the port it listens on. Worker: optional; when set, the worker serves `/health/live` and
+  `/health/ready` on it and nothing else. Without it, the worker serves no HTTP.
+</ParamField>
+
+<ParamField path="NODE_ENV" type="string" default="production">
+  `development`, `test` or `production`. The image sets `production`; keep it. In production, logs
+  are JSON lines and the API reference is off unless you turn it on.
+</ParamField>
+
+<ParamField path="LOG_LEVEL" type="string" default="log">
+  `fatal`, `error`, `warn`, `log`, `debug` or `verbose`. Each level includes the ones before it.
+  Keep `warn` or more verbose for the first start: the setup link is written at `warn`.
+</ParamField>
+
+<ParamField path="DATABASE_POOL_MAX" type="number" default="10">
+  Maximum connections of the process's database pool, from 1 to 100. API and worker.
+</ParamField>
+
+<ParamField path="JOBS_POOL_MAX" type="number" default="2">
+  Maximum connections of the job queue's pool, from 1 to 100. The API uses it to enqueue jobs, the
+  worker to consume them.
+</ParamField>
+
+<ParamField path="API_DOCS_ENABLED" type="boolean">
+  `true` or `false`. Serves the OpenAPI document at `/openapi.json` and an API reference at `/docs`.
+  Defaults to `false` in production and `true` otherwise.
+</ParamField>
+
+See [Database](/self-hosting/database) to size the two pools against your server's connection limit.
+
+## Which process reads what
+
+| Variable                                          | Migration job | API | Worker   |
+| ------------------------------------------------- | ------------- | --- | -------- |
+| `DATABASE_URL`                                    | yes           | yes | yes      |
+| `INSTANCE_ID`                                     | yes           | yes | yes      |
+| `ENCRYPTION_KEY`                                  |               | yes | yes      |
+| `AUTH_SECRET`                                     |               | yes |          |
+| `CONSOLE_HOST`, `SETUP_TOKEN`, `API_DOCS_ENABLED` |               | yes |          |
+| `PORT`                                            |               | yes | optional |
+| `DATABASE_POOL_MAX`                               | yes           | yes | yes      |
+| `JOBS_POOL_MAX`, `LOG_LEVEL`, `NODE_ENV`          |               | yes | yes      |
+
+## Secrets
+
+`ENCRYPTION_KEY`, `AUTH_SECRET`, `SETUP_TOKEN` and the passwords in `DATABASE_URL` are secrets:
+
+- inject them at runtime from your secret store; never put them in an image, a Dockerfile or Git;
+- give each instance its own values;
+- **back up `ENCRYPTION_KEY`** with the same care as the database. It is never stored in the database, and without it the secrets admins configured cannot be decrypted: they would have to be entered again. Rotating it is not supported yet.
+
+Pilo never writes these values to its logs.
+
+## Telemetry
+
+The environment contract reserves `OTEL_SERVICE_NAME` and `OTEL_EXPORTER_OTLP_ENDPOINT` for OpenTelemetry. See [Operations](/self-hosting/operations#observability) for what the image emits today.

@@ -1,0 +1,92 @@
+---
+title: 'Admin console'
+description: 'The admin console shipped in the Pilo image: first run, admin roles, admin API keys and what each area does.'
+---
+
+The admin console is part of the Pilo image: the API serves it, there is no separate process to run. Admins use it to configure the instance and follow customers and sales. Everything it does goes through the admin API (`/v1/admin/*`), which you can also call directly with an admin API key.
+
+## Where it lives
+
+By default the console answers at `/console` on the API (for example `http://localhost:3000/console`).
+
+Set `CONSOLE_HOST` to a host name alone (for example `admin.example.com`) to serve the console at the root of that host (`https://admin.example.com/customers`). The console, its sign-in and the admin API then answer **only** on that host (`404` elsewhere), while the runtime API keeps answering on every host. See [Configuration](/self-hosting/configuration).
+
+<Note>
+  The console's session cookie is `Secure`: serve the console over HTTPS, or on `http://localhost`
+  in development.
+</Note>
+
+## First run
+
+While the instance has no admin, each API process writes a one-time setup link to its logs at start (warn level):
+
+```text
+http://localhost:3000/console/setup#<token>
+```
+
+Open it and create the **owner** account (email and a password of 12 to 256 characters). The first success spends every setup token; none is issued once an admin exists. The token sits after the `#`, so browsers never send it in requests or proxy logs.
+
+If your platform makes logs hard to read, set `SETUP_TOKEN` (a secret of 32 to 256 characters) and open `<console>/setup#<SETUP_TOKEN>` instead. It stops working once the owner exists; you can then remove it.
+
+## Admins and roles
+
+Admins are console accounts, separate from your application's users. Each has one role:
+
+| Role        | Can                                    |
+| ----------- | -------------------------------------- |
+| `owner`     | Everything, including managing admins. |
+| `admin`     | Everything except managing admins.     |
+| `read-only` | Read every area, change nothing.       |
+
+Owners add admins with an initial password given out of band, change roles and remove admins in **Settings › Admins**. The instance always keeps an owner. A role change applies to the admin's open sessions at their next request.
+
+Console sessions end after 12 hours without a request, after 7 days in any case, and at sign-out. Sign-in attempts are rate limited per address and per email. Each admin changes their own password in **Settings › Password**, which ends their other sessions.
+
+## Admin API keys
+
+For scripts, CI and tools such as the [MCP server](/sdks/mcp), an owner or admin creates an **admin API key** (`pak_…`) in **Settings › Admin keys**:
+
+- It holds admin scopes, by default the read scopes of its creator's role. It can never hold more than the creator's role allows, and a demotion of the creator narrows it at the next request.
+- It never manages admins, admin keys, or creates and revokes runtime API keys (`403 ADMIN_KEY_NOT_ALLOWED`), and never opens the runtime API.
+- The secret is shown once. Keys can expire and be revoked.
+
+```bash Terminal
+curl http://localhost:3000/v1/admin/catalog/products \
+  -H "Authorization: Bearer $PILO_ADMIN_KEY"
+```
+
+Admin scopes come in read and write pairs per area: `admin.catalog.*`, `admin.billing.*`, `admin.subscriptions.*`, `admin.identity.*`, `admin.organizations.*`, `admin.api-keys.*`, `admin.usage.*`, `admin.content.*`, `admin.email.*`, plus `admin.audit.read`. Each route lists its scope in the [API reference](/api-reference/introduction).
+
+## Runtime API keys
+
+Your application's backend calls the runtime API with an **API key** (`sk_…`) created in **Settings › API keys**. A key holds only the scopes it lists, for example `auth.flows` and `users.act` for a backend that serves signed-in people, or `usage.write` for a worker that only reports usage. The secret is shown once and only its hash is stored. Keys can expire and be revoked; revoked keys are kept for the audit. See [Backend integration](/guides/backend-integration).
+
+## Areas
+
+### Main menu
+
+| Area          | What it does                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**  | Sales analytics for a period (today, 7 days, 30 days, 3 months, 12 months, or custom dates), compared with the previous one: MRR and its movements, revenue, active and new subscriptions, churn, committed MRR, ARPU, checkouts and free trials. Filter by product and group by day, week or month. Flags past-due subscriptions.                                                    |
+| **Customers** | Organizations, sortable by creation, MRR or revenue, and exportable to CSV. Each organization shows its commerce (entitlements, subscriptions, purchases), members, credits, usage, ledger and activity. From there you assign subscriptions, record purchases, grant credits, manage members, transfer ownership, rename, change the logo, copy a billing portal link, or delete it. |
+| **Users**     | The accounts of the instance. Suspend and reinstate, sign out everywhere, turn two-factor off, remove a photo, grant a waitlisted account access, or delete an account.                                                                                                                                                                                                               |
+| **Sales**     | Every subscription, purchase and checkout, with counts per status, date filters and CSV export.                                                                                                                                                                                                                                                                                       |
+| **Products**  | The [catalog](/features/catalog) (products, revisions, prices, translations, groups, markets), [discounts and checkout links](/features/billing), and [usage](/features/usage-and-credits) (meters, sources, pricing versions).                                                                                                                                                       |
+| **Growth**    | [Early access](/features/early-access-and-contact) requests and settings, contact messages and settings.                                                                                                                                                                                                                                                                              |
+
+### Settings
+
+| Group            | Pages                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Instance**     | **Sign-in** (sign-up access, session lifetimes, password reset link, OAuth and OIDC providers), **Roles and permissions**, **Organizations and projects** (organization kinds, first visit, invitation and access request links), **Emails** (SMTP, test email, templates), **API keys**, **Webhooks** (endpoints, deliveries, private address setting). |
+| **Commerce**     | **Catalog** settings (primary group, locales, plan change timing), **Usage** settings (unit name, reservation policy), **Payments** (Stripe connection, price mappings and publication, import, tax, incoming provider events, billing policies).                                                                                                        |
+| **Access**       | **Admins**, **Admin keys**, **Audit log**.                                                                                                                                                                                                                                                                                                               |
+| **Your account** | **Password**, **Notifications** (the [sales emails](/features/emails#admins-sales-emails) you receive).                                                                                                                                                                                                                                                  |
+
+Each page shows only what your role can read.
+
+## Audit log
+
+Every admin operation that passed authentication is recorded, success or failure: event, route, status, request id, the credential (console session or admin key) and the scope that authorized it. Owners and admins read it in **Settings › Audit log**, filtered by actor, event, action and time range. The log is append-only and never stores a secret or a request body.
+
+See the [API reference](/api-reference/introduction) for every admin route.

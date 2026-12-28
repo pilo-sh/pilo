@@ -1,0 +1,176 @@
+---
+title: 'Metered usage and credits'
+description: 'Reserve credits before an operation, report what it consumed, settle the reservation and read balances.'
+---
+
+Pilo measures nothing itself: your backend reports consumption, Pilo converts it into credits with your pricing rules and debits the organization. For an expensive operation, your backend first **reserves** a budget, then reports usage against it, then **settles**.
+
+```text
+Reservation   how much you allow the operation to spend
+Usage event   what it really consumed (the truth)
+Settlement    reconciles the two and frees the rest
+```
+
+See [Usage and credits](/features/usage-and-credits) for the model behind this guide.
+
+## Set up once
+
+<Steps>
+  <Step title="Declare meters">
+    A meter is a technical quantity you report, such as `llm.tokens` or `sandbox.seconds`
+    (**Products › Meters**).
+  </Step>
+  <Step title="Create a usage source and link your key">
+    A source is the stable identity of the system that reports usage (**Products › Sources**). Link
+    the API key your backend uses to it. Reporting, reserving and reading balances without a session
+    require a key linked to an active source; otherwise `403 USAGE_SOURCE_FORBIDDEN`. A key reports
+    for one source at most.
+  </Step>
+  <Step title="Publish a pricing version">
+    Rules convert meter quantities into credits (**Products › Pricing versions**). A meter without a
+    rule is recorded for reporting only.
+  </Step>
+  <Step title="Give organizations credits">
+    Credits come from catalog allocations (a plan's monthly credits, a credit pack) or from a manual
+    grant in the console.
+  </Step>
+</Steps>
+
+The same setup on the admin API, with an admin API key:
+
+```bash
+ADMIN="Authorization: Bearer $PILO_ADMIN_KEY"
+curl -s -X POST localhost:3000/v1/admin/usage/meters -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"key":"llm.tokens","unit":"token"}'
+curl -s -X POST localhost:3000/v1/admin/usage/sources -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"key":"product-backend","displayName":"Product backend"}'
+curl -s -X PUT localhost:3000/v1/admin/usage/sources/product-backend/credentials/key_… -H "$ADMIN"
+curl -s -X POST localhost:3000/v1/admin/usage/pricing-versions -H "$ADMIN" -H 'content-type: application/json' \
+  -d '{"rules":[{"meter":"llm.tokens","dimensions":{},"rate":0.001}]}'
+```
+
+The runtime key needs `usage.write` to report and reserve, and `usage.read` to read.
+
+## 1. Reserve before the operation
+
+Pilo does not estimate anything: you say how much to reserve. The call is atomic, so two concurrent reservations never hold the same credits.
+
+<CodeGroup>
+
+```bash curl
+curl -s -X POST localhost:3000/v1/organizations/org_…/credit-reservations \
+  -H "Authorization: Bearer $PILO_API_KEY" -H 'content-type: application/json' \
+  -d '{"amount":500,"idempotencyKey":"op_1","reference":"build 42"}'
+```
+
+```ts TypeScript
+import { isPiloError } from '@pilo-sh/sdk';
+
+try {
+  const reservation = await pilo.usage.reserveCredits(
+    organizationId,
+    { amount: 500, reference: 'build 42' },
+    { idempotencyKey: 'op_1' },
+  );
+} catch (error) {
+  if (isPiloError(error, 'INSUFFICIENT_CREDITS')) {
+    // refuse the operation; error.details.available
+  } else throw error;
+}
+```
+
+```go Go
+reservation, err := client.Usage.ReserveCredits(ctx, organizationID,
+	pilo.UsageReserveCreditsParams{Amount: 500}, pilo.WithIdempotencyKey("op_1"))
+if pilo.IsCode(err, pilo.CodeInsufficientCredits) {
+	// refuse the operation
+}
+```
+
+</CodeGroup>
+
+- `402 INSUFFICIENT_CREDITS` refuses the operation, with `details.available`.
+- The same idempotency key and content answer the same reservation (`200`); different content answers `409 RESERVATION_CONFLICT`.
+- A reservation expires at `expiresAt`, or after the instance's default duration (**Settings › Usage**). An expired reservation holds nothing.
+- A reservation writes nothing to the ledger: it is an authorization, not a debit.
+
+## 2. Report usage against the reservation
+
+Report what the operation really consumed, naming the reservation. Each event carries an id unique across your source: it is the idempotency key.
+
+<CodeGroup>
+
+```bash curl
+curl -s -X POST localhost:3000/v1/usage-events -H "Authorization: Bearer $PILO_API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"id":"op_1:llm","organizationId":"org_…","reservationId":"crs_…","occurredAt":"2026-10-05T10:00:00Z","items":[{"meter":"llm.tokens","quantity":5000}]}'
+```
+
+```ts TypeScript
+const event = await pilo.usage.reportEvent(
+  {
+    organizationId,
+    reservationId: reservation.id,
+    occurredAt: new Date().toISOString(),
+    items: [{ meter: 'llm.tokens', quantity: 5000, dimensions: { model: 'm1' } }],
+  },
+  { idempotencyKey: 'op_1:llm' },
+);
+// event.credits: what it cost; event.available: what is left
+```
+
+```go Go
+event, err := client.Usage.ReportEvent(ctx, pilo.UsageReportEventParams{
+	OrganizationID: organizationID,
+	ReservationID:  pilo.Value(reservation.ID),
+	OccurredAt:     time.Now(),
+	Items:          []pilo.UsageReportEventParamsItem{{Meter: "llm.tokens", Quantity: 5000}},
+}, pilo.WithIdempotencyKey("op_1:llm"))
+```
+
+</CodeGroup>
+
+- An event is always recorded: the consumption already happened. Credits are taken from the grants that expire first; what is not covered becomes debt, repaid by the next allocation.
+- The same id and content answer the recorded result (`200`); different content answers `409 USAGE_EVENT_CONFLICT`. Use ids unique across every organization.
+- An unknown or inactive meter answers `422 UNKNOWN_METER`, so no consumption is lost silently.
+- `dimensions` (provider, model…) choose the pricing rule. `projectId` is for reporting. `metadata` is stored but not interpreted.
+- Usage without an expensive operation needs no reservation: report the event without `reservationId`.
+
+## 3. Settle or release
+
+When the operation ends, settle the reservation. Settlement takes no amount: what was consumed is the sum of the events attached to it, and the rest is freed. Reserved 500, consumed 327: 327 is debited and 173 freed. If the operation is cancelled, release it instead.
+
+<CodeGroup>
+
+```bash curl
+curl -s -X POST localhost:3000/v1/organizations/org_…/credit-reservations/crs_…/settle \
+  -H "Authorization: Bearer $PILO_API_KEY"
+```
+
+```ts TypeScript
+await pilo.usage.settleReservation(organizationId, reservation.id);
+// or: await pilo.usage.releaseReservation(organizationId, reservation.id);
+```
+
+```go Go
+_, err = client.Usage.SettleReservation(ctx, organizationID, reservation.ID)
+```
+
+</CodeGroup>
+
+Both are idempotent and final: a closed reservation accepts no new event (`409 RESERVATION_CLOSED`). Report late consumption without `reservationId`; it is never lost.
+
+## Read balances
+
+| Route                                                                              | Who                                        | Method                   |
+| ---------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------ |
+| `GET /v1/organizations/{organizationId}/credits`                                   | Any member, with their session             | `usage.getCredits`       |
+| `GET /v1/organizations/{organizationId}/credit-balance`                            | Your backend alone, key linked to a source | `usage.getCreditBalance` |
+| `GET /v1/organizations/{organizationId}/usage?from&to&groupBy=day\|meter\|project` | A member with `billing.manage`             | `usage.getUsage`         |
+
+Both balance routes answer `available`, `reserved` (held by pending reservations, not deducted from `available`), `debt`, `nextExpiry`, the current `period` with its `allowance` and `used`, and `included` meter quantities. Recurring allocations renew as soon as anything reads or moves the balance, so a balance read through the API is always current.
+
+<Warning>
+  Do not check a balance to authorize an operation: two requests can read the same balance at once.
+  Reserve instead.
+</Warning>

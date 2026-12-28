@@ -1,0 +1,110 @@
+---
+title: 'Build a pricing page'
+description: 'Read your public catalog with an API key, resolve prices per market and locale, then start a checkout.'
+---
+
+Your pricing page shows what the catalog sells, in the visitor's language and at the prices of their market. Your backend reads the catalog with an API key that holds `catalog.read`: no session and no organization are needed.
+
+<Note>
+  The catalog is read machine to machine, never directly from the browser. Render the page on your
+  server, or serve it from an endpoint of your backend.
+</Note>
+
+## Read the catalog
+
+<CodeGroup>
+
+```bash curl
+curl -s 'http://localhost:3000/v1/catalog/products?locale=en-US&market=FR' \
+  -H "Authorization: Bearer $PILO_API_KEY"
+```
+
+```ts TypeScript
+const { items: products } = await pilo.catalog.listProducts({ locale: 'en-US', market: 'FR' });
+```
+
+```go Go
+products, err := client.Catalog.ListProducts(ctx,
+	pilo.CatalogListProductsQuery{Locale: "en-US", Market: "FR"})
+```
+
+</CodeGroup>
+
+The list returns the active products available on that market, with their current revision:
+
+| Field                                                   | Meaning                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| `key`, `kind`                                           | The product's key (`PRO`) and kind (`plan`, `add_on`, `service`)    |
+| `group`                                                 | Its product group and selection (`SINGLE` or `MULTIPLE`), or `null` |
+| `name`, `shortDescription`, `description`, `highlights` | The description resolved for the locale                             |
+| `locale`                                                | The locale actually returned, or `null` without a translation       |
+| `entitlements`, `allocations`                           | What the product grants: limits, features, credits                  |
+| `prices`                                                | The prices resolved for the market, one per cadence                 |
+| `metadata`                                              | Free data you attached to the product                               |
+
+Each price has an `id`, `type` (`recurring` or `one_time`), `amount` in minor units (`2900` is 29.00), `currency`, `interval` (`month`, `year` or `null`), `intervalCount` and `trialDays`.
+
+To render one product, for example the page behind a checkout link, read it by key: `GET /v1/catalog/products/{key}?locale=…&market=…` (`pilo.catalog.getProduct(key, { locale, market })`). Private products are left out of the list but stay readable by key.
+
+## Markets and prices
+
+Locale, market and currency are independent: a person in France can read the page in English and pay the French price. Pilo never deduces the market from the language, and never detects the country: your backend chooses the market and passes it.
+
+Prices resolve separately for each cadence (one-time, monthly, yearly):
+
+1. the market's active price for that cadence;
+2. otherwise the default price for that cadence, **only if** its currency is the market's;
+3. otherwise the cadence is not offered on that market.
+
+Without `market`, only default prices apply. A product with no resolved price is left out. An unknown market answers `404 MARKET_NOT_FOUND`. Markets are created in the console (**Products › Markets**) with their countries and currency; per-market prices are commercial decisions, not currency conversions.
+
+```ts
+// Show monthly and yearly side by side
+const pro = products.find((product) => product.key === 'PRO');
+const monthly = pro?.prices.find((price) => price.interval === 'month');
+const yearly = pro?.prices.find((price) => price.interval === 'year');
+const format = (price: { amount: number; currency: string }) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: price.currency }).format(
+    price.amount / 100,
+  );
+```
+
+The list is paginated like every runtime list (`limit` up to 100, `pageInfo.nextCursor`); a catalog usually fits in one page.
+
+## Start a checkout
+
+When a signed-in member clicks **Buy** or **Subscribe**, your backend sends only the catalog price's `id`. Pilo resolves the product, revision, Stripe price and amount itself: the browser never sends an amount.
+
+<CodeGroup>
+
+```bash curl
+curl -s -X POST http://localhost:3000/v1/organizations/org_…/checkouts \
+  -H "Authorization: Bearer $PILO_API_KEY" -H "X-Session-Token: $SESSION" \
+  -H 'content-type: application/json' -d '{"priceId":"prc_…","promotionCode":"LAUNCH"}'
+```
+
+```ts TypeScript
+const checkout = await pilo.billing.createCheckout(
+  organizationId,
+  { priceId: monthly!.id, promotionCode },
+  { sessionToken },
+);
+// redirect the browser to checkout.url
+```
+
+```go Go
+checkout, err := client.Billing.CreateCheckout(ctx, organizationID,
+	pilo.BillingCreateCheckoutParams{PriceID: pilo.Ptr(priceID)}, pilo.WithSessionToken(token))
+```
+
+</CodeGroup>
+
+The key needs `billing.manage`, and the person must be allowed to manage the organization's billing. Common refusals:
+
+| Code                         | Why                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `409 BILLING_NOT_CONFIGURED` | No payment provider is connected. See [Connect Stripe](/guides/stripe).                      |
+| `422 PRICE_NOT_PAYABLE`      | The price is not linked to a Stripe price, is not sellable, or belongs to a private product. |
+| `422 PROMOTION_CODE_INVALID` | The code was refused; `details.reason` says why.                                             |
+
+A recurring price with `trialDays` starts a free trial, once per organization and product; pass `skipTrial: true` if your application grants trials its own way. To find out whether the organization already has a plan, read `GET /v1/organizations/{organizationId}/entitlements` (`primaryProduct`) with the person's session.

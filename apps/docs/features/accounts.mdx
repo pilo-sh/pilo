@@ -1,0 +1,169 @@
+---
+title: 'Accounts and sessions'
+description: 'Sign-up with an email code, sign-in, sessions, two-factor authentication, OAuth providers and self-service account settings.'
+---
+
+Pilo holds your application's user accounts. Your backend calls the runtime API with its API key and acts for a person by forwarding their **session token**. Pilo sets no cookie and renders no page: your front owns every screen, and your backend relays what the person typed.
+
+<Note>
+  Every rate-limited sign-in and account route requires the visitor's IP address in `X-Client-IP`
+  (`400 CLIENT_IP_REQUIRED` without it). Pilo trusts it because the request carries a valid API key.
+  Forward the visitor's user agent in `X-Client-User-Agent` too, on calls that open a session, so
+  the person's session list can show the device.
+</Note>
+
+The routes on this page need the `auth.flows` scope (sign-up, sign-in, password reset, OAuth) or `users.act` (anything the signed-in person does to their own account).
+
+## Sign-up with an email code
+
+<Steps>
+  <Step title="Check the address (optional)">
+    `POST /v1/auth/email-check` says whether an account exists for an address, whether it is
+    verified and how it signs in (`password` and/or provider ids). Use it for an "email first" form.
+    It is rate limited per IP.
+  </Step>
+  <Step title="Create the account">
+    `POST /v1/auth/sign-up` with `email`, `password`, `firstName` and `locale`. Pilo emails a
+    6-digit code. The account cannot sign in until the code is verified; signing up again before
+    that replaces the attempt.
+  </Step>
+  <Step title="Verify the code">
+    `POST /v1/auth/sign-up/verify` with the email and the code. The address is verified and the
+    person is signed in: the answer holds the `session` and the `account`.
+  </Step>
+</Steps>
+
+```ts
+await pilo.auth.signUp(
+  { email: 'ada@example.com', password, firstName: 'Ada', locale: 'en' },
+  { clientIp: ip },
+);
+const { session, account } = await pilo.auth.verifySignUp(
+  { email: 'ada@example.com', code: '123456' },
+  { clientIp: ip },
+);
+// Keep session.token in your own httpOnly cookie, until session.expiresAt.
+```
+
+Codes are valid 10 minutes and single use. One code is sent per minute and address (`POST /v1/auth/sign-up/code` sends a new one), and 3 wrong codes lock verification for 15 minutes.
+
+New accounts get the access set by the `signUpAccess` identity setting: `GRANTED` (default) or `WAITLIST`. A waitlisted account can sign in but reaches no organization until an admin grants it access. See [Early access](/features/early-access-and-contact).
+
+## Sign-in and sessions
+
+`POST /v1/auth/sign-in` takes an email and a password and returns a session. After 5 wrong passwords, the address is locked for 60 seconds. Unknown addresses are counted the same way, so sign-in never reveals whether an account exists.
+
+```bash Terminal
+curl -X POST http://localhost:3000/v1/auth/sign-in \
+  -H "Authorization: Bearer $PILO_API_KEY" \
+  -H "X-Client-IP: 203.0.113.7" \
+  -H "Content-Type: application/json" \
+  -d '{ "email": "ada@example.com", "password": "…" }'
+```
+
+Sessions are **opaque bearer tokens**, returned once. Your backend keeps the token (typically in its own httpOnly cookie) and sends it back in `X-Session-Token`. On each request of the person, `GET /v1/auth/session` answers who the token belongs to, with which access. It also says how the session was opened (`methods`, `twoFactorAt`, `mfa`), so your application can require a recent second step.
+
+`POST /v1/auth/sign-out` revokes the session.
+
+### Session lifetime
+
+How long sessions last is an identity setting (`PUT /v1/admin/identity/settings`, or **Settings › Sign-in** in the console):
+
+| Setting                     | Default | Meaning                                                |
+| --------------------------- | ------- | ------------------------------------------------------ |
+| `sessions.idleDays`         | 30      | A session not used for this long ends.                 |
+| `sessions.maxDays`          | none    | A session ends this long after it opened, used or not. |
+| `sessions.extendAfterHours` | 24      | How often use pushes a session's end further.          |
+
+Pilo applies the current settings each time it resolves a token, so lowering a limit ends the sessions already past it at their next request (`401 SESSION_INVALID`).
+
+### The person's sessions
+
+`GET /v1/me/sessions` lists the person's open sessions, newest first, with the current one marked. Each shows when it was created and last active, the approximate network (never the full address) and the browser and system. `DELETE /v1/me/sessions/{sessionId}` ends one; `POST /v1/me/sessions/revoke-others` ends all the others.
+
+Every session that ends through Pilo sends a `session.revoked` [webhook](/features/webhooks), so a backend that keeps its own sessions on top of Pilo's can end them too.
+
+## Password reset
+
+`POST /v1/auth/password-reset` emails a link to verified accounts only, and answers the same way for any address. The link points to your front, built from the `passwordResetUrlTemplate` identity setting (an absolute URL containing `{token}`). Without a template, password reset is disabled. Links are valid 1 hour and single use.
+
+Your reset page calls `POST /v1/auth/password-reset/inspect` to check the token, then `POST /v1/auth/password-reset/complete` with the new password. Every session of the account ends and the device is signed in.
+
+## Two-factor authentication
+
+A person can add a second step to their sign-ins: a time-based code from an authenticator app (TOTP: 6 digits, 30 seconds) or one of ten recovery codes.
+
+<Steps>
+  <Step title="Set up">
+    `POST /v1/me/two-factor/setup` with the current password returns a `secret` and its
+    `otpauthUrl`. Pilo draws no QR code: your front draws it. The URL holds the secret, so never
+    send it to a third party.
+  </Step>
+  <Step title="Enable">
+    `POST /v1/me/two-factor/enable` with a first code turns two-factor on, ends the person's other
+    sessions and returns ten recovery codes, shown this once.
+  </Step>
+</Steps>
+
+Once it is on, every call that would open a session (sign-in, OAuth callback, password reset completion) answers `403 TWO_FACTOR_REQUIRED` instead, with a `pendingToken` in `details`, valid 5 minutes. Send it with a `code` or a `recoveryCode` to `POST /v1/auth/two-factor` to get the session.
+
+```ts
+import { isPiloError } from '@pilo-sh/sdk';
+
+try {
+  return await pilo.auth.signIn({ email, password }, { clientIp: ip });
+} catch (error) {
+  if (!isPiloError(error, 'TWO_FACTOR_REQUIRED')) throw error;
+  const { pendingToken } = error.details as { pendingToken: string };
+  // Ask the person for a code, then:
+  return await pilo.auth.completeTwoFactor({ pendingToken, code }, { clientIp: ip });
+}
+```
+
+A code is accepted once. Five wrong codes lock the account's two-factor checks for 15 minutes. `POST /v1/me/two-factor/recovery-codes` replaces the recovery codes, and `POST /v1/me/two-factor/disable` takes the current password **and** a code. If a person loses their device and their recovery codes, an admin turns their two-factor off from the console.
+
+## OAuth and OpenID Connect providers
+
+An admin configures sign-in providers in the console (**Settings › Sign-in**) or with `PUT /v1/admin/identity/oauth-providers/{provider}`. Built-in types are Google, GitHub, Microsoft, Apple, GitLab (including self-hosted), LinkedIn, Discord and Slack. You can add any number of OpenID Connect providers (Okta, Entra ID, Keycloak, Auth0…) with a discovery URL. Each instance registers its own OAuth clients; secrets are encrypted at rest and never returned.
+
+<Steps>
+  <Step title="List providers">
+    `GET /v1/auth/oauth/providers` returns the enabled providers to show on your sign-in page.
+  </Step>
+  <Step title="Start">
+    `POST /v1/auth/oauth/{provider}/start` returns the provider `url` and a `state`. Bind the state
+    to the browser (for example in a cookie), then redirect.
+  </Step>
+  <Step title="Complete">
+    On your callback page, check the state against the cookie, then send `state` and `code` (or the
+    provider's `error`) to `POST /v1/auth/oauth/{provider}/callback`. The answer is a session, like
+    a sign-in.
+  </Step>
+</Steps>
+
+A provider is linked to an existing account with the same address only when both the provider and the account verified that address; otherwise the sign-in is refused with `EMAIL_ALREADY_USED`.
+
+## Account settings
+
+The signed-in person manages their own account. These routes act on the session's account only.
+
+| Action                                                           | Route                                      |
+| ---------------------------------------------------------------- | ------------------------------------------ |
+| Read or update the profile (first name, locale, photo address)   | `GET`, `PATCH /v1/me`                      |
+| Upload or remove a photo (PNG, JPEG or WebP, 256 KB at most)     | `PUT`, `DELETE /v1/me/avatar`              |
+| Change the password (current password required)                  | `PUT /v1/me/password`                      |
+| Change the email address: a 6-digit code goes to the new address | `POST /v1/me/email-change`, then `/verify` |
+| See, link and unlink sign-in providers                           | `/v1/me/sign-in-methods`                   |
+| Delete the account (current password required)                   | `POST /v1/me/deletion`                     |
+
+Changing the password, the email address, two-factor or a sign-in method ends the person's **other** sessions and emails the account. An account created with a provider has no password (`409 PASSWORD_NOT_SET`) until it sets one through the password reset. Unlinking the last way to sign in is refused (`409 LAST_SIGN_IN_METHOD`).
+
+### Account deletion
+
+Deleting an account deletes its personal organization, removes it from its other organizations and deletes its sessions and sign-in methods. Its address can sign up again. Pilo refuses the deletion, listing the blocking organizations in `details.organizations`, while the account owns a team organization (`ACCOUNT_OWNS_ORGANIZATIONS`) or one of its organizations has a running paid subscription (`ACCOUNT_HAS_ACTIVE_SUBSCRIPTIONS`).
+
+## What admins can do
+
+From the console's **Users** area (scope `admin.identity.write`), an admin can suspend and reinstate an account, sign it out everywhere, turn its two-factor off, remove its photo, grant a waitlisted account access, and delete it. A suspended account's sessions end and every later sign-in answers `403 ACCOUNT_SUSPENDED`.
+
+See the [API reference](/api-reference/introduction) for every route, field and error code, and the [TypeScript SDK](/sdks/typescript) for typed helpers.
