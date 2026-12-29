@@ -384,7 +384,7 @@ One secret is logged on purpose: the first-run setup token (ADR-015 § 4), once 
 
 Email jobs (`notifications.deliver-email`), which pg-boss stores in `pgboss.job`, hold no secret in clear (#88). The recipient, the locale and the variables are sealed with `ENCRYPTION_KEY` (AES-256-GCM) when the email is queued and opened by the worker only. This covers verification codes, reset and invitation links, and contact messages. Only the email's type stays readable, for operations. A job waits at most a day and is deleted an hour after it is delivered or fails, in line with the short life of the secrets it carries.
 
-Emails the application writes itself (`POST /v1/emails`, scope `emails.send`) wait in a queue of their own (`notifications.deliver-application-email`), under the same rules: recipient and content sealed, a day at most. Only the application's backend sends them, never a visitor or an admin key; the sender is always the address of the email settings; one address receives at most 30 an hour. The HTML is sent as it is: the application escapes what people typed.
+Emails the application writes itself (`POST /v1/emails`, scope `emails.send`) wait in a queue of their own (`notifications.deliver-application-email`), under the same rules: recipient and content sealed, a day at most. Only the application's backend sends them, never a visitor or an admin key; the sender is always the address of the email settings; one address receives at most 30 an hour, one key sends at most 500 an hour and the instance at most 1,000, so a leaked key never makes the instance a spam relay that burns the domain of its sign-in codes. The HTML is sent as it is: the application escapes what people typed.
 
 ## Database
 

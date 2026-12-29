@@ -60,7 +60,7 @@ await pilo.emails.send({
 ```
 
 - `202` means queued: the worker delivers it, with retries for about an hour. Without SMTP settings it answers `422 EMAIL_NOT_CONFIGURED`.
-- One recipient a call, and at most 30 emails an hour to the same address (`429` beyond).
+- One recipient a call. At most 30 emails an hour to the same address, 500 an hour for one API key and 1,000 an hour for the whole instance (`429` beyond, with `Retry-After`). They protect your sending domain, which also carries the sign-in codes: this is not a tool for newsletters.
 - The content is sent as it is. Escape what people typed in the HTML.
 - Calling twice sends twice: keep on your side what you already sent.
 
