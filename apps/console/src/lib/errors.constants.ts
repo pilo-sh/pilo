@@ -12,6 +12,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ADMIN_LAST_OWNER: 'errors.lastOwner',
   ADMIN_PASSWORD_INVALID: 'errors.passwordInvalid',
   API_KEY_NOT_FOUND: 'errors.apiKeyNotFound',
+  API_KEY_REVOKED: 'errors.apiKeyRevoked',
   EMAIL_NOT_CONFIGURED: 'errors.emailNotConfigured',
   EMAIL_DESTINATION_REFUSED: 'errors.emailDestinationRefused',
   EMAIL_TEMPLATE_NOT_FOUND: 'errors.emailTemplateNotFound',

@@ -21,6 +21,13 @@ export interface CreateApiKeyInput {
   expiresAt?: string;
 }
 
+// PATCH /v1/admin/api-keys/{id}: what changes, at least one. The scopes replace the whole list.
+export interface UpdateApiKeyInput {
+  id: string;
+  name?: string;
+  scopes?: string[];
+}
+
 // Whether the API still accepts a key.
 export type ApiKeyState = 'active' | 'expired' | 'revoked';
 
