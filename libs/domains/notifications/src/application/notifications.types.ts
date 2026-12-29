@@ -86,6 +86,11 @@ export interface EmailDeliveryJob {
   sealed: string;
 }
 
+// The same for an email the application wrote: its recipient and its content are sealed.
+export interface ApplicationEmailJob {
+  sealed: string;
+}
+
 export interface EffectiveEmailTemplate extends EmailTemplateContent {
   type: EmailType;
   locale: string;

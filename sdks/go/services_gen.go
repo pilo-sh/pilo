@@ -21,6 +21,7 @@ type Client struct {
 	Account            *AccountService
 	EarlyAccess        *EarlyAccessService
 	Contact            *ContactService
+	Emails             *EmailsService
 	Organizations      *OrganizationsService
 	Invitations        *InvitationsService
 	Directory          *DirectoryService
@@ -37,6 +38,7 @@ func (c *Client) bindServices() {
 	c.Account = &AccountService{client: c}
 	c.EarlyAccess = &EarlyAccessService{client: c}
 	c.Contact = &ContactService{client: c}
+	c.Emails = &EmailsService{client: c}
 	c.Organizations = &OrganizationsService{client: c}
 	c.Invitations = &InvitationsService{client: c}
 	c.Directory = &DirectoryService{client: c}
@@ -594,6 +596,22 @@ func (s *ContactService) Send(ctx context.Context, params ContactSendParams, opt
 		return nil, err
 	}
 	return &out, nil
+}
+
+// EmailsService holds the emails operations of the runtime API.
+type EmailsService struct {
+	client *Client
+}
+
+// Send: send an email your application wrote, to one person.
+//
+// It leaves from the address of the email settings. `202` means queued: delivery is retried for about an hour. The content is sent as it is, without template. Calling twice sends twice.
+//
+// POST /v1/emails. Scope: emails.send.
+//
+// Errors: 400 INVALID_REQUEST; 401 UNAUTHENTICATED; 403 INSUFFICIENT_SCOPE; 422 EMAIL_NOT_CONFIGURED; 429 RATE_LIMITED.
+func (s *EmailsService) Send(ctx context.Context, params EmailsSendParams, opts ...RequestOption) error {
+	return s.client.do(ctx, http.MethodPost, "/v1/emails", nil, nil, params, nil, opts, !needsClientIP)
 }
 
 // OrganizationsService holds the organizations operations of the runtime API.

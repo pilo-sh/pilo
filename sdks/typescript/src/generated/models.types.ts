@@ -91,6 +91,9 @@ export type EarlyAccessDescribeParams = Json<paths['/v1/early-access-requests/{e
 export type ContactSendParams = Json<paths['/v1/contact-messages']['post']['requestBody']>;
 export type ContactSendResponse = Json<paths['/v1/contact-messages']['post']['responses'][201]>;
 
+// emails
+export type EmailsSendParams = Json<paths['/v1/emails']['post']['requestBody']>;
+
 // organizations
 export type OrganizationsListResponse = Json<paths['/v1/organizations']['get']['responses'][200]>;
 export type OrganizationsCreateParams = Json<paths['/v1/organizations']['post']['requestBody']>;
@@ -192,6 +195,7 @@ export type PiloErrorCode =
   | 'EARLY_ACCESS_REQUEST_NOT_FOUND'
   | 'EMAIL_ALREADY_USED'
   | 'EMAIL_CHANGE_NOT_PENDING'
+  | 'EMAIL_NOT_CONFIGURED'
   | 'EMAIL_NOT_VERIFIED'
   | 'FORBIDDEN'
   | 'IMAGE_FORMAT_UNSUPPORTED'
@@ -593,6 +597,12 @@ export interface OperationErrorCodes {
     | 'INVALID_REQUEST'
     | 'RATE_LIMITED'
     | 'TOPIC_NOT_ALLOWED'
+    | 'UNAUTHENTICATED';
+  'emails.send':
+    | 'EMAIL_NOT_CONFIGURED'
+    | 'INSUFFICIENT_SCOPE'
+    | 'INVALID_REQUEST'
+    | 'RATE_LIMITED'
     | 'UNAUTHENTICATED';
   'organizations.list':
     | 'ACCESS_PENDING'

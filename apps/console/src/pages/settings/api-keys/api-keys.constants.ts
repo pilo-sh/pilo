@@ -13,6 +13,7 @@ export const API_KEY_SCOPE_GROUPS: readonly ApiKeyScopeGroup[] = [
   { id: 'projects', scopes: ['projects.read', 'projects.write'] },
   { id: 'billing', scopes: ['catalog.read', 'billing.read', 'billing.manage'] },
   { id: 'usage', scopes: ['usage.read', 'usage.write'] },
+  { id: 'emails', scopes: ['emails.send'] },
 ];
 
 export const API_KEY_EXPIRIES: readonly ApiKeyExpiry[] = ['never', '30', '90', '365', 'date'];

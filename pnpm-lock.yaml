@@ -780,6 +780,9 @@ importers:
       '@pilo/outbound':
         specifier: workspace:^
         version: link:../../shared/outbound
+      '@pilo/rate-limit':
+        specifier: workspace:^
+        version: link:../../shared/rate-limit
       '@pilo/redaction':
         specifier: workspace:^
         version: link:../../shared/redaction

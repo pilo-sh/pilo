@@ -80,6 +80,38 @@ describe('worker', () => {
     });
     expect(await receivedEmailText(mailpit, email?.ID ?? '')).toContain('&lt;b&gt;Hi&lt;/b&gt;');
   });
+
+  it('delivers an email the application wrote, as it is', async () => {
+    await clearReceivedEmails(mailpit);
+    // As the API queues it: sealed.
+    const sealed = new AesGcmSecretCipher(ENCRYPTION_KEY).encrypt(
+      JSON.stringify({
+        to: 'ada@example.com',
+        subject: 'Weekly report {{week}}',
+        text: 'Sales: 12',
+        html: '<p>Sales: <b>12</b></p>',
+      }),
+    );
+    await new PgBossJobQueue(producerBoss).enqueue(
+      {
+        name: 'notifications.deliver-application-email',
+        retryLimit: 0,
+        retryDelaySeconds: 1,
+        retryBackoff: false,
+        expireInSeconds: 60,
+      },
+      { sealed },
+    );
+
+    const [email] = await waitForEmails(mailpit, 1);
+    expect(email).toMatchObject({
+      Subject: 'Weekly report {{week}}',
+      To: [{ Address: 'ada@example.com' }],
+      From: { Address: 'hello@example.com', Name: 'Example' },
+    });
+    expect(await receivedEmailText(mailpit, email?.ID ?? '')).toContain('<b>12</b>');
+  });
+
   it('delivers outbox events to the endpoints, signed (ADR-018)', async () => {
     const received: { headers: IncomingHttpHeaders; body: string }[] = [];
     const server = createServer((request, response) => {

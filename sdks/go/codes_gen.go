@@ -31,6 +31,7 @@ const (
 	CodeEarlyAccessRequestNotFound         = "EARLY_ACCESS_REQUEST_NOT_FOUND"
 	CodeEmailAlreadyUsed                   = "EMAIL_ALREADY_USED"
 	CodeEmailChangeNotPending              = "EMAIL_CHANGE_NOT_PENDING"
+	CodeEmailNotConfigured                 = "EMAIL_NOT_CONFIGURED"
 	CodeEmailNotVerified                   = "EMAIL_NOT_VERIFIED"
 	CodeForbidden                          = "FORBIDDEN"
 	CodeImageFormatUnsupported             = "IMAGE_FORMAT_UNSUPPORTED"

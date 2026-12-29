@@ -312,6 +312,8 @@ Owns transactional product notifications such as:
 - trial ending;
 - subscription changes.
 
+It also sends the emails the application writes itself (`POST /v1/emails`), as they are: no template, no recipient list, no campaign.
+
 ### webhooks
 
 Outbound events (ADR-018): the HTTPS endpoints an admin registers, the event types each one subscribes to (no wildcard), their Standard Webhooks signing secrets (encrypted, shown once) and the instance's setting for private addresses. 

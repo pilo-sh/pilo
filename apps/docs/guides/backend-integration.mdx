@@ -36,6 +36,7 @@ Browser ──▶ your backend (holds sk_… and the person's session token) ─
 | `catalog.read`                     | The public catalog                                                                         |
 | `billing.read` / `billing.manage`  | Entitlements, subscriptions, purchases / checkouts, portal, plan changes, cancellation     |
 | `usage.read` / `usage.write`       | Credits, usage reports, reservations / usage events, reservations                          |
+| `emails.send`                      | Emails your application writes, sent through your SMTP server                              |
 
 Reading routes need the area's read scope, the others its write scope. A key without the scope a route needs answers `403 INSUFFICIENT_SCOPE`. A key holds only the scopes it lists, never one added later. You can also give it an expiry.
 

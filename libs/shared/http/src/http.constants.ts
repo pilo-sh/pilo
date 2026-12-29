@@ -188,6 +188,8 @@ export const RUNTIME_AREAS = {
   catalog: { read: 'catalog.read', write: 'catalog.read' },
   billing: { read: 'billing.read', write: 'billing.manage' },
   usage: { read: 'usage.read', write: 'usage.write' },
+  // Emails the application writes itself, sent with the instance's settings.
+  emails: { read: 'emails.send', write: 'emails.send' },
 } as const;
 
 // Every runtime scope, once (ADR-013 § 8).

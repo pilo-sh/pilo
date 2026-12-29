@@ -443,7 +443,8 @@
       "users": "Utilisateurs",
       "projects": "Projets",
       "billing": "Facturation",
-      "usage": "Consommation"
+      "usage": "Consommation",
+      "emails": "E-mails"
     },
     "scopeHints": {
       "auth_flows": "Vérification d'e-mail, inscription, connexion, déconnexion, réinitialisation du mot de passe, OAuth",
@@ -456,7 +457,8 @@
       "billing_read": "Droits, abonnements, achats",
       "billing_manage": "Paiements, portail, changements de produit, résiliation",
       "usage_read": "Crédits, rapports, réservations",
-      "usage_write": "Déclarer la consommation, réserver des crédits"
+      "usage_write": "Déclarer la consommation, réserver des crédits",
+      "emails_send": "Envoyer des e-mails écrits par votre application"
     },
     "expires": "Expiration",
     "expiresHint": "Ou à la date de votre choix.",

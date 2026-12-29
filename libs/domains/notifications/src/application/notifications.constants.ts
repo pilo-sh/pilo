@@ -1,6 +1,7 @@
 import { SecretDecryptionError } from '@pilo/encryption';
 import type { JobDefinition } from '@pilo/jobs';
-import type { EmailDeliveryJob } from './notifications.types.js';
+import type { RateLimitRule } from '@pilo/rate-limit';
+import type { ApplicationEmailJob, EmailDeliveryJob } from './notifications.types.js';
 
 export const EMAIL_SETTINGS_REPOSITORY = Symbol('EMAIL_SETTINGS_REPOSITORY');
 export const EMAIL_TEMPLATE_REPOSITORY = Symbol('EMAIL_TEMPLATE_REPOSITORY');
@@ -36,3 +37,14 @@ export const DELIVER_EMAIL_JOB: JobDefinition<EmailDeliveryJob> = {
   deleteAfterSeconds: 3_600,
   trustedErrors: [SecretDecryptionError],
 };
+
+// The same policy for the emails the application writes, in a queue of their own: many of
+// them never delay a sign-in code.
+export const DELIVER_APPLICATION_EMAIL_JOB: JobDefinition<ApplicationEmailJob> = {
+  ...DELIVER_EMAIL_JOB,
+  name: 'notifications.deliver-application-email',
+};
+
+export const APPLICATION_EMAIL_RATE_LIMITS = {
+  perRecipient: { name: 'emails.send.recipient', limit: 30, windowSeconds: 3600 },
+} satisfies Record<string, RateLimitRule>;

@@ -13,8 +13,18 @@ export async function sendWithSettings(
   template: EmailTemplateContent,
   variables: EmailVariables,
 ): Promise<void> {
+  await sendContent(transport, cipher, settings, to, renderEmailTemplate(template, variables));
+}
+
+// Sends a content that is ready.
+export async function sendContent(
+  transport: EmailTransport,
+  cipher: SecretCipher,
+  settings: EmailSettings,
+  to: string,
+  content: EmailTemplateContent,
+): Promise<void> {
   const state = settings.toState();
-  const rendered = renderEmailTemplate(template, variables);
   await transport.send(
     {
       host: state.smtpHost,
@@ -23,6 +33,6 @@ export async function sendWithSettings(
       username: state.smtpUsername,
       password: state.encryptedSmtpPassword ? cipher.decrypt(state.encryptedSmtpPassword) : null,
     },
-    { from: { address: state.fromAddress, name: state.fromName }, to, ...rendered },
+    { from: { address: state.fromAddress, name: state.fromName }, to, ...content },
   );
 }

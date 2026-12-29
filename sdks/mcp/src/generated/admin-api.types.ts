@@ -2642,7 +2642,7 @@ export interface operations {
                      *       "projects.write"
                      *     ]
                      */
-                    scopes: (("auth.flows" | "forms.submit" | "users.act" | "organizations.read" | "projects.read" | "projects.write" | "catalog.read" | "billing.read" | "billing.manage" | "usage.read" | "usage.write") | string)[];
+                    scopes: (("auth.flows" | "forms.submit" | "users.act" | "organizations.read" | "projects.read" | "projects.write" | "catalog.read" | "billing.read" | "billing.manage" | "usage.read" | "usage.write" | "emails.send") | string)[];
                     /**
                      * Format: date-time
                      * @description Optional expiry, in the future: the key is refused afterwards.

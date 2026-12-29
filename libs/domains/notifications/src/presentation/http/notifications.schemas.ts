@@ -50,6 +50,24 @@ export const sendTestEmailSchema = z.strictObject({
   to: z.email().max(EMAIL_MAX_LENGTH).meta({ example: 'founder@example.com' }),
 });
 
+export const sendEmailSchema = z.strictObject({
+  to: z
+    .email()
+    .max(EMAIL_MAX_LENGTH)
+    .meta({ description: 'One person.', example: 'ada@example.com' }),
+  subject: z.string().min(1).max(SUBJECT_MAX_LENGTH).meta({ example: 'Your weekly report' }),
+  text: z
+    .string()
+    .min(1)
+    .max(TEXT_BODY_MAX_LENGTH)
+    .meta({ description: 'Shown by mail programs without HTML.', example: 'Sales: 12' }),
+  html: z
+    .string()
+    .min(1)
+    .max(HTML_BODY_MAX_LENGTH)
+    .meta({ description: 'Sent as it is: escape what people typed.', example: '<p>Sales: 12</p>' }),
+});
+
 export const emailTemplateBodySchema = z.strictObject({
   subject: z.string().min(1).max(SUBJECT_MAX_LENGTH).meta({ example: 'New message from {{name}}' }),
   text: z.string().min(1).max(TEXT_BODY_MAX_LENGTH),
@@ -102,6 +120,7 @@ export const updateOperatorNotificationsSchema = z.strictObject({
 export const UPDATE_EMAIL_SETTINGS_OPENAPI = toOpenApiSchema(updateEmailSettingsSchema, 'input');
 export const EMAIL_SETTINGS_RESPONSE_OPENAPI = toOpenApiSchema(emailSettingsResponseSchema);
 export const SEND_TEST_EMAIL_OPENAPI = toOpenApiSchema(sendTestEmailSchema, 'input');
+export const SEND_EMAIL_OPENAPI = toOpenApiSchema(sendEmailSchema, 'input');
 export const EMAIL_TEMPLATE_BODY_OPENAPI = toOpenApiSchema(emailTemplateBodySchema, 'input');
 export const EMAIL_TEMPLATE_RESPONSE_OPENAPI = toOpenApiSchema(emailTemplateResponseSchema);
 export const EMAIL_TEMPLATE_LIST_RESPONSE_OPENAPI = toOpenApiSchema(

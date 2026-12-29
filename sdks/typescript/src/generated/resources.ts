@@ -419,6 +419,18 @@ export function createResources(transport: Transport) {
         return transport.request('POST', '/v1/contact-messages', { body }, options);
       },
     },
+    emails: {
+      /**
+       * Send an email your application wrote, to one person
+       *
+       * It leaves from the address of the email settings. `202` means queued: delivery is retried for about an hour. The content is sent as it is, without template. Calling twice sends twice.
+       *
+       * `POST /v1/emails` · scope `emails.send`
+       */
+      send(body: models.EmailsSendParams, options?: CallOptions): PiloPromise<void> {
+        return transport.request('POST', '/v1/emails', { body }, options);
+      },
+    },
     organizations: {
       /**
        * The signed-in person’s organizations

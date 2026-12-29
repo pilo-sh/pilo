@@ -12,6 +12,13 @@ export class EmailTemplateInvalidError extends Error {
   }
 }
 
+export class ApplicationEmailInvalidError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ApplicationEmailInvalidError';
+  }
+}
+
 export class EmailTemplateNotFoundError extends Error {
   constructor(
     readonly type: string,
