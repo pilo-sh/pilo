@@ -80,6 +80,7 @@ const (
 	CodeProviderIdentityInUse              = "PROVIDER_IDENTITY_IN_USE"
 	CodeProviderUnavailable                = "PROVIDER_UNAVAILABLE"
 	CodeRateLimited                        = "RATE_LIMITED"
+	CodeReauthenticationRequired           = "REAUTHENTICATION_REQUIRED"
 	CodeReservationClosed                  = "RESERVATION_CLOSED"
 	CodeReservationConflict                = "RESERVATION_CONFLICT"
 	CodeReservationNotFound                = "RESERVATION_NOT_FOUND"

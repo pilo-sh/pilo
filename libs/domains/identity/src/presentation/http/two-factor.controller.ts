@@ -59,16 +59,19 @@ export class TwoFactorController {
     summary:
       'Start turning two-factor authentication on: a secret for an authenticator application',
     description:
-      'Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` as for the password change). Answers the secret and its `otpauth://` URL (TOTP: SHA-1, 6 digits, 30 seconds; issuer: the application’s name, label: the account’s address) to draw as a QR code on your side. Two-factor is **not** on yet: it is once a first code is given to `POST /v1/me/two-factor/enable`. Asking again replaces the pending secret. `TWO_FACTOR_ALREADY_ENABLED` (409): turn it off first. `PASSWORD_NOT_SET` (409): the account signs in with a provider only; two-factor needs a password, which a password reset sets.',
+      'An account with a password gives it: `currentPassword` (`CURRENT_PASSWORD_REQUIRED` 400 without it; `INVALID_CURRENT_PASSWORD` and `TOO_MANY_ATTEMPTS` as for the password change). An account that signs in with providers only has none: its session must come from a sign-in of the last 10 minutes, by any method (`session.recent` of `GET /v1/auth/session`), or the route answers `REAUTHENTICATION_REQUIRED` (403, `details.maxAgeSeconds`) and the person signs in again before retrying. Answers the secret and its `otpauth://` URL (TOTP: SHA-1, 6 digits, 30 seconds; issuer: the application’s name, label: the account’s address) to draw as a QR code on your side. Two-factor is **not** on yet: it is once a first code is given to `POST /v1/me/two-factor/enable`. Asking again replaces the pending secret. `TWO_FACTOR_ALREADY_ENABLED` (409): turn it off first.',
   })
   @ApiClientIpHeader()
   @ApiBody({ schema: START_TWO_FACTOR_SETUP_OPENAPI })
   @ApiResponse({ status: 200, schema: TWO_FACTOR_SETUP_RESPONSE_OPENAPI })
   @ApiErrorCodes({
-    400: [],
+    400: [IDENTITY_ERROR_CODES.currentPasswordRequired],
     401: [IDENTITY_ERROR_CODES.sessionInvalid],
-    403: [IDENTITY_ERROR_CODES.invalidCurrentPassword],
-    409: [IDENTITY_ERROR_CODES.passwordNotSet, IDENTITY_ERROR_CODES.twoFactorAlreadyEnabled],
+    403: [
+      IDENTITY_ERROR_CODES.invalidCurrentPassword,
+      IDENTITY_ERROR_CODES.reauthenticationRequired,
+    ],
+    409: [IDENTITY_ERROR_CODES.twoFactorAlreadyEnabled],
     429: [IDENTITY_ERROR_CODES.tooManyAttempts],
   })
   async setup(
@@ -77,7 +80,11 @@ export class TwoFactorController {
     @ClientIp() clientIp: string,
   ): Promise<TwoFactorSetupResponse> {
     try {
-      return await this.startSetup.execute({ ...body, sessionToken, clientIp });
+      return await this.startSetup.execute({
+        sessionToken,
+        clientIp,
+        currentPassword: body.currentPassword,
+      });
     } catch (error) {
       throw toIdentityHttpError(error);
     }
@@ -124,16 +131,19 @@ export class TwoFactorController {
     operationId: 'account.regenerateRecoveryCodes',
     summary: 'Replace the recovery codes',
     description:
-      'Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change). Answers ten new recovery codes, shown now only; the previous ones stop working. `TWO_FACTOR_NOT_ENABLED` (409).',
+      'An account with a password gives it: `currentPassword` (`CURRENT_PASSWORD_REQUIRED` 400 without it; `INVALID_CURRENT_PASSWORD` and `TOO_MANY_ATTEMPTS` as for the password change). An account that signs in with providers only has none: its session must come from a sign-in of the last 10 minutes, by any method (`session.recent` of `GET /v1/auth/session`), or the route answers `REAUTHENTICATION_REQUIRED` (403, `details.maxAgeSeconds`) and the person signs in again before retrying. Answers ten new recovery codes, shown now only; the previous ones stop working. `TWO_FACTOR_NOT_ENABLED` (409).',
   })
   @ApiClientIpHeader()
   @ApiBody({ schema: REGENERATE_RECOVERY_CODES_OPENAPI })
   @ApiResponse({ status: 200, schema: RECOVERY_CODES_RESPONSE_OPENAPI })
   @ApiErrorCodes({
-    400: [],
+    400: [IDENTITY_ERROR_CODES.currentPasswordRequired],
     401: [IDENTITY_ERROR_CODES.sessionInvalid],
-    403: [IDENTITY_ERROR_CODES.invalidCurrentPassword],
-    409: [IDENTITY_ERROR_CODES.passwordNotSet, IDENTITY_ERROR_CODES.twoFactorNotEnabled],
+    403: [
+      IDENTITY_ERROR_CODES.invalidCurrentPassword,
+      IDENTITY_ERROR_CODES.reauthenticationRequired,
+    ],
+    409: [IDENTITY_ERROR_CODES.twoFactorNotEnabled],
     429: [IDENTITY_ERROR_CODES.tooManyAttempts],
   })
   async regenerate(
@@ -143,7 +153,11 @@ export class TwoFactorController {
   ): Promise<RecoveryCodesResponse> {
     try {
       return {
-        recoveryCodes: await this.regenerateCodes.execute({ ...body, sessionToken, clientIp }),
+        recoveryCodes: await this.regenerateCodes.execute({
+          sessionToken,
+          clientIp,
+          currentPassword: body.currentPassword,
+        }),
       };
     } catch (error) {
       throw toIdentityHttpError(error);
@@ -156,16 +170,23 @@ export class TwoFactorController {
     operationId: 'account.disableTwoFactor',
     summary: 'Turn two-factor authentication off',
     description:
-      'Needs the current password (`INVALID_CURRENT_PASSWORD`, `TOO_MANY_ATTEMPTS` and `PASSWORD_NOT_SET` as for the password change) **and** the second factor: either `code` (the authenticator application’s) or `recoveryCode`. The secret and the recovery codes are removed and the account signs in with its first step alone. The person’s other sessions end, the session used stays valid, and the account’s address is told by email. `INVALID_CODE` (400) carries `details.remainingAttempts`; 5 wrong codes lock the account’s two-factor checks for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `TWO_FACTOR_NOT_ENABLED` (409). Counted per visitor address (`429` with `retryAfter`).',
+      'An account with a password gives it: `currentPassword` (`CURRENT_PASSWORD_REQUIRED` 400 without it; `INVALID_CURRENT_PASSWORD` and `TOO_MANY_ATTEMPTS` as for the password change). An account that signs in with providers only has none: its session must come from a sign-in of the last 10 minutes, by any method (`session.recent` of `GET /v1/auth/session`), or the route answers `REAUTHENTICATION_REQUIRED` (403, `details.maxAgeSeconds`) and the person signs in again before retrying. It also needs the second factor: either `code` (the authenticator application’s) or `recoveryCode`. The secret and the recovery codes are removed and the account signs in with its first step alone. The person’s other sessions end, the session used stays valid, and the account’s address is told by email. `INVALID_CODE` (400) carries `details.remainingAttempts`; 5 wrong codes lock the account’s two-factor checks for 15 minutes (`TOO_MANY_ATTEMPTS`, `retryAfter`). `TWO_FACTOR_NOT_ENABLED` (409). Counted per visitor address (`429` with `retryAfter`).',
   })
   @ApiClientIpHeader()
   @ApiBody({ schema: DISABLE_TWO_FACTOR_OPENAPI })
   @ApiResponse({ status: 204, description: 'Two-factor authentication is off.' })
   @ApiErrorCodes({
-    400: [IDENTITY_ERROR_CODES.invalidCode, IDENTITY_ERROR_CODES.invalidRequest],
+    400: [
+      IDENTITY_ERROR_CODES.invalidCode,
+      IDENTITY_ERROR_CODES.invalidRequest,
+      IDENTITY_ERROR_CODES.currentPasswordRequired,
+    ],
     401: [IDENTITY_ERROR_CODES.sessionInvalid],
-    403: [IDENTITY_ERROR_CODES.invalidCurrentPassword],
-    409: [IDENTITY_ERROR_CODES.passwordNotSet, IDENTITY_ERROR_CODES.twoFactorNotEnabled],
+    403: [
+      IDENTITY_ERROR_CODES.invalidCurrentPassword,
+      IDENTITY_ERROR_CODES.reauthenticationRequired,
+    ],
+    409: [IDENTITY_ERROR_CODES.twoFactorNotEnabled],
     429: [IDENTITY_ERROR_CODES.tooManyAttempts],
   })
   async disable(

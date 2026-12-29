@@ -29,13 +29,13 @@ await pilo.account.disableTwoFactor({ currentPassword, code }, as);
 ```go
 as := []pilo.RequestOption{pilo.WithSessionToken(token), pilo.WithClientIP(ip)}
 setup, err := client.Account.StartTwoFactorSetup(ctx,
-	pilo.AccountStartTwoFactorSetupParams{CurrentPassword: current}, as...)
+	pilo.AccountStartTwoFactorSetupParams{CurrentPassword: pilo.Ptr(current)}, as...)
 codes, err := client.Account.EnableTwoFactor(ctx, pilo.AccountEnableTwoFactorParams{Code: code}, as...)
 err = client.Account.DisableTwoFactor(ctx,
-	pilo.AccountDisableTwoFactorParams{CurrentPassword: current, Code: pilo.Ptr(code)}, as...)
+	pilo.AccountDisableTwoFactorParams{CurrentPassword: pilo.Ptr(current), Code: pilo.Ptr(code)}, as...)
 ```
 
-Codes: `TWO_FACTOR_ALREADY_ENABLED`, `TWO_FACTOR_NOT_ENABLED`, `TWO_FACTOR_SETUP_NOT_STARTED`, `INVALID_CURRENT_PASSWORD`, `PASSWORD_NOT_SET`. A person who lost every factor is helped by an admin in the console, not through the runtime API.
+Codes: `TWO_FACTOR_ALREADY_ENABLED`, `TWO_FACTOR_NOT_ENABLED`, `TWO_FACTOR_SETUP_NOT_STARTED`, `INVALID_CURRENT_PASSWORD`, `CURRENT_PASSWORD_REQUIRED`, `REAUTHENTICATION_REQUIRED`. An account without a password sends no `currentPassword`: its session must be less than 10 minutes old (`session.recent`), or it gets `REAUTHENTICATION_REQUIRED` (`details.maxAgeSeconds`) and signs in again. A person who lost every factor is helped by an admin in the console, not through the runtime API.
 
 ## Linking sign-in providers
 

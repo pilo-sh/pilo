@@ -166,14 +166,21 @@ const recoveryCodeSchema = z.string().trim().regex(RECOVERY_CODE_PATTERN).meta({
 const oneSecondFactor = (body: { code?: string | undefined; recoveryCode?: string | undefined }) =>
   (body.code === undefined) !== (body.recoveryCode === undefined);
 const ONE_SECOND_FACTOR_MESSAGE = 'exactly one of code and recoveryCode is required';
-export const startTwoFactorSetupSchema = z.strictObject({ currentPassword: currentPasswordSchema });
+// The password is asked of the accounts that have one; the others need a recent sign-in (#32).
+const twoFactorCurrentPasswordSchema = currentPasswordSchema.optional().meta({
+  description:
+    'The password the person signs in with today: required when the account has one (`CURRENT_PASSWORD_REQUIRED`), ignored otherwise.',
+});
+export const startTwoFactorSetupSchema = z.strictObject({
+  currentPassword: twoFactorCurrentPasswordSchema,
+});
 export const enableTwoFactorSchema = z.strictObject({ code: twoFactorCodeSchema });
 export const regenerateRecoveryCodesSchema = z.strictObject({
-  currentPassword: currentPasswordSchema,
+  currentPassword: twoFactorCurrentPasswordSchema,
 });
 export const disableTwoFactorSchema = z
   .strictObject({
-    currentPassword: currentPasswordSchema,
+    currentPassword: twoFactorCurrentPasswordSchema,
     code: twoFactorCodeSchema.optional(),
     recoveryCode: recoveryCodeSchema.optional(),
   })
@@ -298,6 +305,10 @@ const sessionSchema = z
     authenticatedAt: z.iso.datetime().meta({
       description:
         'When the person proved who they are to open this session. A session opened before Pilo recorded it gives its creation.',
+    }),
+    recent: z.boolean().meta({
+      description:
+        '`authenticatedAt` is less than 10 minutes old: an account without a password can change its two-factor authentication with this session. Otherwise those changes answer `REAUTHENTICATION_REQUIRED` and the person signs in again.',
     }),
     methods: z.array(z.enum(AUTHENTICATION_METHODS)).meta({
       description:

@@ -28,6 +28,7 @@ export const IDENTITY_ERROR_CODES = {
   oauthEmailRequired: 'OAUTH_EMAIL_REQUIRED',
   oauthFailed: 'OAUTH_FAILED',
   currentPasswordRequired: 'CURRENT_PASSWORD_REQUIRED',
+  reauthenticationRequired: 'REAUTHENTICATION_REQUIRED',
   signInMethodAlreadyLinked: 'SIGN_IN_METHOD_ALREADY_LINKED',
   signInMethodNotLinked: 'SIGN_IN_METHOD_NOT_LINKED',
   providerIdentityInUse: 'PROVIDER_IDENTITY_IN_USE',

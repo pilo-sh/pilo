@@ -92,7 +92,7 @@ function setup() {
       clock,
     ),
     signOut: new SignOut(identity),
-    session: new GetCurrentSession(identity, identity),
+    session: new GetCurrentSession(identity, identity, clock),
     checkEmail: new CheckEmail(identity, rateLimiter),
     manage: new ManageAccount(identity, identity, clock),
     references,
@@ -129,6 +129,16 @@ describe('sign-up', () => {
     });
     const current = await context.session.execute({ sessionToken: signedIn.session.token });
     expect(current.account.id).toBe(signedIn.account.id);
+    // A sign-in is recent for 10 minutes (#32).
+    expect(current.recent).toBe(true);
+    context.advance(600);
+    expect((await context.session.execute({ sessionToken: signedIn.session.token })).recent).toBe(
+      true,
+    );
+    context.advance(1);
+    expect((await context.session.execute({ sessionToken: signedIn.session.token })).recent).toBe(
+      false,
+    );
   });
 
   it('applies the instance access for new accounts', async () => {

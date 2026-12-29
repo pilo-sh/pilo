@@ -489,6 +489,12 @@ export interface CurrentSession {
   account: Account;
 }
 
+// The current session as the application reads it: `recent` tells whether its sign-in is recent
+// enough for the changes that need one (#32).
+export interface CurrentSessionState extends CurrentSession {
+  recent: boolean;
+}
+
 export interface PasswordResetInspection {
   email: string;
   expiresAt: Date;
@@ -581,7 +587,8 @@ export interface UnlinkProviderInput {
 
 export interface StartTwoFactorSetupInput {
   sessionToken: string;
-  currentPassword: string;
+  // Required when the account has a password; without one, a recent sign-in stands in (#32).
+  currentPassword: string | undefined;
   clientIp: string;
 }
 
@@ -598,13 +605,15 @@ export interface EnableTwoFactorInput {
 
 export interface RegenerateRecoveryCodesInput {
   sessionToken: string;
-  currentPassword: string;
+  // Required when the account has a password; without one, a recent sign-in stands in (#32).
+  currentPassword: string | undefined;
   clientIp: string;
 }
 
 export type DisableTwoFactorInput = {
   sessionToken: string;
-  currentPassword: string;
+  // Required when the account has a password; without one, a recent sign-in stands in (#32).
+  currentPassword: string | undefined;
   clientIp: string;
 } & SecondFactorProof;
 

@@ -961,6 +961,7 @@ describe('Pilo API', () => {
       id: string;
       expiresAt: string;
       authenticatedAt: string;
+      recent: boolean;
       methods: string[];
       twoFactorAt: string | null;
       mfa: boolean;
@@ -4779,12 +4780,44 @@ describe('Pilo API', () => {
         expect(new URL(started.body.otpauthUrl).searchParams.get('issuer')).toBe('Acme  Cloud');
       });
 
-      it('refuses an account without a password: two-factor completes a password', async () => {
+      it('takes a recent sign-in from an account without a password (#32)', async () => {
         await configureOAuthProvider('github').expect(200);
         const viaGithub = await signInWith('github');
-        const refused = await setup(viaGithub.session.token, 'anything-at-all').expect(409);
-        expect(refused.body.code).toBe('PASSWORD_NOT_SET');
-        expect(await rowsIn('auth_two_factors')).toBe(0);
+        const token = viaGithub.session.token;
+        const noPassword = (path: string, body: object = {}) =>
+          http().post(`/v1/me/two-factor/${path}`).set(person(token)).send(body);
+        expect((await sessionOf(token)).recent).toBe(true);
+        const started = await noPassword('setup').expect(200);
+        const enabled = await enable(token, totp(started.body.secret as string)).expect(200);
+        expect(enabled.body.recoveryCodes).toHaveLength(10);
+
+        // Eleven minutes later the session no longer stands in for a password.
+        await pool.query(
+          `update auth_sessions set authenticated_at = now() - interval '11 minutes'`,
+        );
+        expect((await sessionOf(token)).recent).toBe(false);
+        for (const [path, body] of [
+          ['setup', {}],
+          ['recovery-codes', {}],
+          ['disable', { recoveryCode: (enabled.body.recoveryCodes as string[])[0] }],
+        ] as const) {
+          // oxlint-disable-next-line no-await-in-loop
+          const refused = await noPassword(path, body).expect(403);
+          expect(refused.body).toMatchObject({
+            code: 'REAUTHENTICATION_REQUIRED',
+            details: { maxAgeSeconds: 600 },
+          });
+        }
+        expect(await rowsIn('auth_two_factors')).toBe(1);
+
+        // An account with a password still gives it.
+        const ada = await signUpAndVerify();
+        const missing = await http()
+          .post('/v1/me/two-factor/setup')
+          .set(person(ada.session.token))
+          .send({})
+          .expect(400);
+        expect(missing.body.code).toBe('CURRENT_PASSWORD_REQUIRED');
       });
 
       it('opens no session for the password alone, and one with a code at the second step', async () => {
@@ -5407,7 +5440,12 @@ describe('Pilo API', () => {
       it('records how each session was opened, and a second factor proven within one', async () => {
         const ada = await signUpAndVerify();
         const byCode = await sessionOf(ada.session.token);
-        expect(byCode).toMatchObject({ methods: ['otp'], twoFactorAt: null, mfa: false });
+        expect(byCode).toMatchObject({
+          methods: ['otp'],
+          twoFactorAt: null,
+          mfa: false,
+          recent: true,
+        });
         expect(byCode.amr).toEqual(['otp']);
         near(byCode.authenticatedAt, Date.now());
 
@@ -5452,7 +5490,13 @@ describe('Pilo API', () => {
              two_factor_at = null, created_at = now() - interval '1 day'`,
         );
         const earlier = await sessionOf(second.body.session.token);
-        expect(earlier).toMatchObject({ methods: [], twoFactorAt: null, mfa: false, amr: [] });
+        expect(earlier).toMatchObject({
+          methods: [],
+          twoFactorAt: null,
+          mfa: false,
+          amr: [],
+          recent: false,
+        });
         near(earlier.authenticatedAt, Date.now() - DAY);
       });
 
