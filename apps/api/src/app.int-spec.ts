@@ -4811,10 +4811,10 @@ describe('Pilo API', () => {
         expect(await rowsIn('auth_two_factors')).toBe(1);
 
         // An account with a password still gives it.
-        const ada = await signUpAndVerify();
+        const bob = await signUpAndVerify('bob@example.com');
         const missing = await http()
           .post('/v1/me/two-factor/setup')
-          .set(person(ada.session.token))
+          .set(person(bob.session.token))
           .send({})
           .expect(400);
         expect(missing.body.code).toBe('CURRENT_PASSWORD_REQUIRED');
@@ -5265,12 +5265,14 @@ describe('Pilo API', () => {
         });
         for (const body of [
           { currentPassword: password },
-          { code: totp(ada.secret) },
           { currentPassword: password, code: totp(ada.secret), recoveryCode: ada.recoveryCodes[0] },
         ]) {
           const invalid = await disable(ada.session.token, body).expect(400);
           expect(invalid.body.code).toBe('INVALID_REQUEST');
         }
+        // The code alone: the account has a password, which a recent sign-in never replaces (#32).
+        const noPassword = await disable(ada.session.token, { code: totp(ada.secret) }).expect(400);
+        expect(noPassword.body.code).toBe('CURRENT_PASSWORD_REQUIRED');
         expect(await me(ada.session.token)).toMatchObject({ twoFactor: true });
         expect(await deliveryJobs('two_factor_disabled')).toEqual([]);
 
