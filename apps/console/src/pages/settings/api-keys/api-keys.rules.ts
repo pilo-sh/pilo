@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/api';
-import { DAY_MS, HOUR_MS, MINUTE_MS } from './api-keys.constants';
+import { API_KEY_SCOPE_GROUPS, DAY_MS, HOUR_MS, MINUTE_MS } from './api-keys.constants';
 import type { ApiKey, ApiKeyExpiry, ApiKeyState } from './api-keys.types';
 
 // Whether the API still accepts a key: revoked first, then past its expiry.
@@ -54,4 +54,16 @@ export function invalidRequest(fields: string[]): ApiError {
 
 function pad(value: number): string {
   return String(value).padStart(2, '0');
+}
+
+// The scopes a key holds that the picker does not offer (data scopes, ADR-014): an edit keeps them
+// as they are, since the scopes sent replace the whole list.
+export function unofferedScopes(scopes: readonly string[]): string[] {
+  const offered = new Set(API_KEY_SCOPE_GROUPS.flatMap((group) => group.scopes));
+  return scopes.filter((scope) => !offered.has(scope));
+}
+
+// Whether two lists hold the same scopes, whatever their order.
+export function sameScopes(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((scope) => b.includes(scope));
 }

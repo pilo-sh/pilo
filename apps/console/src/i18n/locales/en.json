@@ -340,7 +340,8 @@
     "analyticsRangeInvalid": "Pick a start and an end day, the end no later than today.",
     "analyticsRangeTooLong": "The range is longer than 5 years: pick a shorter one.",
     "analyticsIntervalTooFine": "Too many points for this range: show it by week or by month.",
-    "analyticsPeriodConflict": "Pick either a period or dates, not both."
+    "analyticsPeriodConflict": "Pick either a period or dates, not both.",
+    "apiKeyRevoked": "This key is revoked: it can no longer change."
   },
   "auth": {
     "rule": "At least 12 characters",
@@ -420,7 +421,7 @@
     "more": "+{count}",
     "until": "until {date}",
     "empty": "No API key yet. Create one for your backend to call this instance.",
-    "note": "A key never changes: to change its scopes or expiry, create a new key, switch your backend to it, then revoke the old one. Revoked and expired keys stay listed.",
+    "note": "Revoked and expired keys stay listed. A key's name and scopes can change; to change its expiry, create a new key, switch your backend to it, then revoke the old one.",
     "columns": {
       "key": "Key",
       "scopes": "Scopes",
@@ -431,11 +432,13 @@
       "active": "Active",
       "expired": "Expired",
       "revoked": "Revoked"
-    }
+    },
+    "edit": "Edit",
+    "actions": "Actions"
   },
   "apiKeyNew": {
     "title": "New API key",
-    "lead": "Pick only what this backend needs. Name, scopes and expiry cannot change later.",
+    "lead": "Pick only what this backend needs. The name and scopes can change later, the expiry cannot.",
     "name": "Name",
     "scopes": "Scopes",
     "areas": {
@@ -2865,5 +2868,11 @@
         "lead": "A purchase is refunded."
       }
     }
+  },
+  "apiKeyEdit": {
+    "title": "Edit {name}",
+    "lead": "The key, its secret and its expiry stay the same. It holds the new scopes from its next request.",
+    "kept": "Also held, kept as they are",
+    "submit": "Save the key"
   }
 }

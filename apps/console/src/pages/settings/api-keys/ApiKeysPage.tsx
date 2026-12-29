@@ -15,13 +15,14 @@ import { useI18n } from '@/i18n/i18n';
 import { useCan } from '@/lib/roles';
 import { ApiKeyCreateSheet } from './ApiKeyCreateSheet';
 import { ApiKeyCreatedDialog } from './ApiKeyCreatedDialog';
+import { ApiKeyEditSheet } from './ApiKeyEditSheet';
 import { API_KEY_SCOPES_SHOWN, API_KEY_STATE_TONES } from './api-keys.constants';
 import { useApiKeys, useRevokeApiKey } from './api-keys.queries';
 import { apiKeyState, shortDay, usedAgo } from './api-keys.rules';
 import type { ApiKey, CreatedApiKey } from './api-keys.types';
 
-// The instance's API keys, newest first: every role sees them; owners and admins create and
-// revoke them. The "new" route opens the create sheet over the list; once created, the key is
+// The instance's API keys, newest first: every role sees them; owners and admins create, edit
+// (name and scopes) and revoke them. The "new" route opens the create sheet over the list; once created, the key is
 // shown once, and Done goes back to the list.
 export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
   const { t, locale } = useI18n();
@@ -31,6 +32,7 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
   const revoke = useRevokeApiKey();
   const [created, setCreated] = useState<CreatedApiKey>();
   const [revoking, setRevoking] = useState<ApiKey>();
+  const [editing, setEditing] = useState<ApiKey>();
 
   if (sheet === 'new' && !writable) return <Navigate to={routePath('apiKeys')} replace />;
 
@@ -131,23 +133,35 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
       ? [
           {
             id: 'actions',
-            header: <span className="sr-only">{t('apiKeys.revoke')}</span>,
-            className: 'w-24 text-right',
+            header: <span className="sr-only">{t('apiKeys.actions')}</span>,
+            className: 'w-40 text-right',
             cell: (key: ApiKey) =>
               apiKeyState(key, now) === 'active' ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-foreground-secondary hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => {
-                    revoke.reset();
-                    setRevoking(key);
-                  }}
-                >
-                  {t('apiKeys.revoke')}
-                  <span className="sr-only">: {key.name}</span>
-                </Button>
+                <div className="flex justify-end gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-foreground-secondary"
+                    onClick={() => setEditing(key)}
+                  >
+                    {t('apiKeys.edit')}
+                    <span className="sr-only">: {key.name}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-foreground-secondary hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => {
+                      revoke.reset();
+                      setRevoking(key);
+                    }}
+                  >
+                    {t('apiKeys.revoke')}
+                    <span className="sr-only">: {key.name}</span>
+                  </Button>
+                </div>
               ) : null,
           },
         ]
@@ -187,6 +201,13 @@ export function ApiKeysPage({ sheet }: { sheet?: 'new' }) {
           leave();
         }}
       />
+      {writable && editing && (
+        <ApiKeyEditSheet
+          key={editing.id}
+          apiKey={editing}
+          onOpenChange={(open) => !open && setEditing(undefined)}
+        />
+      )}
       <ConfirmDialog
         open={Boolean(revoking)}
         onOpenChange={(open) => !open && setRevoking(undefined)}

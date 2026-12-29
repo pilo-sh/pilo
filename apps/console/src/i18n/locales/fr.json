@@ -340,7 +340,8 @@
     "analyticsRangeInvalid": "Choisissez un jour de début et un jour de fin, la fin au plus tard aujourd’hui.",
     "analyticsRangeTooLong": "La plage dépasse 5 ans : choisissez-en une plus courte.",
     "analyticsIntervalTooFine": "Trop de points pour cette plage : affichez-la par semaine ou par mois.",
-    "analyticsPeriodConflict": "Choisissez une période ou des dates, pas les deux."
+    "analyticsPeriodConflict": "Choisissez une période ou des dates, pas les deux.",
+    "apiKeyRevoked": "Cette clé est révoquée : elle ne peut plus changer."
   },
   "auth": {
     "rule": "12 caractères au moins",
@@ -420,7 +421,7 @@
     "more": "+{count}",
     "until": "jusqu'au {date}",
     "empty": "Aucune clé API pour l'instant. Créez-en une pour que votre backend appelle cette instance.",
-    "note": "Une clé ne change jamais : pour modifier ses scopes ou son expiration, créez une nouvelle clé, passez votre backend dessus, puis révoquez l'ancienne. Les clés révoquées et expirées restent listées.",
+    "note": "Les clés révoquées et expirées restent listées. Le nom et les scopes d’une clé peuvent changer ; pour changer son expiration, créez une nouvelle clé, basculez votre backend dessus, puis révoquez l’ancienne.",
     "columns": {
       "key": "Clé",
       "scopes": "Scopes",
@@ -431,11 +432,13 @@
       "active": "Active",
       "expired": "Expirée",
       "revoked": "Révoquée"
-    }
+    },
+    "edit": "Modifier",
+    "actions": "Actions"
   },
   "apiKeyNew": {
     "title": "Nouvelle clé API",
-    "lead": "Ne cochez que ce dont ce backend a besoin. Le nom, les scopes et l'expiration ne changent plus ensuite.",
+    "lead": "Ne choisissez que ce dont ce backend a besoin. Le nom et les scopes pourront changer, pas l’expiration.",
     "name": "Nom",
     "scopes": "Scopes",
     "areas": {
@@ -2865,5 +2868,11 @@
         "lead": "Un achat est remboursé."
       }
     }
+  },
+  "apiKeyEdit": {
+    "title": "Modifier {name}",
+    "lead": "La clé, son secret et son expiration ne changent pas. Elle a les nouveaux scopes dès sa prochaine requête.",
+    "kept": "Également détenus, conservés tels quels",
+    "submit": "Enregistrer la clé"
   }
 }

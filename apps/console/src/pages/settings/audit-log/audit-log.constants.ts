@@ -10,6 +10,7 @@ export const AUDIT_LOG_EVENTS: readonly string[] = [
   'admin.operation',
   'admin.access_denied',
   'api_key.created',
+  'api_key.updated',
   'api_key.revoked',
   'admin_key.created',
   'admin_key.revoked',
