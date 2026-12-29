@@ -47,7 +47,7 @@ Console sessions end after 12 hours without a request, after 7 days in any case,
 For scripts, CI and tools such as the [MCP server](/sdks/mcp), an owner or admin creates an **admin API key** (`pak_…`) in **Settings › Admin keys**:
 
 - It holds admin scopes, by default the read scopes of its creator's role. It can never hold more than the creator's role allows, and a demotion of the creator narrows it at the next request.
-- It never manages admins, admin keys, or creates and revokes runtime API keys (`403 ADMIN_KEY_NOT_ALLOWED`), and never opens the runtime API.
+- It never manages admins, admin keys, or creates, changes or revokes runtime API keys (`403 ADMIN_KEY_NOT_ALLOWED`), and never opens the runtime API.
 - The secret is shown once. Keys can expire and be revoked.
 
 ```bash Terminal
@@ -59,7 +59,7 @@ Admin scopes come in read and write pairs per area: `admin.catalog.*`, `admin.bi
 
 ## Runtime API keys
 
-Your application's backend calls the runtime API with an **API key** (`sk_…`) created in **Settings › API keys**. A key holds only the scopes it lists, for example `auth.flows` and `users.act` for a backend that serves signed-in people, or `usage.write` for a worker that only reports usage. The secret is shown once and only its hash is stored. Keys can expire and be revoked; revoked keys are kept for the audit. See [Backend integration](/guides/backend-integration).
+Your application's backend calls the runtime API with an **API key** (`sk_…`) created in **Settings › API keys**. A key holds only the scopes it lists, for example `auth.flows` and `users.act` for a backend that serves signed-in people, or `usage.write` for a worker that only reports usage. The secret is shown once and only its hash is stored. Keys can expire and be revoked; revoked keys are kept for the audit. Owners and admins can change a key's name and scopes in place with **Edit**: the secret, prefix and expiry stay, and the key holds the new scopes from its next request. A revoked key never changes. To change an expiry, create a new key, switch your backend to it, then revoke the old one. See [Backend integration](/guides/backend-integration).
 
 ## Areas
 
