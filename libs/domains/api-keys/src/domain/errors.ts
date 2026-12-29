@@ -28,3 +28,11 @@ export class ApiKeyScopeNotGrantableError extends Error {
     this.name = 'ApiKeyScopeNotGrantableError';
   }
 }
+
+// A revoked key is kept for audit as it was: it never changes again.
+export class ApiKeyRevokedError extends Error {
+  constructor(readonly apiKeyId: string) {
+    super('A revoked API key cannot change');
+    this.name = 'ApiKeyRevokedError';
+  }
+}

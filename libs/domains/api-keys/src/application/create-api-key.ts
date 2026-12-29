@@ -1,7 +1,7 @@
 import { generateId } from '@pilo/ids';
 import { ApiKey } from '../domain/api-key.js';
 import { API_KEY_ID_PREFIX } from '../domain/api-keys.constants.js';
-import { ApiKeyScopeNotGrantableError, ApiKeyScopeUnknownError } from '../domain/errors.js';
+import { assertDelegable } from './delegable-scopes.js';
 import type {
   ApiKeyRepository,
   ApiKeySecrets,
@@ -10,10 +10,8 @@ import type {
   DataScopeDirectory,
 } from './api-keys.types.js';
 
-// Creating a key delegates runtime authority durably: the key may only hold scopes the admin
-// credential is allowed to delegate (requested ⊆ grantable, ADR-013 § 4), whoever calls. A data
-// scope also needs a usable collection of this instance (ADR-014 § 5): the issuer of the admin
-// credential never vouches for a collection's existence.
+// Creating a key delegates runtime authority durably, within what the admin credential may delegate
+// (assertDelegable): the issuer of the admin credential never vouches for a collection's existence.
 export class CreateApiKey {
   constructor(
     private readonly apiKeys: ApiKeyRepository,
@@ -30,22 +28,7 @@ export class CreateApiKey {
     // Transitional admin secret only: every data scope is delegable.
     everyDataScope?: boolean;
   }): Promise<CreatedApiKey> {
-    // Authorization first, from the request alone: a refused credential learns nothing of the
-    // instance's collections, and none is looked up for it.
-    const notGrantable = input.scopes.filter(
-      (scope) =>
-        !input.grantableScopes.includes(scope) &&
-        !(input.everyDataScope === true && this.dataScopes.isDataScope(scope)),
-    );
-    if (notGrantable.length > 0) {
-      throw new ApiKeyScopeNotGrantableError([...new Set(notGrantable)]);
-    }
-    const unusable = await this.dataScopes.unusable(
-      input.scopes.filter((scope) => this.dataScopes.isDataScope(scope)),
-    );
-    if (unusable.length > 0) {
-      throw new ApiKeyScopeUnknownError([...new Set(unusable)]);
-    }
+    await assertDelegable(this.dataScopes, input);
     const { secret, prefix, hash } = this.secrets.generate();
     const apiKey = ApiKey.create({
       id: generateId(API_KEY_ID_PREFIX),

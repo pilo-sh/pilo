@@ -390,6 +390,10 @@ describe('admin API keys of a self-hosted instance (ADR-024)', () => {
         self()
           .post('/v1/admin/api-keys')
           .send({ name: 'Backend', scopes: ['users.act'] }),
+      () =>
+        self()
+          .patch('/v1/admin/api-keys/key_01jbz3k6w0q8m2v4t6y8a0c2e4')
+          .send({ scopes: ['users.act'] }),
       () => self().delete('/v1/admin/api-keys/key_01jbz3k6w0q8m2v4t6y8a0c2e4'),
       // About the instance as a whole (ADR-022 § 8), on a self-hosted instance.
       () => self().put('/v1/admin/webhooks/settings').send({ allowPrivateAddresses: true }),

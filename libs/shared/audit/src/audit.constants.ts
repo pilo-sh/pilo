@@ -15,6 +15,8 @@ export const AUDIT_EVENTS = {
   // An operation of the operator API (ADR-022 § 5), unless the route names a more precise event.
   operatorOperation: 'operator.operation',
   apiKeyCreated: 'api_key.created',
+  // A key renamed or given other scopes: a delegation changed in place.
+  apiKeyUpdated: 'api_key.updated',
   apiKeyRevoked: 'api_key.revoked',
   authenticationFailures: 'authentication.failures_exceeded',
 } as const;

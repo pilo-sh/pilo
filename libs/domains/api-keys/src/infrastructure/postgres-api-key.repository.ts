@@ -36,8 +36,8 @@ export class PostgresApiKeyRepository implements ApiKeyRepository {
   }
 
   async update(apiKey: ApiKey): Promise<void> {
-    const { id, name, revokedAt } = apiKey.toState();
-    await this.db.update(apiKeys).set({ name, revokedAt }).where(eq(apiKeys.id, id));
+    const { id, name, scopes, revokedAt } = apiKey.toState();
+    await this.db.update(apiKeys).set({ name, scopes, revokedAt }).where(eq(apiKeys.id, id));
   }
 
   async touchLastUsed(

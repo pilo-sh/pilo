@@ -22,3 +22,9 @@ export interface CreateApiKey {
   expiresAt?: Date | null;
   now: Date;
 }
+
+// What an admin may change on a key: anything absent stays.
+export interface ApiKeyChange {
+  name?: string;
+  scopes?: readonly string[];
+}

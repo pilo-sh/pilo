@@ -1,27 +1,37 @@
 import { API_KEY_NAME_MAX_LENGTH, API_KEY_SCOPE_MAX_LENGTH } from './api-keys.constants.js';
-import type { ApiKeyState, CreateApiKey } from './api-keys.types.js';
-import { ApiKeyInvalidError } from './errors.js';
+import type { ApiKeyChange, ApiKeyState, CreateApiKey } from './api-keys.types.js';
+import { ApiKeyInvalidError, ApiKeyRevokedError } from './errors.js';
 
-// A credential of the instance's runtime API, created and revoked through the admin API. It holds
-// the runtime scopes it was created with (ADR-013 § 8) and may expire. Revoked and expired keys are
+function validName(input: string): string {
+  const name = input.trim();
+  if (name.length === 0 || name.length > API_KEY_NAME_MAX_LENGTH) {
+    throw new ApiKeyInvalidError(
+      `name must contain between 1 and ${API_KEY_NAME_MAX_LENGTH} characters`,
+    );
+  }
+  return name;
+}
+
+function validScopes(input: readonly string[]): string[] {
+  const scopes = [...new Set(input)];
+  if (
+    scopes.length === 0 ||
+    scopes.some((scope) => !scope || scope.length > API_KEY_SCOPE_MAX_LENGTH)
+  ) {
+    throw new ApiKeyInvalidError('scopes must list at least one scope');
+  }
+  return scopes;
+}
+
+// A credential of the instance's runtime API, created, changed and revoked through the admin API.
+// It holds the runtime scopes it names (ADR-013 § 8) and may expire. Revoked and expired keys are
 // kept for audit and never accepted again.
 export class ApiKey {
   private constructor(private state: ApiKeyState) {}
 
   static create(input: CreateApiKey): ApiKey {
-    const name = input.name.trim();
-    if (name.length === 0 || name.length > API_KEY_NAME_MAX_LENGTH) {
-      throw new ApiKeyInvalidError(
-        `name must contain between 1 and ${API_KEY_NAME_MAX_LENGTH} characters`,
-      );
-    }
-    const scopes = [...new Set(input.scopes)];
-    if (
-      scopes.length === 0 ||
-      scopes.some((scope) => !scope || scope.length > API_KEY_SCOPE_MAX_LENGTH)
-    ) {
-      throw new ApiKeyInvalidError('scopes must list at least one scope');
-    }
+    const name = validName(input.name);
+    const scopes = validScopes(input.scopes);
     const expiresAt = input.expiresAt ?? null;
     if (expiresAt !== null && expiresAt <= input.now) {
       throw new ApiKeyInvalidError('expiresAt must be in the future');
@@ -41,6 +51,19 @@ export class ApiKey {
 
   static restore(state: ApiKeyState): ApiKey {
     return new ApiKey({ ...state, scopes: [...state.scopes] });
+  }
+
+  // Renames the key or replaces its scopes, its secret unchanged: the next request it authenticates
+  // holds the new scopes. A revoked key stays as it was revoked.
+  change(change: ApiKeyChange): void {
+    if (!this.isActive) {
+      throw new ApiKeyRevokedError(this.state.id);
+    }
+    this.state = {
+      ...this.state,
+      ...(change.name === undefined ? {} : { name: validName(change.name) }),
+      ...(change.scopes === undefined ? {} : { scopes: validScopes(change.scopes) }),
+    };
   }
 
   // Revoking twice keeps the first revocation date.

@@ -9,6 +9,7 @@ export const ADMIN_OPERATIONS: readonly AdminOperation[] = [
   { method: 'GET', path: '/v1/admin/api-keys', scopes: ['admin.api-keys.read'] },
   { method: 'POST', path: '/v1/admin/api-keys', scopes: ['admin.api-keys.manage'] },
   { method: 'DELETE', path: '/v1/admin/api-keys/{id}', scopes: ['admin.api-keys.manage'] },
+  { method: 'PATCH', path: '/v1/admin/api-keys/{id}', scopes: ['admin.api-keys.manage'] },
   { method: 'GET', path: '/v1/admin/admins', scopes: ['admin.admins.read'] },
   { method: 'GET', path: '/v1/admin/identity/settings', scopes: ['admin.identity.read'] },
   { method: 'PUT', path: '/v1/admin/identity/settings', scopes: ['admin.identity.write'] },

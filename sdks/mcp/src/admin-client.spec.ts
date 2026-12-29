@@ -40,6 +40,7 @@ const generated = ADMIN_OPERATIONS.map((operation) => `${operation.method} ${ope
 // Operations no tool may reach, whatever the credential holds.
 const NEVER = [
   'POST /v1/admin/api-keys',
+  'PATCH /v1/admin/api-keys/{id}',
   'DELETE /v1/admin/api-keys/{id}',
   'DELETE /v1/admin/accounts/{id}',
   'GET /v1/admin/admins',
