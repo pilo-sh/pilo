@@ -9,8 +9,10 @@ import { DATABASE, type Database, forEachApplication } from '@pilo/database';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { JOB_QUEUE, JOB_RUNNER, type JobQueue, type JobRunner } from '@pilo/jobs';
 import { safeErrorMessage } from '@pilo/redaction';
+import { DeliverApplicationEmail } from './application/deliver-application-email.js';
 import { DeliverEmail } from './application/deliver-email.js';
 import {
+  DELIVER_APPLICATION_EMAIL_JOB,
   DELIVER_EMAIL_JOB,
   EMAIL_SETTINGS_REPOSITORY,
   EMAIL_TEMPLATE_REPOSITORY,
@@ -58,6 +60,15 @@ import { notificationsInfrastructureProviders } from './notifications.providers.
       ],
     },
     {
+      provide: DeliverApplicationEmail,
+      useFactory: (
+        settings: EmailSettingsRepository,
+        transport: EmailTransport,
+        cipher: SecretCipher,
+      ) => new DeliverApplicationEmail(settings, transport, cipher),
+      inject: [EMAIL_SETTINGS_REPOSITORY, EMAIL_TRANSPORT, SECRET_CIPHER],
+    },
+    {
       provide: NotifyOperators,
       useFactory: (
         feed: OperatorEventFeed,
@@ -99,12 +110,17 @@ export class NotificationsWorkerModule implements OnApplicationBootstrap, OnAppl
   constructor(
     @Inject(JOB_RUNNER) private readonly runner: JobRunner,
     @Inject(DeliverEmail) private readonly deliverEmail: DeliverEmail,
+    @Inject(DeliverApplicationEmail)
+    private readonly deliverApplicationEmail: DeliverApplicationEmail,
     @Inject(NotifyOperators) private readonly notifyOperators: NotifyOperators,
     @Inject(DATABASE) private readonly db: Database,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
     await this.runner.work(DELIVER_EMAIL_JOB, (email) => this.deliverEmail.execute(email));
+    await this.runner.work(DELIVER_APPLICATION_EMAIL_JOB, (email) =>
+      this.deliverApplicationEmail.execute(email),
+    );
     this.timer = setInterval(() => this.runTick(), OPERATOR_NOTIFICATION_TICK_MS);
     this.timer.unref();
   }

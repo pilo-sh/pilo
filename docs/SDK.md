@@ -85,6 +85,7 @@ usage                reportEvent getCredits getCreditBalance getUsage reserveCre
                      getReservation settleReservation releaseReservation
 earlyAccess          request describe
 contact              send
+emails               send
 ```
 
 Arguments are, in order: the identifiers of the path, the body, the query, then the call's options. The names are the contract's: each operation's `operationId` is `<resource>.<method>` (`organizations.listMembers`), and the models are its named schemas (`Organization`, `Member`, `Role`, `Invitation`, `Account`, `Session`, `PageInfo`…).
@@ -707,6 +708,12 @@ Both SDKs are tested against the same vectors (`sdks/*/testdata/webhook-vectors.
 - **The operator API** (`/v1/operator/*`): for an operator serving several applications from one instance (docs/DEPLOY.md → Operator API).
 - **Health checks** (`/health/*`) and the **payment providers' webhooks** (`/v1/billing/webhooks/*`), which no application calls with a key.
 - **Retries and caching**: one method is one request (`paginate` / `pilo.ForEachPage` make one request per page).
+
+## Changes in 0.14
+
+Additions only:
+
+- **Emails your application writes**: `emails.send({ to, subject, text, html })` (Go: `client.Emails.Send`), with a key holding `emails.send`. One recipient a call; the call answers nothing (`202`), and calling twice sends twice.
 
 ## Changes in 0.12
 

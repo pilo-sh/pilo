@@ -838,6 +838,17 @@ type ContactSendResponse struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
+// EmailsSendParams is the input of EmailsService.Send.
+type EmailsSendParams struct {
+	// One person.
+	To      string `json:"to"`
+	Subject string `json:"subject"`
+	// Shown by mail programs without HTML.
+	Text string `json:"text"`
+	// Sent as it is: escape what people typed.
+	Html string `json:"html"`
+}
+
 // OrganizationsListResponse is the answer of OrganizationsService.List.
 type OrganizationsListResponse struct {
 	Items    []Organization `json:"items"`

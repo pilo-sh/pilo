@@ -1754,6 +1754,52 @@ describe('Pilo API', () => {
       defaultLocale: 'fr',
     });
 
+    describe('emails the application writes', () => {
+      const email = {
+        to: 'ada@example.com',
+        subject: 'Your weekly report',
+        text: 'Sales: 12',
+        html: '<p>Sales: 12</p>',
+      };
+      const send = (bearer: Record<string, string>, body: object = email) =>
+        http().post('/v1/emails').set(bearer).send(body);
+
+      it('queues one for the worker, sealed, for a key that may send', async () => {
+        const { bearer } = await keyWith(['emails.send']);
+        expect((await send(bearer).expect(422)).body.code).toBe('EMAIL_NOT_CONFIGURED');
+        await http().put('/v1/admin/email/settings').set(admin).send(smtpSettings()).expect(200);
+        await send(bearer).expect(202, '');
+        const { rows } = await pool.query(
+          `select data::text from pgboss.job where name = 'notifications.deliver-application-email'`,
+        );
+        expect(rows).toHaveLength(1);
+        expect(rows[0].data).not.toMatch(/ada@example\.com|Sales|weekly/);
+
+        const { bearer: other } = await keyWith(['users.act', 'forms.submit']);
+        expect((await send(other).expect(403)).body.code).toBe('INSUFFICIENT_SCOPE');
+        for (const over of [
+          { to: 'nobody' },
+          { subject: 'A\r\nBcc: b@example.com' },
+          { cc: 'x' },
+        ]) {
+          // oxlint-disable-next-line no-await-in-loop -- one request at a time, in order
+          const refused = await send(bearer, { ...email, ...over }).expect(400);
+          expect(refused.body.code).toBe('INVALID_REQUEST');
+        }
+      });
+
+      it('stops flooding one address', async () => {
+        const { bearer } = await keyWith(['emails.send']);
+        await http().put('/v1/admin/email/settings').set(admin).send(smtpSettings()).expect(200);
+        for (let sent = 0; sent < 30; sent += 1) {
+          // oxlint-disable-next-line no-await-in-loop -- the counter is the subject
+          await send(bearer).expect(202);
+        }
+        await send(bearer).expect(429);
+        await send(bearer, { ...email, to: 'grace@example.com' }).expect(202);
+      });
+    });
+
     it('stores SMTP settings without ever returning the password', async () => {
       const empty = await http().get('/v1/admin/email/settings').set(admin).expect(200);
       expect(empty.body).toMatchObject({ configured: false, smtpPasswordSet: false });

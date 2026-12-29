@@ -23,6 +23,7 @@
     "@pilo/http": "workspace:^",
     "@pilo/jobs": "workspace:^",
     "@pilo/outbound": "workspace:^",
+    "@pilo/rate-limit": "workspace:^",
     "@pilo/redaction": "workspace:^",
     "drizzle-orm": "^0.45.3",
     "kysely": "^0.29.6",

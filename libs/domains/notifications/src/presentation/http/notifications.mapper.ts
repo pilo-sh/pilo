@@ -3,6 +3,7 @@ import type { EffectiveEmailTemplate } from '../../application/notifications.typ
 import type { EmailSettings } from '../../domain/email-settings.js';
 import { EMAIL_TYPE_VARIABLES } from '../../domain/notifications.constants.js';
 import {
+  ApplicationEmailInvalidError,
   EmailDeliveryFailedError,
   EmailDestinationRefusedError,
   EmailNotConfiguredError,
@@ -48,7 +49,11 @@ export function toEmailTemplateResponse(template: EffectiveEmailTemplate): Email
 }
 
 export function toNotificationsHttpError(error: unknown): unknown {
-  if (error instanceof EmailSettingsInvalidError || error instanceof EmailTemplateInvalidError) {
+  if (
+    error instanceof ApplicationEmailInvalidError ||
+    error instanceof EmailSettingsInvalidError ||
+    error instanceof EmailTemplateInvalidError
+  ) {
     return new HttpError(400, NOTIFICATIONS_ERROR_CODES.invalidRequest, error.message);
   }
   if (error instanceof UnknownEmailTypeError) {

@@ -47,6 +47,7 @@ projects.read / write       projects, their members, invitations and access requ
 catalog.read                the public catalog
 billing.read / manage       entitlements, subscriptions, purchases / checkouts, portal, plan changes
 usage.read / write          credits, usage reports / usage events, reservations
+emails.send                 emails your application writes
 ```
 
 Reporting usage, reserving credits and reading `credit-balance` also require the key to be linked to a usage source. Revoked and expired keys answer `401`. See [Backend integration](/guides/backend-integration).

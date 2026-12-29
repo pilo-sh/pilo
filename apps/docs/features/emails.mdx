@@ -46,6 +46,24 @@ curl -X POST http://localhost:3000/v1/admin/email/test \
 
 Links in these emails point to **your front**, built from the URL templates you set (password reset, invitations, access requests, early access sign-up). Pilo never hosts these pages.
 
+## Emails your application writes
+
+For an email Pilo knows nothing about (a weekly report, a receipt of your own), your backend sends it through the same SMTP server and sender, with an API key holding `emails.send`:
+
+```ts
+await pilo.emails.send({
+  to: 'ada@example.com',
+  subject: 'Your weekly report',
+  text: 'Sales: 12',
+  html: '<p>Sales: 12</p>',
+});
+```
+
+- `202` means queued: the worker delivers it, with retries for about an hour. Without SMTP settings it answers `422 EMAIL_NOT_CONFIGURED`.
+- One recipient a call. At most 30 emails an hour to the same address, 500 an hour for one API key and 1,000 an hour for the whole instance (`429` beyond, with `Retry-After`). They protect your sending domain, which also carries the sign-in codes: this is not a tool for newsletters.
+- The content is sent as it is. Escape what people typed in the HTML.
+- Calling twice sends twice: keep on your side what you already sent.
+
 ## Templates
 
 Every type ships with built-in templates in English (`en`) and French (`fr`). An admin can override the subject, text and HTML body of any type in any locale (`en`, `fr`, `de`, `pt-BR`…):

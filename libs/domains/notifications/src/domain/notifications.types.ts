@@ -10,6 +10,11 @@ export interface EmailTemplateContent {
   html: string;
 }
 
+// An email the application wrote itself.
+export interface ApplicationEmail extends EmailTemplateContent {
+  to: string;
+}
+
 export interface EmailTemplateState extends EmailTemplateContent {
   type: EmailType;
   locale: string;

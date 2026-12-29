@@ -5,6 +5,7 @@ import type {
   emailTemplateListResponseSchema,
   emailTemplateResponseSchema,
   operatorNotificationsResponseSchema,
+  sendEmailSchema,
   sendTestEmailSchema,
   updateOperatorNotificationsSchema,
   updateEmailSettingsSchema,
@@ -13,6 +14,7 @@ import type {
 export type UpdateEmailSettingsBody = z.output<typeof updateEmailSettingsSchema>;
 export type EmailSettingsResponse = z.infer<typeof emailSettingsResponseSchema>;
 export type SendTestEmailBody = z.output<typeof sendTestEmailSchema>;
+export type SendEmailBody = z.output<typeof sendEmailSchema>;
 export type EmailTemplateBody = z.output<typeof emailTemplateBodySchema>;
 export type EmailTemplateResponse = z.infer<typeof emailTemplateResponseSchema>;
 export type EmailTemplateListResponse = z.infer<typeof emailTemplateListResponseSchema>;

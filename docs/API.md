@@ -271,6 +271,7 @@ projects.read / write       projects, their members, invitations and access requ
 catalog.read                the public catalog
 billing.read / manage       entitlements, subscriptions, purchases, allocations / checkouts, portal, plan changes, cancellation
 usage.read / write          credits, usage reports, reservations / usage events, reservations
+emails.send                 emails the application writes itself, sent with the instance's settings
 ```
 
 Reading routes (GET) require the area's read scope, the others its write scope.

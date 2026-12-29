@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SECRET_CIPHER, type SecretCipher } from '@pilo/encryption';
 import { JOB_QUEUE, type JobQueue } from '@pilo/jobs';
+import { RATE_LIMITER, type RateLimiter } from '@pilo/rate-limit';
 import { GetEmailSettings } from './application/get-email-settings.js';
 import { GetEmailTemplate } from './application/get-email-template.js';
 import { ListEmailTemplates } from './application/list-email-templates.js';
@@ -22,16 +23,18 @@ import { OperatorNotifications } from './application/operator-notifications.js';
 import { PutEmailTemplate } from './application/put-email-template.js';
 import { QueueEmail } from './application/queue-email.js';
 import { ResetEmailTemplate } from './application/reset-email-template.js';
+import { SendApplicationEmail } from './application/send-application-email.js';
 import { SendTestEmail } from './application/send-test-email.js';
 import { UpdateEmailSettings } from './application/update-email-settings.js';
 import { notificationsInfrastructureProviders } from './notifications.providers.js';
+import { ApplicationEmailsController } from './presentation/http/application-emails.controller.js';
 import { EmailAdminController } from './presentation/http/email-admin.controller.js';
 import { OperatorNotificationsController } from './presentation/http/operator-notifications.controller.js';
 
 // API side: admin configuration and QueueEmail, the entry point other domains use (through
 // ports wired in apps/api) to send emails.
 @Module({
-  controllers: [EmailAdminController, OperatorNotificationsController],
+  controllers: [ApplicationEmailsController, EmailAdminController, OperatorNotificationsController],
   providers: [
     ...notificationsInfrastructureProviders(),
     {
@@ -82,6 +85,16 @@ import { OperatorNotificationsController } from './presentation/http/operator-no
       useFactory: (preferences: OperatorNotificationPreferencesRepository) =>
         new OperatorNotifications(preferences),
       inject: [OPERATOR_NOTIFICATION_PREFERENCES],
+    },
+    {
+      provide: SendApplicationEmail,
+      useFactory: (
+        settings: EmailSettingsRepository,
+        jobs: JobQueue,
+        cipher: SecretCipher,
+        rateLimiter: RateLimiter,
+      ) => new SendApplicationEmail(settings, jobs, cipher, rateLimiter),
+      inject: [EMAIL_SETTINGS_REPOSITORY, JOB_QUEUE, SECRET_CIPHER, RATE_LIMITER],
     },
     {
       provide: QueueEmail,

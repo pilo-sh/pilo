@@ -443,7 +443,8 @@
       "users": "Users",
       "projects": "Projects",
       "billing": "Billing",
-      "usage": "Usage"
+      "usage": "Usage",
+      "emails": "Emails"
     },
     "scopeHints": {
       "auth_flows": "Email check, sign-up, sign-in, sign-out, password reset, OAuth",
@@ -456,7 +457,8 @@
       "billing_read": "Entitlements, subscriptions, purchases",
       "billing_manage": "Checkouts, portal, plan changes, cancellation",
       "usage_read": "Credits, reports, reservations",
-      "usage_write": "Report usage, reserve credits"
+      "usage_write": "Report usage, reserve credits",
+      "emails_send": "Send emails your application writes"
     },
     "expires": "Expires",
     "expiresHint": "Or on a date you choose.",

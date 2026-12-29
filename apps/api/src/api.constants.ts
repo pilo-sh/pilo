@@ -262,6 +262,7 @@ export const OPENAPI_TAG_GROUPS = [
       },
       { name: 'Early access', description: 'Early access requests. `forms.submit`.' },
       { name: 'Contact', description: 'Contact messages. `forms.submit`.' },
+      { name: 'Emails', description: 'Emails your application writes. `emails.send`.' },
     ],
   },
   {
