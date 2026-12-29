@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ApiKeyInvalidError,
   ApiKeyNotFoundError,
+  ApiKeyRevokedError,
   ApiKeyScopeNotGrantableError,
   ApiKeyScopeUnknownError,
 } from '../domain/errors.js';
@@ -9,6 +11,7 @@ import { CreateApiKey } from './create-api-key.js';
 import { GetApiKey } from './get-api-key.js';
 import { RevokeApiKey } from './revoke-api-key.js';
 import { FakeApiKeySecrets, FakeDataScopes, InMemoryApiKeys } from './testing.js';
+import { UpdateApiKey } from './update-api-key.js';
 
 const ALL = ['users.act', 'usage.write', 'usage.read', 'projects.read', 'projects.write'];
 
@@ -26,6 +29,7 @@ function setup(start = new Date('2026-10-01T10:00:00Z')) {
     },
     create: new CreateApiKey(apiKeys, secrets, dataScopes, clock),
     revoke: new RevokeApiKey(apiKeys, clock),
+    update: new UpdateApiKey(apiKeys, dataScopes),
     authenticate: new AuthenticateApiKey(apiKeys, secrets, clock),
     get: new GetApiKey(apiKeys),
   };
@@ -193,5 +197,76 @@ describe('API keys holding application data scopes (ADR-014 § 5)', () => {
     expect(apiKey.toState().scopes).toEqual(['data.notes.write']);
     // Every data scope, never every static one.
     await expect(request(['usage.write'], [], true)).rejects.toThrow(ApiKeyScopeNotGrantableError);
+  });
+});
+
+async function withKey() {
+  const context = setup();
+  const { apiKey, secret } = await context.create.execute({
+    name: 'BFF',
+    scopes: ['users.act', 'projects.read'],
+    grantableScopes: ALL,
+  });
+  return { ...context, id: apiKey.id, secret };
+}
+
+describe('changing an API key', () => {
+  it('gives the same secret other scopes, from its next request', async () => {
+    const { update, authenticate, id, secret } = await withKey();
+    const { apiKey, previousScopes } = await update.execute({
+      id,
+      scopes: ['users.act', 'usage.write', 'usage.write'],
+      grantableScopes: ALL,
+    });
+    expect(previousScopes).toEqual(['users.act', 'projects.read']);
+    expect(apiKey.toState()).toMatchObject({ name: 'BFF', scopes: ['users.act', 'usage.write'] });
+    const presented = await authenticate.execute(secret);
+    expect(presented?.apiKey.allows('usage.write')).toBe(true);
+    expect(presented?.apiKey.allows('projects.read')).toBe(false);
+  });
+
+  it('renames a key and keeps its scopes', async () => {
+    const { update, apiKeys, id } = await withKey();
+    await update.execute({ id, name: '  Shipo backend ', grantableScopes: [] });
+    expect(apiKeys.rows.get(id)).toMatchObject({
+      name: 'Shipo backend',
+      scopes: ['users.act', 'projects.read'],
+    });
+  });
+
+  it('grants nothing the credential may not delegate, and lets it narrow a key', async () => {
+    const { update, apiKeys, id } = await withKey();
+    await expect(
+      update.execute({ id, scopes: ['users.act', 'usage.write'], grantableScopes: ['users.act'] }),
+    ).rejects.toThrow(ApiKeyScopeNotGrantableError);
+    expect(apiKeys.rows.get(id)?.scopes).toEqual(['users.act', 'projects.read']);
+
+    await update.execute({ id, scopes: ['users.act'], grantableScopes: ['users.act'] });
+    expect(apiKeys.rows.get(id)?.scopes).toEqual(['users.act']);
+  });
+
+  it('refuses a data scope of a deprecated collection, an empty list or an empty name', async () => {
+    const { update, id } = await withKey();
+    await expect(
+      update.execute({ id, scopes: ['data.archive.read'], grantableScopes: ['data.archive.read'] }),
+    ).rejects.toThrow(ApiKeyScopeUnknownError);
+    await expect(update.execute({ id, scopes: [], grantableScopes: ALL })).rejects.toThrow(
+      ApiKeyInvalidError,
+    );
+    await expect(update.execute({ id, name: ' ', grantableScopes: ALL })).rejects.toThrow(
+      ApiKeyInvalidError,
+    );
+  });
+
+  it('never changes a revoked or an unknown key', async () => {
+    const { update, revoke, apiKeys, id } = await withKey();
+    await revoke.execute({ id });
+    await expect(
+      update.execute({ id, scopes: ['users.act'], grantableScopes: ALL }),
+    ).rejects.toThrow(ApiKeyRevokedError);
+    expect(apiKeys.rows.get(id)?.scopes).toEqual(['users.act', 'projects.read']);
+    await expect(
+      update.execute({ id: 'key_unknown', name: 'X', grantableScopes: ALL }),
+    ).rejects.toThrow(ApiKeyNotFoundError);
   });
 });

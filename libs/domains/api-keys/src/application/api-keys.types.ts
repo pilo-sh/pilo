@@ -42,10 +42,24 @@ export interface DataScopeDirectory {
 
 export type Clock = () => Date;
 
+// The scopes a key is to hold, and what the admin credential may delegate.
+export interface ScopeDelegation {
+  scopes: readonly string[];
+  grantableScopes: readonly string[];
+  // Transitional admin secret only: every data scope is delegable.
+  everyDataScope?: boolean;
+}
+
 // Use case results.
 
 export interface CreatedApiKey {
   apiKey: ApiKey;
   // Returned once, at creation: it cannot be retrieved afterwards.
   secret: string;
+}
+
+export interface UpdatedApiKey {
+  apiKey: ApiKey;
+  // The scopes held before the change, for the audit.
+  previousScopes: string[];
 }

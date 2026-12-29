@@ -15,6 +15,7 @@ import { CreateApiKey } from './application/create-api-key.js';
 import { GetApiKey } from './application/get-api-key.js';
 import { ListApiKeys } from './application/list-api-keys.js';
 import { RevokeApiKey } from './application/revoke-api-key.js';
+import { UpdateApiKey } from './application/update-api-key.js';
 import { CryptoApiKeySecrets } from './infrastructure/crypto-api-key-secrets.js';
 import { PostgresApiKeyRepository } from './infrastructure/postgres-api-key.repository.js';
 import { ApiKeysAdminController } from './presentation/http/api-keys-admin.controller.js';
@@ -47,6 +48,12 @@ import { ApiKeysAdminController } from './presentation/http/api-keys-admin.contr
       provide: GetApiKey,
       useFactory: (apiKeys: ApiKeyRepository) => new GetApiKey(apiKeys),
       inject: [API_KEY_REPOSITORY],
+    },
+    {
+      provide: UpdateApiKey,
+      useFactory: (apiKeys: ApiKeyRepository, dataScopes: DataScopeDirectory) =>
+        new UpdateApiKey(apiKeys, dataScopes),
+      inject: [API_KEY_REPOSITORY, API_KEY_DATA_SCOPES],
     },
     {
       provide: RevokeApiKey,

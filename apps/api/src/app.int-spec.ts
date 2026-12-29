@@ -1192,6 +1192,64 @@ describe('Pilo API', () => {
       expect(rows[0].hash).not.toBe(created.body.secret);
     });
 
+    it('changes the scopes of a key in place, audited, and never a revoked one', async () => {
+      const created = await http()
+        .post('/v1/admin/api-keys')
+        .set(admin)
+        .send({ name: 'Shipo', scopes: ['usage.write'] })
+        .expect(201);
+      const { id, secret } = created.body as { id: string; secret: string };
+      const key = { authorization: `Bearer ${secret}` };
+      await http().get('/v1/catalog/products').set(key).expect(403);
+
+      const changed = await http()
+        .patch(`/v1/admin/api-keys/${id}`)
+        .set({ ...admin, 'x-request-id': 'audit-key-update' })
+        .send({ name: 'Shipo backend', scopes: ['usage.write', 'catalog.read'] })
+        .expect(200);
+      expect(changed.body).toMatchObject({
+        id,
+        name: 'Shipo backend',
+        prefix: created.body.prefix,
+        scopes: ['usage.write', 'catalog.read'],
+      });
+      expect(JSON.stringify(changed.body)).not.toContain(secret);
+      // The same secret holds the new scope from its next request.
+      await http().get('/v1/catalog/products').set(key).expect(200);
+      const { rows } = await pool.query(
+        `select event, details from security_audit_events where request_id = 'audit-key-update'`,
+      );
+      expect(rows).toEqual([
+        {
+          event: 'api_key.updated',
+          details: expect.objectContaining({
+            apiKeyId: id,
+            previousScopes: ['usage.write'],
+            grantedScopes: ['usage.write', 'catalog.read'],
+          }),
+        },
+      ]);
+
+      for (const body of [{}, { scopes: [] }, { scopes: ['nothing.real'] }, { expiresAt: null }]) {
+        // oxlint-disable-next-line no-await-in-loop -- one request at a time, in order
+        const refused = await http().patch(`/v1/admin/api-keys/${id}`).set(admin).send(body);
+        expect([body, refused.status, refused.body.code]).toEqual([body, 400, 'INVALID_REQUEST']);
+      }
+      await http().delete(`/v1/admin/api-keys/${id}`).set(admin).expect(204);
+      const revoked = await http()
+        .patch(`/v1/admin/api-keys/${id}`)
+        .set(admin)
+        .send({ scopes: ['catalog.read'] })
+        .expect(409);
+      expect(revoked.body.code).toBe('API_KEY_REVOKED');
+      const unknown = await http()
+        .patch('/v1/admin/api-keys/key_unknown')
+        .set(admin)
+        .send({ name: 'X' })
+        .expect(404);
+      expect(unknown.body.code).toBe('API_KEY_NOT_FOUND');
+    });
+
     it('answers 404 when revoking an unknown key', async () => {
       const response = await http().delete('/v1/admin/api-keys/key_unknown').set(admin).expect(404);
       expect(response.body.code).toBe('API_KEY_NOT_FOUND');

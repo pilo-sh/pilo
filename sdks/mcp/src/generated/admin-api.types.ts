@@ -60,7 +60,11 @@ export interface paths {
         delete: operations["ApiKeysAdminController_revoke"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Rename an API key or change its scopes
+         * @description The secret, the prefix and the expiry stay: the application keeps its key and it holds the new scopes from its next request. `scopes` replaces the whole list, under the rules of creation: each scope delegable by the admin credential (`403 INSUFFICIENT_SCOPE`), each data scope naming a usable collection (`400 INVALID_REQUEST`). A revoked key never changes (`409 API_KEY_REVOKED`).
+         */
+        patch: operations["ApiKeysAdminController_update"];
         trace?: never;
     };
     "/v1/admin/admins": {
@@ -2798,6 +2802,157 @@ export interface operations {
             };
             /** @description Resource not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+        };
+    };
+    ApiKeysAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description What the key is used for.
+                     * @example Acme BFF
+                     */
+                    name?: string;
+                    /**
+                     * @description Replaces every scope the key holds, under the rules of creation. The key holds them from its next request.
+                     * @example [
+                     *       "auth.flows",
+                     *       "users.act",
+                     *       "emails.send"
+                     *     ]
+                     */
+                    scopes?: (("auth.flows" | "forms.submit" | "users.act" | "organizations.read" | "projects.read" | "projects.write" | "catalog.read" | "billing.read" | "billing.manage" | "usage.read" | "usage.write" | "emails.send") | string)[];
+                };
+            };
+        };
+        responses: {
+            /** @description Key changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example key_01jbz3k6w0q8m2v4t6y8a0c2e4 */
+                        id: string;
+                        name: string;
+                        /**
+                         * @description Visible beginning of the key.
+                         * @example sk_k3m9x2pq
+                         */
+                        prefix: string;
+                        /** @description The only runtime scopes the key holds. */
+                        scopes: string[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        expiresAt: string | null;
+                        lastUsedAt: string | null;
+                        revokedAt: string | null;
+                    };
+                };
+            };
+            /** @description Invalid request (`INVALID_REQUEST`, `CLIENT_IP_REQUIRED`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Missing or invalid credentials (`UNAUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /**
+             * @description Error.
+             *
+             *     The admin credential lacks the scope this route requires (`INSUFFICIENT_SCOPE`), or is an admin API key on a route no admin key opens (`ADMIN_KEY_NOT_ALLOWED`, ADR-024).
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Resource not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Stable, machine-readable error code. */
+                        code: string;
+                        /** @description Human-readable message. */
+                        message: string;
+                        /** @description Correlation ID of the request. */
+                        requestId: string;
+                        /** @description Optional machine-readable context: `remainingAttempts`, `retryAfter` (seconds), `fields` (invalid inputs), `reason` (the SMTP error code of a failed email). */
+                        details?: Record<string, never>;
+                    };
+                };
+            };
+            /** @description Business or resource conflict. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

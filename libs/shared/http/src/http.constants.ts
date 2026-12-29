@@ -149,7 +149,7 @@ export const ADMIN_AREAS = {
 
 // What an admin API key never holds nor uses, whatever its creator's role (ADR-024 § 5): who
 // administers the application (its admins and their roles), and the credentials themselves
-// (admin keys of any kind, creating or revoking runtime API keys). Listing the runtime API keys
+// (admin keys of any kind, creating, changing or revoking runtime API keys). Listing the runtime API keys
 // stays open: it shows no secret. The instance guard refuses these routes to a key before it reads
 // the key's scopes, so a key holding one (a row changed by hand) still opens nothing.
 export const ADMIN_KEY_REFUSED_SCOPES: readonly string[] = [

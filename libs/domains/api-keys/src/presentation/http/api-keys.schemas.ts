@@ -33,6 +33,20 @@ export const createApiKeySchema = z.strictObject({
     .meta({ description: 'Optional expiry, in the future: the key is refused afterwards.' }),
 });
 
+// Anything absent stays; the secret and the expiry never change here.
+export const updateApiKeySchema = z
+  .strictObject({
+    name: createApiKeySchema.shape.name.optional(),
+    scopes: createApiKeySchema.shape.scopes.optional().meta({
+      description:
+        'Replaces every scope the key holds, under the rules of creation. The key holds them from its next request.',
+      example: ['auth.flows', 'users.act', 'emails.send'],
+    }),
+  })
+  .refine((body) => body.name !== undefined || body.scopes !== undefined, {
+    message: 'name or scopes is required',
+  });
+
 export const apiKeyResponseSchema = z.object({
   id: z.string().meta({ example: API_KEY_ID_EXAMPLE }),
   name: z.string(),
@@ -57,4 +71,6 @@ export const apiKeyListResponseSchema = z.object({ items: z.array(apiKeyResponse
 
 export const CREATE_API_KEY_OPENAPI = toOpenApiSchema(createApiKeySchema, 'input');
 export const CREATED_API_KEY_RESPONSE_OPENAPI = toOpenApiSchema(createdApiKeyResponseSchema);
+export const UPDATE_API_KEY_OPENAPI = toOpenApiSchema(updateApiKeySchema, 'input');
+export const API_KEY_RESPONSE_OPENAPI = toOpenApiSchema(apiKeyResponseSchema);
 export const API_KEY_LIST_RESPONSE_OPENAPI = toOpenApiSchema(apiKeyListResponseSchema);

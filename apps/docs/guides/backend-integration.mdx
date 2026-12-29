@@ -40,9 +40,11 @@ Browser ──▶ your backend (holds sk_… and the person's session token) ─
 
 Reading routes need the area's read scope, the others its write scope. A key without the scope a route needs answers `403 INSUFFICIENT_SCOPE`. A key holds only the scopes it lists, never one added later. You can also give it an expiry.
 
+To give a key another scope, or take one away, change it in place with `PATCH /v1/admin/api-keys/{id}`: the secret stays, so your backend keeps its configuration, and the key holds the new scopes from its next request. A revoked key never changes.
+
 <Note>
-  The console calls `POST /v1/admin/api-keys` for you. That route needs a console session: an admin
-  API key cannot create or revoke runtime API keys.
+  These routes need a console session: an admin API key cannot create, change or revoke runtime API
+  keys.
 </Note>
 
 ## Call the runtime API

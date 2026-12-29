@@ -128,6 +128,7 @@ const ADMIN_KEY_REFUSED_ROUTES = [
   'GET /admin/admin-keys',
   'DELETE /admin/admin-keys/:id',
   'POST /admin/api-keys',
+  'PATCH /admin/api-keys/:id',
   'DELETE /admin/api-keys/:id',
   'PUT /admin/webhooks/settings',
   'GET /admin/me/notifications',
