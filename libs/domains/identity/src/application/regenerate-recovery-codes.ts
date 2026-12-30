@@ -1,6 +1,6 @@
 import type { RateLimiter } from '@pilo/rate-limit';
 import { TwoFactorNotEnabledError } from '../domain/errors.js';
-import { guardCurrentPassword } from './current-password.js';
+import { guardCurrentPasswordOrRecentSignIn } from './current-password.js';
 import type {
   AccountRepository,
   AttemptCounterRepository,
@@ -12,8 +12,9 @@ import type {
 } from './identity.types.js';
 import { resolveSession } from './session-resolver.js';
 
-// The signed-in person replaces their recovery codes (#432), proving their current password: the
-// previous ones stop working, the new ones are shown once.
+// The signed-in person replaces their recovery codes (#432), proving their current password, or a
+// recent sign-in for an account without one (#32): the previous ones stop working, the new ones are
+// shown once.
 export class RegenerateRecoveryCodes {
   constructor(
     private readonly authenticator: Authenticator,
@@ -31,15 +32,15 @@ export class RegenerateRecoveryCodes {
       this.accounts,
       input.sessionToken,
     );
-    await guardCurrentPassword(
+    await guardCurrentPasswordOrRecentSignIn(
       {
         accounts: this.accounts,
         counters: this.counters,
         rateLimiter: this.rateLimiter,
         clock: this.clock,
       },
-      { account, clientIp: input.clientIp },
-      () => this.authenticator.checkPassword(input.sessionToken, input.currentPassword),
+      { account, session, clientIp: input.clientIp, currentPassword: input.currentPassword },
+      (currentPassword) => this.authenticator.checkPassword(input.sessionToken, currentPassword),
     );
     const recoveryCodes = this.codes.newRecoveryCodes();
     const replaced = await this.twoFactors.replaceRecoveryCodes(

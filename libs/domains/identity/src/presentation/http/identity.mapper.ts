@@ -5,7 +5,7 @@ import type {
   AccountPage,
   CodeSentResult,
   ConfigureOAuthProviderInput,
-  CurrentSession,
+  CurrentSessionState,
   PasswordResetInspection,
   SecondStepSignedIn,
   MySessionView,
@@ -47,6 +47,7 @@ import {
   OAuthProviderUrlRefusedError,
   OAuthStateInvalidError,
   PasswordNotSetError,
+  ReauthenticationRequiredError,
   PasswordResetNotConfiguredError,
   ProviderIdentityInUseError,
   ResetTokenInvalidError,
@@ -140,13 +141,14 @@ export function toSecondFactorProof(body: {
 }
 
 // A session and how it was opened (ADR-028 § 3).
-function toSessionResponse(session: SessionInfo) {
+function toSessionResponse(session: SessionInfo, recent: boolean) {
   const { authenticatedAt, methods, twoFactorAt } = session.assurance;
   const mfa = twoFactorAt !== null;
   return {
     id: session.sessionId,
     expiresAt: session.expiresAt.toISOString(),
     authenticatedAt: authenticatedAt.toISOString(),
+    recent,
     methods,
     twoFactorAt: twoFactorAt?.toISOString() ?? null,
     mfa,
@@ -155,11 +157,11 @@ function toSessionResponse(session: SessionInfo) {
 }
 
 export function toCurrentSessionResponse(
-  { session, account }: CurrentSession,
+  { session, account, recent }: CurrentSessionState,
   earlyAccess: EarlyAccessStatus | null,
 ): CurrentSessionResponse {
   return {
-    session: toSessionResponse(session),
+    session: toSessionResponse(session, recent),
     account: Object.assign(toAccountResponse(account), { earlyAccess }),
   };
 }
@@ -281,6 +283,11 @@ export function toIdentityHttpError(error: unknown): unknown {
   }
   if (error instanceof LastSignInMethodError) {
     return new HttpError(409, IDENTITY_ERROR_CODES.lastSignInMethod, error.message);
+  }
+  if (error instanceof ReauthenticationRequiredError) {
+    return new HttpError(403, IDENTITY_ERROR_CODES.reauthenticationRequired, error.message, {
+      details: { maxAgeSeconds: error.maxAgeSeconds },
+    });
   }
   if (error instanceof PasswordNotSetError) {
     return new HttpError(409, IDENTITY_ERROR_CODES.passwordNotSet, error.message);

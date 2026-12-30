@@ -125,6 +125,10 @@ export const OAUTH_CODE_MAX_LENGTH = 2048;
 // Locale of accounts created through OAuth when the caller gives none.
 export const DEFAULT_LOCALE = 'en';
 
+// A sign-in is recent for 10 minutes (#32): an account without a password proves it, instead of its
+// current password, before a two-factor change. Any method counts, a provider's included.
+export const RECENT_AUTHENTICATION_MAX_AGE_SECONDS = 600;
+
 // Attempt limits: 5 wrong passwords → 60 s, 3 wrong codes → 15 min.
 // `currentPassword` counts the wrong current passwords of a signed-in person (per account, #404),
 // as sign-in counts them per address.

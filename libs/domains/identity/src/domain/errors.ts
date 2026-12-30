@@ -67,6 +67,15 @@ export class PasswordNotSetError extends Error {
   }
 }
 
+// The account has no password, and its session was not opened recently enough to stand in for one
+// (#32): the person signs in again, then retries within `maxAgeSeconds`.
+export class ReauthenticationRequiredError extends Error {
+  constructor(readonly maxAgeSeconds: number) {
+    super('Sign in again: this change needs a sign-in of the last few minutes');
+    this.name = 'ReauthenticationRequiredError';
+  }
+}
+
 // The account has a password and the change needs it: none was given (#424).
 export class CurrentPasswordRequiredError extends Error {
   constructor() {

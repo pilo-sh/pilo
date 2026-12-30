@@ -95,9 +95,9 @@ A person can add a second step to their sign-ins: a time-based code from an auth
 
 <Steps>
   <Step title="Set up">
-    `POST /v1/me/two-factor/setup` with the current password returns a `secret` and its
-    `otpauthUrl`. Pilo draws no QR code: your front draws it. The URL holds the secret, so never
-    send it to a third party.
+    `POST /v1/me/two-factor/setup` with the current password (see below for an account without one)
+    returns a `secret` and its `otpauthUrl`. Pilo draws no QR code: your front draws it. The URL
+    holds the secret, so never send it to a third party.
   </Step>
   <Step title="Enable">
     `POST /v1/me/two-factor/enable` with a first code turns two-factor on, ends the person's other
@@ -120,7 +120,11 @@ try {
 }
 ```
 
-A code is accepted once. Five wrong codes lock the account's two-factor checks for 15 minutes. `POST /v1/me/two-factor/recovery-codes` replaces the recovery codes, and `POST /v1/me/two-factor/disable` takes the current password **and** a code. If a person loses their device and their recovery codes, an admin turns their two-factor off from the console.
+A code is accepted once. Five wrong codes lock the account's two-factor checks for 15 minutes. `POST /v1/me/two-factor/recovery-codes` replaces the recovery codes, and `POST /v1/me/two-factor/disable` takes the current password **and** a code.
+
+An account created with a provider has no password. For these three calls it needs, instead, a session opened less than 10 minutes ago: `GET /v1/auth/session` says so in `session.recent`. Otherwise they answer `403 REAUTHENTICATION_REQUIRED` (`details.maxAgeSeconds`): sign the person in again, then show the QR code. Turning two-factor off still takes a code.
+
+If a person loses their device and their recovery codes, an admin turns their two-factor off from the console.
 
 ## OAuth and OpenID Connect providers
 

@@ -4,9 +4,10 @@ import {
   AccountNotFoundError,
   AccountSuspendedError,
   AttemptsLockedError,
+  CurrentPasswordRequiredError,
   InvalidCodeError,
   InvalidCurrentPasswordError,
-  PasswordNotSetError,
+  ReauthenticationRequiredError,
   SessionInvalidError,
   TwoFactorAlreadyEnabledError,
   TwoFactorNotEnabledError,
@@ -199,6 +200,30 @@ function setup() {
       return { ...signedIn, secret, recoveryCodes };
     },
     firstStep: (email: string) => refused(signIn.execute({ email, password, clientIp: ip })),
+    // A person who signs in with GitHub only: no password (#32).
+    viaProvider: async () => {
+      if (!(await providers.find('github'))) {
+        await providers.save(
+          OAuthProviderSettings.configure({
+            provider: 'github',
+            type: 'github',
+            clientId: 'id',
+            encryptedClientSecret: 'enc(s)',
+            encryptedPrivateKey: null,
+            redirectUri: 'https://app.example.com/auth/callback',
+            enabled: true,
+            options: {},
+            now: new Date(),
+          }),
+        );
+      }
+      return context.completeOAuth.execute({
+        provider: 'github',
+        state: 'state_1',
+        code: 'c',
+        clientIp: ip,
+      });
+    },
   };
   return context;
 }
@@ -276,37 +301,6 @@ describe('turning two-factor authentication on (#432)', () => {
     await expect(
       context.startSetup.execute({ ...wrong, sessionToken: 'unknown' }),
     ).rejects.toBeInstanceOf(SessionInvalidError);
-  });
-
-  it('refuses an account without a password: two-factor completes a password', async () => {
-    const context = setup();
-    await context.providers.save(
-      OAuthProviderSettings.configure({
-        provider: 'github',
-        type: 'github',
-        clientId: 'id',
-        encryptedClientSecret: 'enc(s)',
-        encryptedPrivateKey: null,
-        redirectUri: 'https://app.example.com/auth/callback',
-        enabled: true,
-        options: {},
-        now: new Date(),
-      }),
-    );
-    const viaProvider = await context.completeOAuth.execute({
-      provider: 'github',
-      state: 'state_1',
-      code: 'c',
-      clientIp: ip,
-    });
-    await expect(
-      context.startSetup.execute({
-        sessionToken: viaProvider.session.token,
-        currentPassword: 'anything',
-        clientIp: ip,
-      }),
-    ).rejects.toBeInstanceOf(PasswordNotSetError);
-    expect(context.twoFactors.rows.size).toBe(0);
   });
 
   it('turns it on with a first code: recovery codes once, other sessions ended, address told', async () => {
@@ -421,6 +415,149 @@ describe('turning two-factor authentication on (#432)', () => {
       }),
     ).rejects.toBeInstanceOf(TwoFactorNotEnabledError);
     expect((await context.identity.findById(ada.account.id))?.twoFactor).toBe(true);
+  });
+});
+
+describe('two-factor authentication of an account without a password (#32)', () => {
+  it('turns it on with a recent sign-in in place of the password', async () => {
+    const context = setup();
+    const ada = await context.viaProvider();
+    const { secret } = await context.startSetup.execute({
+      sessionToken: ada.session.token,
+      currentPassword: undefined,
+      clientIp: ip,
+    });
+    const recoveryCodes = await context.enable.execute({
+      sessionToken: ada.session.token,
+      code: context.code(secret),
+      clientIp: ip,
+    });
+    expect(recoveryCodes).toHaveLength(10);
+    expect((await context.identity.findById(ada.account.id))?.twoFactor).toBe(true);
+    // A password given by mistake is ignored: the account has none.
+    const fresh = await context.regenerate.execute({
+      sessionToken: ada.session.token,
+      currentPassword: 'anything',
+      clientIp: ip,
+    });
+    expect(fresh).toHaveLength(10);
+  });
+
+  it('asks for a new sign-in once the session’s is older than 10 minutes', async () => {
+    const context = setup();
+    const ada = await context.viaProvider();
+    context.advance(601);
+    const setupRefused = await context.startSetup
+      .execute({ sessionToken: ada.session.token, currentPassword: undefined, clientIp: ip })
+      .catch((error: unknown) => error);
+    expect(setupRefused).toBeInstanceOf(ReauthenticationRequiredError);
+    expect(setupRefused).toMatchObject({ maxAgeSeconds: 600 });
+    expect(context.twoFactors.rows.size).toBe(0);
+
+    // A new sign-in, by the provider, is recent again.
+    const again = await context.viaProvider();
+    const { secret } = await context.startSetup.execute({
+      sessionToken: again.session.token,
+      currentPassword: undefined,
+      clientIp: ip,
+    });
+    await context.enable.execute({
+      sessionToken: again.session.token,
+      code: context.code(secret),
+      clientIp: ip,
+    });
+    context.advance(601);
+    await expect(
+      context.regenerate.execute({
+        sessionToken: again.session.token,
+        currentPassword: undefined,
+        clientIp: ip,
+      }),
+    ).rejects.toBeInstanceOf(ReauthenticationRequiredError);
+    await expect(
+      context.disable.execute({
+        sessionToken: again.session.token,
+        currentPassword: undefined,
+        code: context.code(secret),
+        clientIp: ip,
+      }),
+    ).rejects.toBeInstanceOf(ReauthenticationRequiredError);
+    expect((await context.identity.findById(again.account.id))?.twoFactor).toBe(true);
+  });
+
+  it('still needs the second factor to turn it off', async () => {
+    const context = setup();
+    const ada = await context.viaProvider();
+    const { secret } = await context.startSetup.execute({
+      sessionToken: ada.session.token,
+      currentPassword: undefined,
+      clientIp: ip,
+    });
+    const recoveryCodes = await context.enable.execute({
+      sessionToken: ada.session.token,
+      code: context.code(secret),
+      clientIp: ip,
+    });
+    context.advance(30);
+    await expect(
+      context.disable.execute({
+        sessionToken: ada.session.token,
+        currentPassword: undefined,
+        code: context.wrongCode(secret),
+        clientIp: ip,
+      }),
+    ).rejects.toBeInstanceOf(InvalidCodeError);
+    expect((await context.identity.findById(ada.account.id))?.twoFactor).toBe(true);
+    await context.disable.execute({
+      sessionToken: ada.session.token,
+      currentPassword: undefined,
+      recoveryCode: recoveryCodes[0]!,
+      clientIp: ip,
+    });
+    expect((await context.identity.findById(ada.account.id))?.twoFactor).toBe(false);
+  });
+
+  it('never lets a recent sign-in stand in for an existing password', async () => {
+    const context = setup();
+    const ada = await context.person('ada@example.com');
+    await expect(
+      context.startSetup.execute({
+        sessionToken: ada.session.token,
+        currentPassword: undefined,
+        clientIp: ip,
+      }),
+    ).rejects.toBeInstanceOf(CurrentPasswordRequiredError);
+    const enrolled = await context.enrolled('bob@example.com', 'Bob');
+    await expect(
+      context.regenerate.execute({
+        sessionToken: enrolled.session.token,
+        currentPassword: undefined,
+        clientIp: ip,
+      }),
+    ).rejects.toBeInstanceOf(CurrentPasswordRequiredError);
+    await expect(
+      context.disable.execute({
+        sessionToken: enrolled.session.token,
+        currentPassword: undefined,
+        code: context.code(enrolled.secret),
+        clientIp: ip,
+      }),
+    ).rejects.toBeInstanceOf(CurrentPasswordRequiredError);
+    expect(context.twoFactors.rows.size).toBe(1);
+  });
+
+  it('counts these changes per visitor address', async () => {
+    const context = setup();
+    const ada = await context.viaProvider();
+    const rule = IDENTITY_RATE_LIMITS.currentPasswordPerIp;
+    context.rateLimiter.hits.set(`${rule.name}:${ip}`, rule.limit);
+    await expect(
+      context.startSetup.execute({
+        sessionToken: ada.session.token,
+        currentPassword: undefined,
+        clientIp: ip,
+      }),
+    ).rejects.toBeInstanceOf(RateLimitExceededError);
   });
 });
 
