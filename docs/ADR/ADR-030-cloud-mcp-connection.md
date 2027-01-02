@@ -57,8 +57,9 @@ Everything ADR-024 guarantees therefore holds without a new mechanism:
 - `GET /v1/operator/principals/{externalId}/admin-keys`
   - Lists the keys made this way for the principal, across their applications: id, application, name, scopes, `usableScopes`, status, `lastUsedAt`, `grantId`.
   - It never returns a secret.
-- `DELETE /v1/operator/admin-keys/{id}`
+- `DELETE /v1/operator/applications/{applicationId}/admin-keys/{id}`
   - Revokes the key, at once; the revocation is kept.
+  - Only a key made through the operator: any other key of the application answers `404`, like an unknown one. The application is in the path because every key is read under its application's row level security; the listing gives it.
 
 These routes live behind `OPERATOR_API_KEY` like the rest of the operator API: without that key they do not exist. They are audited:
 
