@@ -1,4 +1,4 @@
-import type { ADMIN_ROLES } from './admins.constants.js';
+import type { ADMIN_KEY_ORIGINS, ADMIN_ROLES } from './admins.constants.js';
 
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
@@ -80,7 +80,14 @@ export interface AdminKeyState {
   expiresAt: Date | null;
   lastUsedAt: Date | null;
   revokedAt: Date | null;
+  // Who made it (ADR-030): an admin in the console, or the operator for a principal.
+  origin: AdminKeyOrigin;
+  // The operator's identifier of the authorization it was made for, unique in the application;
+  // null for a key made in the console.
+  grantId: string | null;
 }
+
+export type AdminKeyOrigin = (typeof ADMIN_KEY_ORIGINS)[number];
 
 export interface CreateAdminKeyState {
   id: string;
@@ -90,5 +97,12 @@ export interface CreateAdminKeyState {
   scopes: readonly string[];
   createdBy: string;
   expiresAt?: Date | null;
+  // Absent: made in the console.
+  grant?: AdminKeyGrant | null;
   now: Date;
+}
+
+// A key the operator made for one authorization of a principal (ADR-030 § 3).
+export interface AdminKeyGrant {
+  grantId: string;
 }

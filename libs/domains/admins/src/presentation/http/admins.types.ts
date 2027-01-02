@@ -4,6 +4,9 @@ import type {
   adminKeyListResponseSchema,
   adminKeyResponseSchema,
   createAdminKeySchema,
+  madePrincipalAdminKeyResponseSchema,
+  makePrincipalAdminKeySchema,
+  principalAdminKeyListResponseSchema,
   createdAdminKeyResponseSchema,
   adminListResponseSchema,
   adminResponseSchema,
@@ -62,4 +65,8 @@ export type CreateAdminKeyBody = z.output<typeof createAdminKeySchema>;
 export type AdminKeyResponse = z.infer<typeof adminKeyResponseSchema>;
 export type CreatedAdminKeyResponse = z.infer<typeof createdAdminKeyResponseSchema>;
 export type AdminKeyListResponse = z.infer<typeof adminKeyListResponseSchema>;
+export type MakePrincipalAdminKeyBody = z.output<typeof makePrincipalAdminKeySchema>;
+export type MadePrincipalAdminKeyResponse = z.infer<typeof madePrincipalAdminKeyResponseSchema>;
+export type PrincipalAdminKeyListResponse = z.infer<typeof principalAdminKeyListResponseSchema>;
+export type PrincipalAdminKeyResponse = PrincipalAdminKeyListResponse['items'][number];
 export type AdminKeyStatus = (typeof ADMIN_KEY_STATUSES)[number];

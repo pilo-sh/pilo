@@ -4049,6 +4049,14 @@
                         }
                       ]
                     },
+                    "origin": {
+                      "type": "string",
+                      "enum": [
+                        "console",
+                        "operator"
+                      ],
+                      "description": "`console`: created by an admin in the console; `operator`: made by the operator for its creator, when they connected a tool on the operator's side (an AI agent, for example)."
+                    },
                     "secret": {
                       "type": "string",
                       "description": "The admin key. Returned only once: store it securely.",
@@ -4067,6 +4075,7 @@
                     "expiresAt",
                     "lastUsedAt",
                     "revokedAt",
+                    "origin",
                     "secret"
                   ],
                   "additionalProperties": false
@@ -4325,6 +4334,14 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": [
+                              "console",
+                              "operator"
+                            ],
+                            "description": "`console`: created by an admin in the console; `operator`: made by the operator for its creator, when they connected a tool on the operator's side (an AI agent, for example)."
                           }
                         },
                         "required": [
@@ -4338,7 +4355,8 @@
                           "createdAt",
                           "expiresAt",
                           "lastUsedAt",
-                          "revokedAt"
+                          "revokedAt",
+                          "origin"
                         ],
                         "additionalProperties": false
                       }

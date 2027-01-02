@@ -64,6 +64,7 @@ export const ADMIN_ERROR_CODES = {
   groupHasNoOwner: 'GROUP_HAS_NO_OWNER',
   invalidRequest: 'INVALID_REQUEST',
   adminKeyNotFound: 'ADMIN_KEY_NOT_FOUND',
+  adminKeyGrantTaken: 'ADMIN_KEY_GRANT_TAKEN',
   insufficientScope: 'INSUFFICIENT_SCOPE',
 } as const;
 

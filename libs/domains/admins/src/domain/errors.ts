@@ -192,3 +192,12 @@ export class AdminKeyScopeNotGrantableError extends Error {
     this.name = 'AdminKeyScopeNotGrantableError';
   }
 }
+
+// The operator already made a key for this authorization in the application (ADR-030 § 3): the
+// exchange of an authorization code makes one key at most.
+export class AdminKeyGrantTakenError extends Error {
+  constructor(readonly grantId: string) {
+    super('A key was already made for this grantId in the application');
+    this.name = 'AdminKeyGrantTakenError';
+  }
+}

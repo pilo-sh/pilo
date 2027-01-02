@@ -3,7 +3,9 @@ import { ID_PATTERN } from '@pilo/ids';
 import { z } from 'zod';
 import {
   ADMIN_EMAIL_MAX_LENGTH,
+  ADMIN_KEY_GRANT_ID_MAX_LENGTH,
   ADMIN_KEY_NAME_MAX_LENGTH,
+  ADMIN_KEY_ORIGINS,
   ADMIN_NAME_MAX_LENGTH,
   ADMIN_PASSWORD_MAX_LENGTH,
   ADMIN_PASSWORD_MIN_LENGTH,
@@ -388,6 +390,10 @@ export const adminKeyResponseSchema = z.object({
     description: 'Last request it authenticated, to within five minutes.',
   }),
   revokedAt: z.iso.datetime().nullable(),
+  origin: z.enum(ADMIN_KEY_ORIGINS).meta({
+    description:
+      "`console`: created by an admin in the console; `operator`: made by the operator for its creator, when they connected a tool on the operator's side (an AI agent, for example).",
+  }),
 });
 
 export const createdAdminKeyResponseSchema = adminKeyResponseSchema.extend({
@@ -399,7 +405,45 @@ export const createdAdminKeyResponseSchema = adminKeyResponseSchema.extend({
 
 export const adminKeyListResponseSchema = z.object({ items: z.array(adminKeyResponseSchema) });
 
+// The operator's admin keys for a principal (ADR-030 § 3).
+export const makePrincipalAdminKeySchema = createAdminKeySchema.extend({
+  scopes: createAdminKeySchema.shape.scopes.meta({
+    description:
+      "The admin scopes the key holds, each one the person's role in the application holds (otherwise `403 INSUFFICIENT_SCOPE`). Absent: the read scopes their role holds. A key never holds the scopes of the admins, of the admin keys or of creating and revoking API keys. At each request the key may use only those their role then holds.",
+    example: ['admin.catalog.read', 'admin.billing.read'],
+  }),
+  grantId: z.string().min(1).max(ADMIN_KEY_GRANT_ID_MAX_LENGTH).meta({
+    description:
+      "The operator's identifier of the authorization the key is made for, unique in the application: a second request with it answers `409 ADMIN_KEY_GRANT_TAKEN` and makes nothing.",
+    example: 'grt_01jbz3k6w0q8m2v4t6y8a0c2e4',
+  }),
+});
+
+const principalAdminKeyFields = {
+  applicationId: z.string().meta({ example: APPLICATION_ID_EXAMPLE }),
+  grantId: z.string().nullable().meta({
+    description: "The operator's identifier of the authorization the key was made for.",
+  }),
+};
+
+export const madePrincipalAdminKeyResponseSchema =
+  createdAdminKeyResponseSchema.extend(principalAdminKeyFields);
+
+export const principalAdminKeyListResponseSchema = z.object({
+  items: z.array(adminKeyResponseSchema.extend(principalAdminKeyFields)),
+});
+
 export const CREATE_ADMIN_KEY_OPENAPI = toOpenApiSchema(createAdminKeySchema, 'input');
+export const MAKE_PRINCIPAL_ADMIN_KEY_OPENAPI = toOpenApiSchema(
+  makePrincipalAdminKeySchema,
+  'input',
+);
+export const MADE_PRINCIPAL_ADMIN_KEY_RESPONSE_OPENAPI = toOpenApiSchema(
+  madePrincipalAdminKeyResponseSchema,
+);
+export const PRINCIPAL_ADMIN_KEY_LIST_RESPONSE_OPENAPI = toOpenApiSchema(
+  principalAdminKeyListResponseSchema,
+);
 export const CREATED_ADMIN_KEY_RESPONSE_OPENAPI = toOpenApiSchema(createdAdminKeyResponseSchema);
 export const ADMIN_KEY_LIST_RESPONSE_OPENAPI = toOpenApiSchema(adminKeyListResponseSchema);
 

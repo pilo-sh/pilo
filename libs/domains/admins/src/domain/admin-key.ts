@@ -1,9 +1,9 @@
-import { ADMIN_KEY_NAME_MAX_LENGTH } from './admins.constants.js';
-import type { AdminKeyState, CreateAdminKeyState } from './admins.types.js';
+import { ADMIN_KEY_GRANT_ID_MAX_LENGTH, ADMIN_KEY_NAME_MAX_LENGTH } from './admins.constants.js';
+import type { AdminKeyOrigin, AdminKeyState, CreateAdminKeyState } from './admins.types.js';
 import { AdminKeyInvalidError } from './errors.js';
 
 // A bearer credential of the admin API for one application (ADR-024), created by one of its admins
-// from the console. It holds the admin scopes it was created with, may expire, and is revoked on
+// from the console, or made by the operator for one of them and one authorization (ADR-030). It holds the admin scopes it was created with, may expire, and is revoked on
 // its own. Revoked and expired keys are kept for the audit and never accepted again. What it may
 // use at a request is its scopes within its creator's role then: the guard's decision, not the
 // key's.
@@ -21,6 +21,12 @@ export class AdminKey {
     if (scopes.length === 0 || scopes.some((scope) => scope === '')) {
       throw new AdminKeyInvalidError('scopes must list at least one scope');
     }
+    const grantId = input.grant?.grantId ?? null;
+    if (grantId !== null && (grantId === '' || grantId.length > ADMIN_KEY_GRANT_ID_MAX_LENGTH)) {
+      throw new AdminKeyInvalidError(
+        `grantId must contain between 1 and ${ADMIN_KEY_GRANT_ID_MAX_LENGTH} characters`,
+      );
+    }
     const expiresAt = input.expiresAt ?? null;
     if (expiresAt !== null && expiresAt <= input.now) {
       throw new AdminKeyInvalidError('expiresAt must be in the future');
@@ -36,6 +42,8 @@ export class AdminKey {
       expiresAt,
       lastUsedAt: null,
       revokedAt: null,
+      origin: grantId === null ? 'console' : 'operator',
+      grantId,
     });
   }
 
@@ -52,6 +60,10 @@ export class AdminKey {
 
   get id(): string {
     return this.state.id;
+  }
+
+  get origin(): AdminKeyOrigin {
+    return this.state.origin;
   }
 
   get createdBy(): string | null {

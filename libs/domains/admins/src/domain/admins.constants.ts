@@ -97,5 +97,9 @@ export const ADMIN_KEY_SECRET_PREFIX = 'pak_';
 export const ADMIN_KEY_RANDOM_LENGTH = 40;
 export const ADMIN_KEY_VISIBLE_LENGTH = 12;
 export const ADMIN_KEY_NAME_MAX_LENGTH = 100;
+// Who made a key: an admin in the console, or the operator for a principal (ADR-030).
+export const ADMIN_KEY_ORIGINS = ['console', 'operator'] as const;
+// The operator's identifier of the authorization a key was made for (ADR-030 § 3).
+export const ADMIN_KEY_GRANT_ID_MAX_LENGTH = 200;
 // A read scope ends so (ADR-013 § 4): what a key holds when its creator names no scope.
 export const ADMIN_READ_SCOPE_SUFFIX = '.read';

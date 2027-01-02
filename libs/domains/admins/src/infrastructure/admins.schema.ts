@@ -11,6 +11,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { ADMIN_ROLES } from '../domain/admins.constants.js';
+import type { AdminKeyOrigin } from '../domain/admins.types.js';
 import {
   ADMIN_CONSTRAINTS,
   CURRENT_ADMIN_SETTING,
@@ -215,9 +216,16 @@ export const adminApiKeys = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    // Who made it (ADR-030): 'console', or 'operator' for a principal; older keys are the
+    // console's.
+    origin: text('origin').$type<AdminKeyOrigin>().notNull().default('console'),
+    // The operator's identifier of the authorization it was made for; null in the console.
+    grantId: text('grant_id'),
   },
   (table) => [
     unique(ADMIN_CONSTRAINTS.uniqueAdminKeyHash).on(table.hash),
+    // One key per authorization in an application: the operator's grant is spent once.
+    unique(ADMIN_CONSTRAINTS.uniqueAdminKeyGrant).on(table.applicationId, table.grantId),
     index(ADMIN_CONSTRAINTS.adminKeyApplicationIndex).on(table.applicationId, table.createdAt),
     index(ADMIN_CONSTRAINTS.adminKeyCreatorIndex).on(table.createdBy),
     // The rows of the current application only.

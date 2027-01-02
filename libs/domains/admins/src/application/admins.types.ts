@@ -3,6 +3,8 @@ import type { AdminKey } from '../domain/admin-key.js';
 import type { AdminSession } from '../domain/admin-session.js';
 import type { PageRequest, Positioned } from '@pilo/pagination';
 import type {
+  AdminKeyGrant,
+  AdminKeyOrigin,
   AdminRole,
   ApplicationGroupState,
   ApplicationState,
@@ -458,6 +460,8 @@ export interface AdminKeyRepository {
   findByHash(hash: string): Promise<PresentedAdminKey | null>;
   // The current application's keys, newest first, revoked ones included.
   list(): Promise<AdminKey[]>;
+  // The same, of one origin and one creator only (ADR-030).
+  listMadeBy(createdBy: string, origin: AdminKeyOrigin): Promise<AdminKey[]>;
   update(adminKey: AdminKey): Promise<void>;
   // Sets lastUsedAt = now only when it is older than `staleBefore` (or never set), on the key of
   // that application.
@@ -492,7 +496,45 @@ export interface CreateAdminKeyInput {
   createdBy: string;
   // What their role in the application may give a key: never beyond it.
   grantableScopes: readonly string[];
+  // Made by the operator for this authorization (ADR-030); absent in the console.
+  grant?: AdminKeyGrant | null;
 }
+
+// Admin keys the operator makes for a principal (ADR-030 § 3).
+
+export interface MakePrincipalAdminKeyInput {
+  applicationId: string;
+  externalId: string;
+  name: string;
+  scopes: readonly string[] | undefined;
+  grantId: string;
+  expiresAt: Date | null;
+}
+
+// The key made, once with its secret, and what the principal's role lets a key use now.
+export interface MadePrincipalAdminKey extends CreatedAdminKey {
+  applicationId: string;
+  creator: AdminKeyCreator;
+  grantableScopes: string[];
+}
+
+// A key the operator made for the principal, in one of the applications they administer now.
+export interface ListedPrincipalAdminKey {
+  applicationId: string;
+  adminKey: AdminKey;
+  creator: AdminKeyCreator;
+  // What the principal's role in the application lets a key use now.
+  grantableScopes: string[];
+}
+
+// Runs work for one application: what it reads and writes is that application's, under row level
+// security, whatever the request acts for (the operator acts for none).
+export interface ApplicationScope {
+  run<T>(applicationId: string, work: () => Promise<T>): Promise<T>;
+}
+
+// What a role in an application lets an admin key hold or use (ADR-024 § 3).
+export type AdminKeyScopesOfRole = (role: AdminRole) => string[];
 
 // Returned once, at creation: the secret cannot be retrieved afterwards.
 export interface CreatedAdminKey {

@@ -41,6 +41,7 @@ export class CreateAdminKey {
       scopes,
       createdBy: input.createdBy,
       expiresAt: input.expiresAt ?? null,
+      grant: input.grant ?? null,
       now: this.clock(),
     });
     await this.adminKeys.insert(adminKey);
