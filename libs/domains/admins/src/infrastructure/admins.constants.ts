@@ -14,6 +14,7 @@ export const ADMIN_CONSTRAINTS = {
   groupMembershipAdminIndex: 'application_group_memberships_admin_id_idx',
   groupMembershipRoleCheck: 'application_group_memberships_role_check',
   uniqueAdminKeyHash: 'admin_api_keys_hash_unique',
+  uniqueAdminKeyGrant: 'admin_api_keys_application_grant_unique',
   adminKeyApplicationIndex: 'admin_api_keys_application_id_created_at_idx',
   adminKeyCreatorIndex: 'admin_api_keys_created_by_idx',
 } as const;

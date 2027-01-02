@@ -78,6 +78,12 @@ import type {
 } from './infrastructure/admins.types.js';
 import { PostgresPrincipalRoster } from './infrastructure/postgres-principal-roster.js';
 import { OperatorController } from './presentation/http/operator.controller.js';
+import { OperatorAdminKeysController } from './presentation/http/operator-admin-keys.controller.js';
+import { adminKeyScopesFor } from './presentation/http/admin-key-scopes.js';
+import { MakePrincipalAdminKey } from './application/make-principal-admin-key.js';
+import { ListPrincipalAdminKeys } from './application/list-principal-admin-keys.js';
+import { RevokePrincipalAdminKey } from './application/revoke-principal-admin-key.js';
+import { RowLevelApplicationScope } from './infrastructure/row-level-application-scope.js';
 import { OperatorGroupsController } from './presentation/http/operator-groups.controller.js';
 import { DeleteApplicationGroup } from './application/delete-application-group.js';
 import { GetApplicationGroup } from './application/get-application-group.js';
@@ -101,6 +107,7 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
     AdminKeysAdminController,
     OperatorController,
     OperatorGroupsController,
+    OperatorAdminKeysController,
   ],
   providers: [
     {
@@ -124,6 +131,37 @@ import { PostgresAdminApplicationDirectory } from './infrastructure/postgres-adm
     {
       provide: RevokeAdminKey,
       useFactory: (keys: AdminKeyRepository) => new RevokeAdminKey(keys),
+      inject: [ADMIN_KEY_REPOSITORY],
+    },
+    // Admin keys the operator makes for a principal (ADR-030).
+    {
+      provide: MakePrincipalAdminKey,
+      useFactory: (roster: PrincipalRoster, create: CreateAdminKey, admins: AdminRepository) =>
+        new MakePrincipalAdminKey(
+          roster,
+          new RowLevelApplicationScope(),
+          create,
+          adminKeyScopesFor,
+          admins,
+        ),
+      inject: [PRINCIPAL_ROSTER, CreateAdminKey, ADMIN_REPOSITORY],
+    },
+    {
+      provide: ListPrincipalAdminKeys,
+      useFactory: (roster: PrincipalRoster, keys: AdminKeyRepository, admins: AdminRepository) =>
+        new ListPrincipalAdminKeys(
+          roster,
+          new RowLevelApplicationScope(),
+          keys,
+          adminKeyScopesFor,
+          admins,
+        ),
+      inject: [PRINCIPAL_ROSTER, ADMIN_KEY_REPOSITORY, ADMIN_REPOSITORY],
+    },
+    {
+      provide: RevokePrincipalAdminKey,
+      useFactory: (keys: AdminKeyRepository) =>
+        new RevokePrincipalAdminKey(keys, new RowLevelApplicationScope()),
       inject: [ADMIN_KEY_REPOSITORY],
     },
     {

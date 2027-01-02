@@ -1,7 +1,15 @@
 import { and, desc, eq, isNull, lt, or } from 'drizzle-orm';
-import { type Database, runInApplication, withTenantContext } from '@pilo/database';
+import {
+  type Database,
+  runInApplication,
+  uniqueViolationConstraint,
+  withTenantContext,
+} from '@pilo/database';
 import type { AdminKeyRepository, PresentedAdminKey } from '../application/admins.types.js';
 import { AdminKey } from '../domain/admin-key.js';
+import type { AdminKeyOrigin } from '../domain/admins.types.js';
+import { AdminKeyGrantTakenError } from '../domain/errors.js';
+import { ADMIN_CONSTRAINTS } from './admins.constants.js';
 import { adminApiKeys } from './admins.schema.js';
 import type { AdminKeyRow } from './admins.types.js';
 
@@ -17,7 +25,18 @@ export class PostgresAdminKeyRepository implements AdminKeyRepository {
   constructor(private readonly db: Database) {}
 
   async insert(adminKey: AdminKey): Promise<void> {
-    await this.db.insert(adminApiKeys).values(adminKey.toState());
+    const state = adminKey.toState();
+    try {
+      await this.db.insert(adminApiKeys).values(state);
+    } catch (error) {
+      if (
+        state.grantId !== null &&
+        uniqueViolationConstraint(error) === ADMIN_CONSTRAINTS.uniqueAdminKeyGrant
+      ) {
+        throw new AdminKeyGrantTakenError(state.grantId);
+      }
+      throw error;
+    }
   }
 
   async findById(id: string): Promise<AdminKey | null> {
@@ -36,6 +55,15 @@ export class PostgresAdminKeyRepository implements AdminKeyRepository {
     const rows = await this.db
       .select()
       .from(adminApiKeys)
+      .orderBy(desc(adminApiKeys.createdAt), desc(adminApiKeys.id));
+    return rows.map(toDomain);
+  }
+
+  async listMadeBy(createdBy: string, origin: AdminKeyOrigin): Promise<AdminKey[]> {
+    const rows = await this.db
+      .select()
+      .from(adminApiKeys)
+      .where(and(eq(adminApiKeys.createdBy, createdBy), eq(adminApiKeys.origin, origin)))
       .orderBy(desc(adminApiKeys.createdAt), desc(adminApiKeys.id));
     return rows.map(toDomain);
   }

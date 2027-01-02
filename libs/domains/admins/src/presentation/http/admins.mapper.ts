@@ -2,6 +2,7 @@ import { type AuditTrailDetails, HttpError } from '@pilo/http';
 import type {
   AdminKeyCreator,
   ListedAdminKey,
+  ListedPrincipalAdminKey,
   AdminApplication,
   ApplicationGroupDetails,
   AuthenticatedAdmin,
@@ -15,6 +16,7 @@ import type { Admin } from '../../domain/admin.js';
 import type { AdminKey } from '../../domain/admin-key.js';
 import type { ApplicationGroupState } from '../../domain/admins.types.js';
 import {
+  AdminKeyGrantTakenError,
   AdminKeyInvalidError,
   AdminKeyNotFoundError,
   AdminKeyScopeNotGrantableError,
@@ -45,6 +47,7 @@ import { ADMIN_ERROR_CODES } from './admins.constants.js';
 import type {
   AdminKeyResponse,
   AdminKeyStatus,
+  PrincipalAdminKeyResponse,
   AdminMeResponse,
   AdminResponse,
   AdminSessionResponse,
@@ -63,7 +66,7 @@ export function toAdminKeyResponse(
   usableWithin: readonly string[] | null,
   now: Date,
 ): AdminKeyResponse {
-  const { id, name, prefix, scopes, createdAt, expiresAt, lastUsedAt, revokedAt } =
+  const { id, name, prefix, scopes, createdAt, expiresAt, lastUsedAt, revokedAt, origin } =
     adminKey.toState();
   const status: AdminKeyStatus = !adminKey.isActive
     ? 'revoked'
@@ -85,6 +88,7 @@ export function toAdminKeyResponse(
     expiresAt: expiresAt?.toISOString() ?? null,
     lastUsedAt: lastUsedAt?.toISOString() ?? null,
     revokedAt: revokedAt?.toISOString() ?? null,
+    origin,
   };
 }
 
@@ -97,6 +101,20 @@ export function toListedAdminKeyResponse(listed: ListedAdminKey, now: Date): Adm
     creatorRole === null ? null : adminKeyScopesFor(creatorRole),
     now,
   );
+}
+
+// A key the operator made for a principal (ADR-030 § 3), with its application. Its creator is
+// the principal, who holds a role there now: listed keys are of their applications only.
+export function toPrincipalAdminKeyResponse(
+  listed: ListedPrincipalAdminKey,
+  now: Date,
+): PrincipalAdminKeyResponse {
+  const { adminKey, applicationId, creator, grantableScopes } = listed;
+  return {
+    ...toAdminKeyResponse(adminKey, creator, grantableScopes, now),
+    applicationId,
+    grantId: adminKey.toState().grantId,
+  };
 }
 
 // The admin a session stands for, as the guard and the audit see it.
@@ -239,6 +257,9 @@ export function toPrincipalDeletionAudit(deleted: DeletedPrincipal): AuditTrailD
 }
 
 export function toAdminsHttpError(error: unknown): unknown {
+  if (error instanceof AdminKeyGrantTakenError) {
+    return new HttpError(409, ADMIN_ERROR_CODES.adminKeyGrantTaken, error.message);
+  }
   if (error instanceof AdminKeyNotFoundError) {
     return new HttpError(404, ADMIN_ERROR_CODES.adminKeyNotFound, error.message);
   }

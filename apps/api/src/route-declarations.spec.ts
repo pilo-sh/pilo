@@ -84,6 +84,10 @@ const OPERATOR_ROUTES = [
   'PUT /operator/applications/:applicationId/principals/:externalId',
   'DELETE /operator/applications/:applicationId/principals/:externalId',
   'POST /operator/principals/:externalId/sessions',
+  // Admin keys made for a person (ADR-030).
+  'POST /operator/applications/:applicationId/principals/:externalId/admin-keys',
+  'GET /operator/principals/:externalId/admin-keys',
+  'DELETE /operator/applications/:applicationId/admin-keys/:id',
   'PATCH /operator/principals/:externalId',
   'DELETE /operator/principals/:externalId',
   'PATCH /operator/applications/:applicationId',

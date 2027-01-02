@@ -880,3 +880,138 @@ describe('admin API keys of an operated instance: one application each (ADR-024)
     });
   });
 });
+
+// The operator's admin keys for a person (ADR-030).
+const make = (application: string, externalId: string, body: object) =>
+  http()
+    .post(`/v1/operator/applications/${application}/principals/${externalId}/admin-keys`)
+    .set(operator)
+    .send(body);
+const listMade = (externalId: string) =>
+  http().get(`/v1/operator/principals/${externalId}/admin-keys`).set(operator);
+const revokeMade = (application: string, id: string) =>
+  http().delete(`/v1/operator/applications/${application}/admin-keys/${id}`).set(operator);
+const agent = (grantId: string, scopes?: string[]) => ({
+  name: 'Claude (connected through pilo.sh)',
+  grantId,
+  ...(scopes ? { scopes } : {}),
+});
+
+describe('admin API keys the operator makes for a person (ADR-030)', () => {
+  let own: string;
+  let shared: string;
+  let dana: Session;
+
+  beforeAll(async () => {
+    own = await createOwned('agent-own', 'dana');
+    shared = await createOwned('agent-shared', 'erin');
+    await putDirect(shared, 'dana', 'read-only');
+    dana = await signIn('dana');
+  });
+
+  it('makes a key of the person, within their role, once per authorization', async () => {
+    const made = await make(own, 'dana', agent('grt_own_1', ['admin.catalog.read'])).expect(201);
+    expect(made.headers['cache-control']).toBe('no-store');
+    expect(made.body).toMatchObject({
+      applicationId: own,
+      grantId: 'grt_own_1',
+      origin: 'operator',
+      scopes: ['admin.catalog.read'],
+      usableScopes: ['admin.catalog.read'],
+      status: 'active',
+      createdBy: { email: 'dana@example.test', name: 'dana' },
+    });
+    const secret = made.body.secret as string;
+    expect(secret).toMatch(/^pak_/);
+    await reads(withKey(secret)).expect(200);
+    expect((await writes(withKey(secret)).expect(403)).body.code).toBe('INSUFFICIENT_SCOPE');
+    expect(
+      await rows(
+        `select application_id, origin, grant_id, created_by = (select id from admins where external_id = 'dana') as by_dana
+         from admin_api_keys where id = $1`,
+        [made.body.id],
+      ),
+    ).toEqual([{ application_id: own, origin: 'operator', grant_id: 'grt_own_1', by_dana: true }]);
+
+    // The authorization is spent: nothing more is made with it.
+    const again = await make(own, 'dana', agent('grt_own_1')).expect(409);
+    expect(again.body.code).toBe('ADMIN_KEY_GRANT_TAKEN');
+    expect(
+      await rows(`select count(*)::int as n from admin_api_keys where grant_id = 'grt_own_1'`),
+    ).toEqual([{ n: 1 }]);
+    // Their role in the shared application holds no write: neither may the key.
+    const beyond = await make(shared, 'dana', agent('grt_shared_1', ['admin.catalog.write']));
+    expect(beyond.status).toBe(403);
+    expect(beyond.body.code).toBe('INSUFFICIENT_SCOPE');
+    // Nobody known, or an application they do not administer.
+    expect((await make(own, 'nobody-known', agent('grt_x')).expect(404)).body.code).toBe(
+      'PRINCIPAL_NOT_FOUND',
+    );
+    const elsewhere = await createOwned('agent-elsewhere', 'frank');
+    expect((await make(elsewhere, 'dana', agent('grt_x')).expect(404)).body.code).toBe(
+      'APPLICATION_NOT_FOUND',
+    );
+    // The console lists it among the application's keys, as the operator's.
+    const listed = (await listKeys(inApplication(dana, own)).expect(200)).body.items as {
+      id: string;
+      origin: string;
+    }[];
+    expect(listed.find((item) => item.id === made.body.id)?.origin).toBe('operator');
+  });
+
+  it("lists the operator's keys of the person across their applications, never a secret", async () => {
+    const readOnly = await make(shared, 'dana', agent('grt_shared_2')).expect(201);
+    expect(readOnly.body.scopes).toEqual(
+      expect.not.arrayContaining(['admin.catalog.write', 'admin.billing.write']),
+    );
+    // A key Dana created herself in the console is not the operator's business.
+    const consoleKey = await keyIn(inApplication(dana, own), { name: 'Dana CI' });
+
+    const made = (await listMade('dana').expect(200)).body.items as {
+      id: string;
+      applicationId: string;
+      grantId: string;
+    }[];
+    expect(made.map(({ applicationId, grantId }) => [applicationId, grantId])).toEqual(
+      expect.arrayContaining([
+        [own, 'grt_own_1'],
+        [shared, 'grt_shared_2'],
+      ]),
+    );
+    expect(made.map(({ id }) => id)).not.toContain(consoleKey.id);
+    expect(JSON.stringify(made)).not.toContain('pak_');
+    expect(JSON.stringify(made)).not.toContain('"secret"');
+    expect((await listMade('nobody-known').expect(200)).body).toEqual({ items: [] });
+  });
+
+  it('revokes a key it made, at once, and never one created in the console', async () => {
+    const made = (await make(own, 'dana', agent('grt_own_3')).expect(201)).body;
+    const consoleKey = await keyIn(inApplication(dana, own), { name: 'Dana script' });
+
+    expect((await revokeMade(own, consoleKey.id).expect(404)).body.code).toBe(
+      'ADMIN_KEY_NOT_FOUND',
+    );
+    await revokeMade(shared, made.id).expect(404);
+    await reads(withKey(consoleKey.secret)).expect(200);
+
+    await revokeMade(own, made.id).expect(204);
+    await reads(withKey(made.secret)).expect(401);
+    const listed = (await listMade('dana').expect(200)).body.items as {
+      id: string;
+      status: string;
+    }[];
+    expect(listed.find((item) => item.id === made.id)?.status).toBe('revoked');
+  });
+
+  it('answers the operator key only', async () => {
+    const made = (await make(own, 'dana', agent('grt_own_4')).expect(201)).body;
+    for (const headers of [
+      { authorization: `Bearer ${made.secret}` },
+      { authorization: `Bearer ${ADMIN_SECRET}` },
+      onConsole(dana),
+    ]) {
+      // oxlint-disable-next-line no-await-in-loop
+      await http().get('/v1/operator/principals/dana/admin-keys').set(headers).expect(401);
+    }
+  });
+});

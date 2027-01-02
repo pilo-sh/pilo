@@ -49,6 +49,12 @@ class InMemoryAdminKeys implements AdminKeyRepository {
       .toReversed();
   }
 
+  async listMadeBy(createdBy: string, origin: AdminKeyState['origin']) {
+    return (await this.list()).filter(
+      (adminKey) => adminKey.createdBy === createdBy && adminKey.origin === origin,
+    );
+  }
+
   async update(adminKey: AdminKey) {
     const row = this.rows.get(adminKey.id)!;
     this.rows.set(adminKey.id, { ...row, state: adminKey.toState() });
