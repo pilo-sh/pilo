@@ -979,7 +979,8 @@ describe('admin API keys the operator makes for a person (ADR-030)', () => {
       ]),
     );
     expect(made.map(({ id }) => id)).not.toContain(consoleKey.id);
-    expect(JSON.stringify(made)).not.toContain('pak_');
+    // The visible prefix only, never the secret.
+    expect(JSON.stringify(made)).not.toContain(readOnly.body.secret as string);
     expect(JSON.stringify(made)).not.toContain('"secret"');
     expect((await listMade('nobody-known').expect(200)).body).toEqual({ items: [] });
   });
