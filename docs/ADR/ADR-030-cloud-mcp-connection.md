@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed with Issue #35. Amends ADR-024 § 6 (admin keys are managed from a console session only) for operated instances. Stays within ADR-013 § 6: the instance gains no authorization server. Concerns operated instances only (ADR-022); a self-hosted instance is unchanged.
+Accepted on 2027-01-02 with Issue #35. Amends ADR-024 § 6 (admin keys are managed from a console session only) for operated instances. Stays within ADR-013 § 6: the instance gains no authorization server. Concerns operated instances only (ADR-022); a self-hosted instance is unchanged.
 
 ## Context
 
